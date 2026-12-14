@@ -1,0 +1,4 @@
+interface:
+  display_name: "Anime Game Builder"
+  short_description: "Build playable anime towns with light and local stories"
+  default_prompt: "Use $anime-game-builder to build a playable coastal neighborhood with an original mystery in my game project."
