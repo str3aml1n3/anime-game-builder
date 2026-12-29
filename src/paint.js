@@ -14,7 +14,7 @@ export const shared = {                      // one set of uniforms for the whol
   cHair: { value: c('#7a48b0') }, cHairTip: { value: c('#7a48b0') }, cEye: { value: c('#9a5fc4') }, cSkin: { value: c('#ffe6dc') },
   cMain: { value: c('#4c1f8f') }, cSecond: { value: c('#ffffff') }, cGold: { value: c('#e8b647') }, cTop: { value: c('#f7f7fb') }, cLeg: { value: c('#4c1f8f') }, cShoe: { value: c('#4c1f8f') }, cBottom: { value: c('#6a38c4') }, cJacket: { value: c('#3a4560') }, cBelt: { value: c('#5a3a28') },
   uStyle: { value: 0 }, uHemY: { value: 0.9 }, uEnd: { value: 1 }, uTop: { value: 0 }, uLeg: { value: 0 }, uBottom: { value: 0 }, uGlove: { value: 1 }, uShoe: { value: 0 }, uBlush: { value: 0 }, uKeep: { value: new THREE.Vector4(1, 1, 1, 1) }, uFringe: { value: 0 }, uCap: { value: 0 },
-  uSway: { value: new THREE.Vector3() }, uHip: { value: new THREE.Vector3() }, uSwirl: { value: 0 },
+  uSway: { value: new THREE.Vector3() }, uHip: { value: new THREE.Vector3() }, uSwirl: { value: 0 }, uFall: { value: [new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, -1, 0)] },
   uArmA: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uArmB: { value: [new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 1, 0)] }, uArmN: { value: [new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 0, -1)] },      // upper arms: shoulder + radius, elbow, the way hair gives way
   uLight: { value: new THREE.Vector3(0.45, 0.6, 0.66).normalize() }, uShade: { value: 1 },
 };
@@ -46,6 +46,8 @@ float topMask(vec3 r, float arm, int top) {
   return arm > 0.5 ? 1.0 - smoothstep(e.y - 0.004, e.y + 0.004, t) : torso; }
 float legMask(float y, int leg) { return leg == 1 ? 1.0 - smoothstep(0.468, 0.470, y) : leg == 2 ? 1.0 - smoothstep(0.700, 0.702, y) : leg == 3 ? 1.0 - smoothstep(0.440, 0.442, y) : leg == 4 ? 1.0 : 0.0; }
 
+// embroidered chrysanthemums: rings of petals round scattered centres, 1 = gold
+float uFlower(vec2 p) { float g = 0.0; for (int i = 0; i < 9; i++) { float k = float(i); vec2 c = vec2(mod(k * 0.0137, 0.052) - 0.026, mod(k * 0.0291, 0.18) - 0.09); if (i < 3) c = vec2(k * 0.017 - 0.017, 0.016 - k * 0.018); vec2 d = p - c; float l = length(d), a = atan(d.y, d.x), R = 0.0125 + 0.004 * fract(k * 0.37), e = R * (0.88 + 0.12 * cos(a * 8.0)); float in_ = step(l, e); g = mix(g, 1.0 - 0.85 * max(band(l, R * 0.34, R * 0.44), step(R * 0.44, l) * smoothstep(0.80, 0.96, cos(a * 8.0 + 3.14159)) ) * 0.55, in_); g *= 1.0 - 0.45 * band(l, e - 0.0009, e); } return g; }
 uniform float uHemY, uEnd; float uGap(float y) { return 0.034 + 0.030 * smoothstep(1.10, 1.34, y); }      // same opening as tops.js
 vec3 paint(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
   vec3 px = toS(texture2D(map, uv).rgb), o = px, h = hsv(px);
@@ -57,6 +59,21 @@ vec3 paint(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
     col = mix(col, vec3(1.0), 0.42 * ring * step(0.35, s)); return toL(col * mix(0.82, 1.0, smoothstep(0.0, 0.12, lk.y))); }
   if (uKind == 11) {                             // loose tops: 0 T-shirt, 1 hoodie, 2 open jacket, 3 shirt
     vec3 b = toS(uStyle == 2 ? cJacket : cTop), d = b * vec3(0.66, 0.62, 0.74), ac = sMain; float f = step(0.0, r.z), ax = abs(r.x), line = 0.0, neck = step(1.25, r.y) * step(lk.x, 0.5), e = lk.x > 1.5 || neck > 0.5 ? lk.y : lk.x > 0.5 ? (uEnd - armT(r)) * 0.4393 : uStyle == 2 && f > 0.5 ? min(lk.y, r.y - uHemY) : r.y - uHemY; e = max(e, 0.0);
+    if (uStyle == 4) {                           // shrine robe: sash and bow; sleeves with a red edge and gold flowers; crossed front
+      vec3 red = sMain, rd = red * vec3(0.62, 0.55, 0.66), ink = vec3(0.16, 0.07, 0.12), sh = b * vec3(0.72, 0.76, 0.86), c = cel(b, n, 0.30);
+      if (lk.x > 1.5) { float slot = floor((uv.y - 0.4645) / 0.047 + 0.001), k = lk.y; vec3 s4 = cel(red, n, 0.40); float ln = slot < 0.5 ? 0.0 : slot < 1.5 ? 1.0 - smoothstep(0.030, 0.045, abs(abs(k - 0.5) - 0.25)) : slot < 2.5 ? 1.0 - smoothstep(0.030, 0.045, min(min(k, 1.0 - k), abs(k - 0.5))) : 1.0 - smoothstep(0.035, 0.050, abs(abs(k - 0.5) - 0.25));
+        if (slot > 0.5 && slot < 1.5) { float a = (uv.x - 0.01) / 0.97; s4 = mix(s4, rd, step(a, 0.55 - abs(k - 0.25) * 4.0) * step(k, 0.5) + step(a, 0.55 - abs(k - 0.75) * 4.0) * step(0.5, k)); ln = max(ln, step(0.965, a)); }
+        if (slot > 1.5 && slot < 2.5) ln = max(ln, step(0.965, (uv.x - 0.01) / 0.97)); return toL(mix(s4, ink, ln * 0.85)); }
+      if (lk.x > 0.5) { float hangs = smoothstep(0.30, 0.42, fract(uv.x * 2.0 - 0.02) * 0.5 / 0.46), around = clamp((uv.x - (uv.x > 0.5 ? 0.51 : 0.01)) / 0.46, 0.0, 1.0) * 36.0, deep = around > 10.0 ? min(around - 10.0, 36.0 - around) / 13.0 : 0.0, along = lk.y;
+        float g = uFlower(vec2(along * 1.0 - 0.035, (deep - 0.12) * 0.20)) * step(0.0125, along) * step(along, 0.075 + 0.035 * sin(deep * 19.0)) * step(0.02, deep); c = mix(c, sGold, g * 0.95);
+        c = mix(c, cel(red, n, 0.30), 1.0 - step(0.0105, along)); c = mix(c, rd, band(along, 0.0100, 0.0116)); return toL(mix(c, ink, 1.0 - smoothstep(0.0010, 0.0016, along))); }
+      float ne = lk.y, y = r.y, fold = r.x - (0.052 - (1.312 - y) * 0.36) * -1.0;      // the left side (hers) lies on top: its edge runs down to her right
+      float low = step(y, 1.318), run = r.x + 0.004 + (1.315 - y) * 0.30, over = f * step(y, 1.330); vec3 lap = c;
+      c = mix(c, sh, over * band(run, 0.0385, 0.0400)); c = mix(c, red, over * band(run, -0.0010, 0.0060)); c = mix(c, ink, over * (band(run, -0.0022, -0.0010) + 0.6 * band(run, 0.0060, 0.0068)));
+      float up = (1.0 - over) * step(1.28, y); c = mix(c, sh, up * band(ne, 0.0300, 0.0313)); c = mix(c, red, up * band(ne, 0.0070, 0.0125)); c = mix(c, ink, up * 0.7 * band(ne, 0.0062, 0.0070));
+      float cord = band(ax, 0.1000 + (1.33 - y) * 0.32, 0.1000 + (1.33 - y) * 0.32 + 0.0095 * max(0.12, abs(n.z))) * step(1.17, y); c = mix(c, cel(red, n, 0.3), cord);
+      vec2 q = vec2(r.x - 0.085, y - 1.262); float bloom = f * uFlower(q * 1.0) * step(length(q * vec2(1.0, 0.85) + vec2(0.006 * sin(y * 260.0), 0.0)), 0.036); c = mix(c, sGold, bloom * (1.0 - cord));
+      return toL(mix(c, ink, (1.0 - smoothstep(0.0012, 0.0018, ne)) * step(1.28, y))); }
     if (lk.x > 1.5) { vec3 k = cel(b, n, 0.35); if (uStyle == 2) k = mix(k, d, band(e, 0.36, 0.40)); if (uStyle == 3) { k = mix(k, d, band(e, 0.500, 0.516)); k = mix(k, b * vec3(0.20, 0.17, 0.26), max(band(e, 0.574, 0.70), band(e, 0.30, 0.66) * (1.0 - step(0.0118, uv.x) * step(uv.x, 0.9782)))); } return toL(k); }
     float hemBand = uStyle == 0 || uStyle == 3 ? 0.0 : (1.0 - step(0.036, e)) * (1.0 - neck) * (uStyle == 2 ? max(step(0.5, lk.x), 1.0 - step(0.036, r.y - uHemY)) : 1.0);
     vec3 col = cel(uStyle == 2 ? mix(b, ac, hemBand) : b, n, 0.42); d = mix(d, col * 0.74, hemBand);
@@ -164,6 +181,14 @@ vec3 sway(vec3 p, vec3 n) {
   float a = uSwirl * k, c = cos(a), q = sin(a); vec2 r = p.xz - uHip.xz; vec3 d = uSway * (k * k * 0.7 + k * 0.3 + s) + vec3(c * r.x + q * r.y - r.x, 0.0, c * r.y - q * r.x - r.y);
   float fall = abs(uSwirl) * 0.03 + max(0.0, uSway.y) * 0.5; d += n * fall * k; float into = dot(d, n); if (into < -0.016) d -= n * (into + 0.016); return p + d;
 }`;
+// a robe's sleeves: the part below the arm (aHang metres of it) falls straight down, uFall = that direction for her left and right sleeve, a little late in every movement
+const HANG = /* glsl */`
+attribute float aHang; uniform vec3 uFall[2]; uniform float uRobe;
+vec3 hang(vec3 p, vec3 was) {
+  if (uRobe > 1.5 && aLock.x > 0.5 && aLock.x < 1.5 && uv.y > 0.66) return vec3(0.0, -50.0, 0.0);      // the neural cloth draws the sleeves
+  if (uRobe * aHang <= 0.0) return p; p += (aRest.x > 0.0 ? uFall[0] : uFall[1]) * aHang - was;
+  vec2 r = p.xz - uHip.xz; float l = length(r), R = 0.150 + 0.30 * clamp(uHip.y + 0.06 - p.y, 0.0, 0.26); return l < R && p.y < uHip.y + 0.10 ? vec3(uHip.x + r.x / max(l, 0.001) * R, p.y, uHip.z + r.y / max(l, 0.001) * R) : p;      // outside the hips and the skirt
+}`;
 const VERT_MAIN = /* glsl */`
   #include <beginnormal_vertex>
   #include <skinbase_vertex>
@@ -176,6 +201,9 @@ const VERT_MAIN = /* glsl */`
   transformed = drape(transformed);
   #endif
   #ifdef SWAYS
+  #ifdef USE_SKINNING
+  transformed = hang(transformed, (bindMatrixInverse * (skinMatrix * (bindMatrix * vec4(0.0, -aHang, 0.0, 0.0)))).xyz);
+  #endif
   transformed = sway(transformed, normalize(objectNormal));
   #endif
   vec4 mv = modelViewMatrix * vec4(transformed, 1.0); vec3 vn = normalize(normalMatrix * objectNormal);
@@ -184,14 +212,17 @@ const CLIP = /* glsl */`uniform vec4 uClip; uniform vec4 uHide; uniform int uCap
   bool worn(vec3 r) { return vArm > (uHide.x > 0.0 ? 0.12 : 0.5) ? dot(vec2(abs(r.x), r.y) - vec2(0.126, 1.316), vec2(0.186, -0.398)) / 0.193 < uHide.x : r.y > uHide.y && r.y < uHide.z && abs(r.x) >= uHide.w; }      // skin inside sleeves and closed tops
   bool cut(vec3 r) { return worn(r) || r.y < uClip.x || r.y > uClip.y || (uCap == 2 && r.y < 1.405) || (uCap == 1 && r.y < 1.424 + 0.022 * smoothstep(0.02, 0.10, abs(r.x))); }`;
 
-const vert = (kind) => (kind === KIND.hair ? `#define DRAPED\n${VERT_PAR}${DRAPE}` : kind === KIND.top ? `#define SWAYS\n${VERT_PAR}${SWAY}` : VERT_PAR);
+const vert = (kind) => (kind === KIND.hair ? `#define DRAPED\n${VERT_PAR}${DRAPE}` : kind === KIND.top ? `#define SWAYS\n${VERT_PAR}${SWAY}${HANG}` : VERT_PAR);
 export function toonMaterial(map, kind, isCap) {
   return new THREE.ShaderMaterial({
-    side: THREE.DoubleSide, uniforms: { ...shared, uCap: isCap ? shared.uCap : { value: 0 }, map: { value: map }, uKind: { value: kind }, uWide: { value: 0 }, uClip: { value: new THREE.Vector4(-9, 9, 0, 0) }, uHide: { value: new THREE.Vector4(-9, 9, -9, 0) } },
+    side: THREE.DoubleSide, uniforms: { ...shared, uCap: isCap ? shared.uCap : { value: 0 }, map: { value: map }, uKind: { value: kind }, uWide: { value: 0 }, uRobe: { value: 0 }, uClip: { value: new THREE.Vector4(-9, 9, 0, 0) }, uHide: { value: new THREE.Vector4(-9, 9, -9, 0) } },
     vertexShader: `${vert(kind)}\nvoid main() {${VERT_MAIN}\n ${kind === KIND.skirt ? 'vec4 at = place(mv); if (dot(aRestN.xz, aRest.xz) < 0.0) { vec4 far = projectionMatrix * vec4(mv.xy, mv.z - 0.05, 1.0); at.z = far.z / far.w * at.w; } gl_Position = at; // the lining is sorted behind the cloth, bent pleats let it through' : 'gl_Position = place(mv);'}\n }`,
     fragmentShader: `precision highp float; varying vec3 vRest, vRestN, vN, vView; varying float vArm; varying vec2 vUv2, vLock; uniform vec3 uLight; uniform float uShade;
 ${CLIP}\n${FUNCS}
 void main() { if (cut(vRest)) discard;
+  if (uKind == 11 && uStyle == 4 && vLock.x > 0.5 && vLock.x < 1.5 && !gl_FrontFacing) { gl_FragColor = vec4(toL(toS(cMain) * vec3(0.72, 0.62, 0.70)), 1.0);
+  #include <colorspace_fragment>
+    return; }      // red lining
   vec3 n = normalize(vN), col = paint(vUv2, vRest, normalize(vRestN), vArm, vLock);
   float amt = uKind == 7 ? 0.25 : uKind == 2 || uKind == 8 ? 0.0 : 1.0;            // faces stay clean, like drawn ones
   float lit = smoothstep(-0.34, -0.26, dot(n, uLight)); col *= mix(vec3(1.0), mix(vec3(0.66, 0.56, 0.80), vec3(1.0), lit), uShade * amt);
@@ -202,7 +233,7 @@ void main() { if (cut(vRest)) discard;
 // drawn outline: the same skin, a little fatter, dark, seen only from inside
 export function lineMaterial(kind, isCap) {
   const hair = kind === 1 || kind === 4;
-  return new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { ...shared, uCap: isCap ? shared.uCap : { value: 0 }, uWide: { value: 0 }, uClip: { value: new THREE.Vector4(-9, 9, 0, 0) }, uHide: { value: new THREE.Vector4(-9, 9, -9, 0) }, uHair: { value: hair ? 1 : 0 } },
+  return new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { ...shared, uCap: isCap ? shared.uCap : { value: 0 }, uWide: { value: 0 }, uRobe: { value: 0 }, uClip: { value: new THREE.Vector4(-9, 9, 0, 0) }, uHide: { value: new THREE.Vector4(-9, 9, -9, 0) }, uHair: { value: hair ? 1 : 0 } },
     vertexShader: `${vert(kind)}\nvoid main() {${VERT_MAIN}
  mv.xyz += vn * clamp(-mv.z * ${hair ? '0.0003' : '0.00046'}, 0.0003, 0.0034); mv.xyz *= 1.0 + ${hair ? '0.002' : kind === 6 ? '0.0002' : '0.018'} / max(0.1, -mv.z); gl_Position = place(mv); }`,
     fragmentShader: `precision highp float; varying vec3 vRest; varying float vArm; uniform vec3 cHair; uniform float uHair; ${CLIP}
