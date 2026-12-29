@@ -47,6 +47,11 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - Atlas bake: tiny triangles miss every pixel centre, so it is painted several times with small shifts, then grown 14 px. Check with `tools/check/export.js`.
 
 - Shrine robe (`robe.js`, `cross` in `STYLES`): `aHang` = how far a sleeve point hangs below the arm; the shader (`HANG` in paint.js) turns that part straight down and pushes it out of the skirt, `hang()` in model.js makes it lag. The export only has the hanging shape bound to the arm. The neural switch leaves it out (roadmap 0c).
+- Shrine skirt (`hakama.js`): own mesh on the skirt's bones; `skirt.on` says whether any skirt is worn (skirt, tulle, hakama), never ask `parts.skirt.visible` for that.
+- Skirts follow the body by `follow()` in model.js (distance from the axis per height and direction, then and now), not by skin weights: with those the waistband stood off a slim waist. Except on Mira's own top the band is taken in to 7 mm.
+- Sneakers: `o.flat` lowers the whole figure by `SHOE.drop` and `flatY()` presses the shoe's upper together; standing poses lose their raised heel in `applyPose()`.
+- Every fringe but Mira's: `snug()` in hair.js makes the crown lower and the hair closer. It moves locks, ties, extras, cap, crown, tail and the top of the head alike; new hair pieces must go through it too.
+- The neural switch never changes what she wears.
 - Colour: no pieces of the full drawing on skin or cloth (they carry shadows of neighbours). One tone, rules, and soft masks for brows, nose and ear (`painted()` in maps_body.py).
 - `armhole()` and `HEM` in maps_body.py are the one edge line for cloth, trim and the vest under it. By depth at the sides and back, by |x| in front: with one of them alone, cloth went missing at the side of the bust or covered the back. The hem is lower than drawn on purpose, so the chest is fully covered.
 - Finger closing axes come from the bones in `fan()` (motion.js); the ones baked with the mesh were 20 degrees off because of the hand's `turn()`.

@@ -3,17 +3,17 @@
 // coordinates, so they follow the body whatever its proportions or pose. The same GLSL bakes a new atlas for the GLB export.
 import * as THREE from 'three';
 
-export const KIND = { skin: 0, hair: 1, eyes: 2, cloth: 3, lock: 4, leg: 5, glove: 6, head: 7, solid: 8, skirt: 9, pants: 10, top: 11, shoe: 12, belt: 13 };
+export const KIND = { skin: 0, hair: 1, eyes: 2, cloth: 3, lock: 4, leg: 5, glove: 6, head: 7, solid: 8, skirt: 9, pants: 10, top: 11, shoe: 12, belt: 13, hakama: 14 };
 export const PART_KIND = { body: 0, glove: 6, bow: 3, trim: 3, stage: 3, legR: 5, legL: 5, cuffR: 3, cuffL: 3, skirt: 9, tulle: 9, charms: 3, cap: 1, fringe: 1, tail: 1, loose: 1, crown: 3, braces: 3, head: 7, eyes: 2, lash: 8, mouth: 8 };
 export const TOPS = ['hers', 'crop', 'tee', 'sweater', 'bodysuit'];
 export const LEGS = ['boots', 'knee', 'thighsocks', 'kneesocks', 'tights', 'bare'];
-export const BOTTOMS = ['skirt', 'long', 'shorts', 'trousers'];
+export const BOTTOMS = ['skirt', 'long', 'shorts', 'trousers', 'hakama'];
 
 const c = (h) => new THREE.Color(h);       // sRGB hex -> linear working colour
 export const shared = {                      // one set of uniforms for the whole figure
   cHair: { value: c('#7a48b0') }, cHairTip: { value: c('#7a48b0') }, cEye: { value: c('#9a5fc4') }, cSkin: { value: c('#ffe6dc') },
   cMain: { value: c('#4c1f8f') }, cSecond: { value: c('#ffffff') }, cGold: { value: c('#e8b647') }, cTop: { value: c('#f7f7fb') }, cLeg: { value: c('#4c1f8f') }, cShoe: { value: c('#4c1f8f') }, cBottom: { value: c('#6a38c4') }, cJacket: { value: c('#3a4560') }, cBelt: { value: c('#5a3a28') },
-  uStyle: { value: 0 }, uHemY: { value: 0.9 }, uEnd: { value: 1 }, uTop: { value: 0 }, uLeg: { value: 0 }, uBottom: { value: 0 }, uGlove: { value: 1 }, uShoe: { value: 0 }, uBlush: { value: 0 }, uKeep: { value: new THREE.Vector4(1, 1, 1, 1) }, uFringe: { value: 0 }, uCap: { value: 0 },
+  uStyle: { value: 0 }, uHemY: { value: 0.9 }, uEnd: { value: 1 }, uTop: { value: 0 }, uLeg: { value: 0 }, uBottom: { value: 0 }, uGlove: { value: 1 }, uShoe: { value: 0 }, uSlit: { value: 0 }, uBlush: { value: 0 }, uKeep: { value: new THREE.Vector4(1, 1, 1, 1) }, uFringe: { value: 0 }, uCap: { value: 0 },
   uSway: { value: new THREE.Vector3() }, uHip: { value: new THREE.Vector3() }, uSwirl: { value: 0 }, uFall: { value: [new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, -1, 0)] },
   uArmA: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uArmB: { value: [new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 1, 0)] }, uArmN: { value: [new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 0, -1)] },      // upper arms: shoulder + radius, elbow, the way hair gives way
   uLight: { value: new THREE.Vector3(0.45, 0.6, 0.66).normalize() }, uShade: { value: 1 },
@@ -21,7 +21,7 @@ export const shared = {                      // one set of uniforms for the whol
 
 const FUNCS = /* glsl */`
 uniform vec3 cHair, cHairTip, cEye, cSkin, cMain, cSecond, cGold, cTop, cLeg, cShoe, cBottom, cJacket, cBelt;
-uniform float uBlush; uniform vec4 uKeep; uniform int uFringe, uTop, uLeg, uBottom, uGlove, uKind, uStyle, uShoe;
+uniform float uBlush, uSlit; uniform vec4 uKeep; uniform int uFringe, uTop, uLeg, uBottom, uGlove, uKind, uStyle, uShoe;
 uniform sampler2D map;
 const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
 vec3 toS(vec3 c) { return mix(c * 12.92, 1.055 * pow(max(c, vec3(1e-5)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
@@ -117,6 +117,11 @@ vec3 paint(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
     col = mix(col, mix(b, vec3(1.0), 0.28), (band(across * 0.1, 0.0315, 0.0330) + band(across * 0.1, 0.0670, 0.0685)) * step(0.4, fract(along * 110.0)));
     vec2 q = vec2((fract((along - 0.0420) / 0.0180) - 0.5) * 0.0180 * 0.75, (across - 0.5) * 0.045); col = mix(col, b * 0.35, (1.0 - smoothstep(0.0012, 0.0017, length(q))) * step(0.042, along) * step(along, 0.078));
     return toL(col); }
+  if (uKind == 14) {                             // the robe's lower half: lk.x 1 = red box pleats (lk.y across a pleat), 2 = the white robe under them
+    vec3 wh = cel(toS(uSlit > 0.5 ? cTop : cSecond), n, 0.45), rd = toS(cBottom); if (lk.x > 1.5) return toL(mix(wh, rd * 0.85, band(r.y, 0.6335, 0.6385)));
+    vec3 c = cel(rd, n, 0.20); float down = smoothstep(0.985, 0.90, r.y); c = mix(c, rd * 0.42, step(0.785, lk.y) * step(lk.y, 0.985) * down); c = mix(c, rd * 0.30, band(lk.y, 0.755, 0.785) * smoothstep(0.99, 0.95, r.y));
+    float a = abs(atan(r.x, r.z - 0.028)), t = clamp((0.990 - r.y) / 0.175, 0.0, 1.0), w = 0.50 * (1.0 - t * t) , e = abs(a - 1.62); if (uSlit > 0.5 && r.y > 0.815) { c = mix(c, rd * 0.30, step(e, w + 0.030)); c = mix(c, wh, step(e, w)); }
+    return toL(c); }
   if (uKind == 1) return toL(uKeep.x < 0.5 ? swap(px, vec3(0.50, 0.31, 0.70), sHair) : px);
   float gold = smoothstep(0.42, 0.52, h.y) * smoothstep(0.055, 0.075, h.x) * (1.0 - smoothstep(0.16, 0.18, h.x));
   float vio = smoothstep(0.24, 0.34, h.y) * smoothstep(0.62, 0.66, h.x) * (1.0 - smoothstep(0.86, 0.90, h.x));

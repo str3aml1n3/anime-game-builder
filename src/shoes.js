@@ -3,7 +3,9 @@
 import * as THREE from 'three';
 import { clamp, sm, reach, at, blur } from './garment.js';
 
-export const SHOE = { hide: 0.076, mid: 0.0835 };      // the leg is seen from this height up; mid = the foot's own axis
+export const SHOE = { hide: 0.086, mid: 0.0835, drop: 0.030 };      // the leg is seen from this height up; mid = the foot's own axis; drop = how much lower her heel is than in the heels she was modelled in
+// the shoe under an ankle that came down by `drop`: the sole keeps its thickness, the upper gets lower, the opening stays at the ankle
+export const flatY = (y) => (y >= 0.116 ? y : y <= 0.0282 ? y + SHOE.drop : 0.0282 + SHOE.drop + (y - 0.0282) * (0.116 - 0.0282 - SHOE.drop) / (0.116 - 0.0282));
 const M = 56, UP = 14, SOLE = 0.027, Y1 = 0.116, ROWS = 24;
 const topY = (a) => { const c = Math.cos(a), f = Math.max(0, c), b = Math.max(0, -c); return 0.083 + 0.031 * f ** 6 + 0.017 * b ** 4; };      // the opening: tongue in front, tab at the heel
 

@@ -34,7 +34,7 @@ export async function exportGLB(fig, renderer, opts, size = 2048) {
   // clips: one loop of each movement, 30 keys a second
   const clips = [], loops = { idle: 11.424, walk: 0, run: 0, dance: 7.6 }; const tracks = bones.filter((b) => !/^Hair|Side/.test(b.name));
   // hair and skirt swing in the file too: their springs run along, first for a while unseen, so a loop ends the way it starts
-  const swing = [...(fig.hair ? locks : []), ...(fig.parts.tail.visible ? bones.filter((b) => /^Hair/.test(b.name)) : []), ...(fig.parts.skirt.visible ? fig.skirt.bones : [])];
+  const swing = [...(fig.hair ? locks : []), ...(fig.parts.tail.visible ? bones.filter((b) => /^Hair/.test(b.name)) : []), ...(fig.skirt.on ? fig.skirt.bones : [])];
   const legs = fig.leg.thigh + fig.leg.shin, rate = { walk: opts.speed * 0.98 / Math.sqrt(legs / 0.78), run: opts.speed * 1.42 / Math.sqrt(legs / 0.78) };
   for (const n in loops) { const len = loops[n] || 1 / rate[n], N = Math.max(8, Math.round(len * 30)), times = [], q = tracks.map(() => []), h = [], few = N > 60 ? 3 : 1, slow = [], sq = swing.map(() => []); fig.springs.reset(); fig.skirt.reset();
     const at = (t) => { const p = sample(n, t, { ...opts, leg: legs }); applyPose(fig, p); if (swing.length) fig.swing(len / N, 0, { soft: opts.soft, flow: p.flow }); }; for (let i = -Math.ceil(2 / len) * N; i < 0; i++) at(((i % N) + N) % N / N * len);
