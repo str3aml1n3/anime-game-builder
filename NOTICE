@@ -1,2 +1,4 @@
 three.js (vendor/three) is MIT licensed, see vendor/three/LICENSE.
 Mira's facial movements are derived from Google's GNM Head v3 (github.com/xrblocks/assets-gnm), Apache License 2.0; modified.
+three-drape (vendor/three-drape), Copyright 2026 Serdar Öztürk, Apache License 2.0, github.com/serdarozturk/three-drape, commit 682ba9a: bundled into one file with esbuild, otherwise unchanged.
+It contains software derived from NeDO (github.com/zhojyu/nedo), Copyright Jingyu Zhou, Chenyang Zhou, Junjie Cao, Miles Macklin and Anka He Chen, Apache License 2.0. See vendor/three-drape/NOTICE and LICENSE.

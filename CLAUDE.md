@@ -43,6 +43,7 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - Check anything on springs with `tools/check/motion.js` (running time), shots.js shows settled poses only.
 - `settle()` (fit.js) lifts loose tops and shorts off the skin at the end of `reshape()`; a sleeve is fitted to the arm only, the torso to the torso. Hood and collar (`aLock.x` = 2) are closed double layers: leave them out, or they read as 31 mm inside. Check: `tools/check/fit.js`.
 - Oversized T-shirt (`wide` in `STYLES`): its hem hangs `long` below the cut, so `uHemY` = `hemOf()` minus `long` (the paint draws ink below `uHemY`: the hem went black). The swing is only in the vertex shader (`uWide`, `uSway`, `uSwirl`); it is not in the export.
+- Neural cloth (`neural.js`): loaded only when switched on; needs WebGPU. Pinned above rest height 1.322, collides with a thinned body (`shell()`). The solver must always get as much time as has passed, or the body outruns the cloth and it tangles. `under` keeps the clip values it changes (a vest shows where the shirt lifts); `without()` puts the normal shirt back for an export. Check: `node tools/check/neural.js out.jpg run 60` (and `nogpu`). `artifact.py` turns `.bin` files into `.json`.
 - Atlas bake: tiny triangles miss every pixel centre, so it is painted several times with small shifts, then grown 14 px. Check with `tools/check/export.js`.
 
 - Colour: no pieces of the full drawing on skin or cloth (they carry shadows of neighbours). One tone, rules, and soft masks for brows, nose and ear (`painted()` in maps_body.py).
