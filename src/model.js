@@ -73,7 +73,7 @@ class Figure {
     const c = this.parts.charms.material.uniforms.uClip.value; c.set(skirt ? (boots ? -9 : 0.8) : 1.2, 9, 0, 0); if (boots && trousers) c.x = 1.2;
     for (const n of ['legL', 'legR']) this.parts[n].material.uniforms.uClip.value.x = sneakers ? SHOE.hide : -9;
     for (const n of ['legL', 'legR']) this.parts[n].material.uniforms.uClip.value.y = cut ? CUTS[cut].hide : o.bottom === 'long' ? 0.60 : 9;      // hips and upper thighs stay inside a long skirt
-    this.parts.body.material.uniforms.uClip.value.x = cut || o.bottom === 'long' ? 0.940 : -9; if (cut) { const h = STYLES[o.top] && !topName(o.top, o).endsWith('tuck') ? STYLES[o.top].hem[0] : 0; this.parts[cut].material.uniforms.uClip.value.set(-9, h ? h + 0.022 : 9, h ? h - 0.02 : 0, h ? 0.04 : 0); }      // hips and thighs are inside the cloth
+    this.parts.body.material.uniforms.uClip.value.x = cut || o.bottom === 'long' ? 0.940 : -9; if (cut) { const h = STYLES[o.top] && !topName(o.top, o).endsWith('tuck') ? STYLES[o.top].hem[0] : 0; const low = h ? STYLES[o.top].long?.[0] || 0 : 0; this.parts[cut].material.uniforms.uClip.value.set(-9, h ? h + 0.022 : 9, h ? h - low - 0.02 : 0, h ? 0.04 + low * 0.5 : 0); }      // hips and thighs are inside the cloth
     { const j = o.jacket && STYLES.jacket, t = STYLES[o.top], sleeve = Math.max(j ? j.sleeve : -9, t ? t.sleeve : -9); this.parts.body.material.uniforms.uHide.value.set(sleeve - 0.03, t ? hemOf(topName(o.top, o)) + 0.03 : j && hers ? 1.12 : 9, t ? 1.27 : j && hers ? 1.36 : -9, t ? 0 : 0.064);
       this.parts.stage.material.uniforms.uHide.value.copy(this.parts.body.material.uniforms.uHide.value);
       this.parts.charms.material.uniforms.uHide.value.set(-9, t ? 0.9 : 9, t ? 1.1 : -9, 0); }
@@ -89,7 +89,7 @@ class Figure {
     if (this.parts[cut]) return; const from = this.parts.body, b = this.shapes.find((x) => x.geos.includes(from.geometry)), top = STYLES[cut.split('-')[0]], shoes = cut === 'sneakers', belt = cut === 'belt', g = shoes ? cutShoes(b) : top ? cutTop(b, this.smooth(b), from.geometry.index.array, cut) : cutBottoms(b, cut), kind = shoes ? KIND.shoe : belt ? KIND.belt : top ? KIND.top : KIND.pants, n = g.attributes.position.count, A = (k) => g.attributes[k];
     const s = { pos: A('position'), nor: A('normal'), p0: A('position').array.slice(), n0: A('normal').array.slice(), joints: b.joints, si: A('skinIndex'), sw: A('skinWeight'), part: new Array(n).fill(cut), morph: [], geos: [g], arm: g.userData.arm || new Float32Array(n) };
     s.aRest = new THREE.BufferAttribute(s.p0.slice(), 3); s.aRestN = new THREE.BufferAttribute(s.n0.slice(), 3); g.setAttribute('aRest', s.aRest); g.setAttribute('aRestN', s.aRestN); g.setAttribute('aArm', new THREE.BufferAttribute(s.arm, 1)); this.shapes.push(s);
-    const m = new THREE.SkinnedMesh(g, toonMaterial(this.map, kind)); m.name = cut; if (top) m.material.uniforms.uStyle = { value: top.id }; if (top) m.material.uniforms.uEnd = { value: top.sleeve }; if (top) m.material.uniforms.uHemY = { value: hemOf(cut) }; m.frustumCulled = false; m.userData.ownAtlas = true; from.parent.add(m); m.bind(from.skeleton, from.bindMatrix); this.parts[cut] = m; this.outline(m, kind); this.shapeKey = null;
+    const m = new THREE.SkinnedMesh(g, toonMaterial(this.map, kind)); m.name = cut; if (top) m.material.uniforms.uStyle = { value: top.id }; if (top) m.material.uniforms.uEnd = { value: top.sleeve }; if (top) m.material.uniforms.uHemY = { value: hemOf(cut) - (top.long?.[cut.endsWith('belt') ? 1 : 0] || 0) }; m.frustumCulled = false; m.userData.ownAtlas = true; from.parent.add(m); m.bind(from.skeleton, from.bindMatrix); this.parts[cut] = m; const line = this.outline(m, kind); if (top?.long) m.material.uniforms.uWide.value = line.material.uniforms.uWide.value = 1; this.shapeKey = null;
   }
 
   // proportions: every bone scales its own segment (length and thickness), children move along; skinning blends the seams
@@ -165,7 +165,14 @@ class Figure {
     for (const c of made.chains) this.springs.add(c.map((i) => bones[i + 1]), { stiff: c.length > 4 ? 60 : 95, drag: c.length > 4 ? 8.5 : 11, gravity: 1.2, radius: 0.012, tag: 'locks' });
   }
   // everything that swings: hair and skirt
-  swing(dt, time, { soft = 1, wind = 0, flow = 0 } = {}) { this.springs.softness = soft; this.springs.wind = wind; this.springs.step(dt, time); this.skirt.flow = flow; this.skirt.step(dt, { wind, soft, time }); this.arms(); }
+  swing(dt, time, { soft = 1, wind = 0, flow = 0 } = {}) { this.springs.softness = soft; this.springs.wind = wind; this.springs.step(dt, time); this.skirt.flow = flow; this.skirt.step(dt, { wind, soft, time }); this.sway(dt, { soft, wind, flow, time }); this.arms(); }
+  // the hem of a big shirt: a weight on a spring that hangs from the hips and is left behind by them
+  sway(dt, { soft, wind, flow, time }) {
+    const s = (this.hem ||= { at: new THREE.Vector3(), v: new THREE.Vector3(), a: 0, w: 0, hip: null, yaw: 0 }), h = this.bones.Hips, yaw = Math.atan2(2 * (h.quaternion.w * h.quaternion.y + h.quaternion.x * h.quaternion.z), 1 - 2 * (h.quaternion.x ** 2 + h.quaternion.y ** 2)); shared.uHip.value.copy(h.position);
+    if (!s.hip || s.hip.distanceTo(h.position) > 0.25) { s.hip = h.position.clone(); s.yaw = yaw; s.at.set(0, 0, 0); s.v.set(0, 0, 0); s.a = s.w = 0; }
+    s.at.add(V1.subVectors(s.hip, h.position)); s.hip.copy(h.position); let d = s.yaw - yaw; d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI; s.a += d; s.yaw = yaw;      // the hips go, the hem stays where it was
+    const n = Math.max(1, Math.ceil(dt / 0.008)), q = dt / n, k = 95 / Math.max(0.3, soft), c = 7.5; for (let i = 0; i < n; i++) { V2.set(Math.sin(time * 1.7) * 0.25 * wind, 0, -flow * 1.5 - Math.abs(Math.sin(time * 2.3)) * 0.2 * wind); s.v.addScaledVector(s.at, -k * q).addScaledVector(V2, q).multiplyScalar(Math.exp(-c * q)); s.at.addScaledVector(s.v, q); s.w = (s.w - k * s.a * q) * Math.exp(-c * q); s.a += s.w * q; }
+    s.at.clampLength(0, 0.07); s.a = Math.max(-0.6, Math.min(0.6, s.a)); shared.uSway.value.copy(s.at); shared.uSwirl.value = s.a; }
   // where the upper arms are, for the hair that hangs behind them
   arms() {
     const { uArmA, uArmB, uArmN } = shared; this.group.updateWorldMatrix(true, true); ['L', 'R'].forEach((s, i) => {

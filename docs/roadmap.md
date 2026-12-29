@@ -11,9 +11,10 @@ One item per run, finished and checked. Move done items to the bottom with the d
 6. More clothes: ankle socks, a dress, modelled laces, a hat; a tie or ribbon as its own choice.
 7. More hair: high side ponytail, long straight, a sleeker parting for the curtain fringe, flowers and hats as accessories.
 
-Known flaws: in an exported model trousers can still show at a loose hem at the peak of a run; the exported model has no outline, and there her long hair still passes through an arm swung far back; its hair and skirt swing only inside the saved movements.
+Known flaws: the oversized T-shirt's hem does not swing in an exported model and crumples a little over a raised thigh; in an exported model trousers can still show at a loose hem at the peak of a run; the exported model has no outline, and there her long hair still passes through an arm swung far back; its hair and skirt swing only inside the saved movements.
 
 ## Done
+- 2026-12-29: oversized T-shirt with folds and a hem that lags, twists and lifts as she moves (`sway()` in model.js, `SWAY` in paint.js), own code, no neural solver.
 - 2026-12-29: straps, rivets and five-pointed stars on her back; the gold trim runs up to the bow as drawn.
 - 2026-12-29: built from parts: Mira's stage top is a garment of its own (closed hem, clean back), face and arm skin without patches; tapered hands whose fingers close one after another; a workflow per area; `parts.js` and `hands.js`.
 - 2026-12-29: head shape measured row by row (`tools/check/head.py`): slimmer jaw, pointed chin, wider skull; long camera lens (10 degrees) so the page shows the drawn proportions; folded collar, ear at its drawn size, bangs as deep as drawn from the side, dark hair behind the neck; likeness checklist.

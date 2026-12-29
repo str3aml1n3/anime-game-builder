@@ -9,6 +9,8 @@ export const armT = (x, y) => ((Math.abs(x) - A[0]) * D[0] + (y - A[1]) * D[1]) 
 // hem: lower edge over trousers / over a skirt's belt; sleeve: end along the arm (1 = wrist); fall: how fast the hanging cloth narrows; neck: size of the neck hole
 export const STYLES = {
   loose: { id: 0, hem: [0.868, 0.992], sleeve: 0.43, ease: 0.018, arm: [0.014, 0.040], fall: 0.20, neck: 1.0 },
+  // long: how far the hem hangs below the cut; folds: depth of the folds towards the hem; its hem swings (uWide in paint.js, sway() in model.js)
+  wide: { id: 0, hem: [0.868, 0.992], sleeve: 0.56, ease: 0.036, arm: [0.018, 0.058], fall: 0.05, neck: 1.10, long: [0.075, 0.0], folds: 0.011 },
   hoodie: { id: 1, hem: [0.890, 0.985], sleeve: 0.975, ease: 0.018, arm: [0.012, 0.016], fall: 0.14, neck: 1.12, cuff: true, hood: true },
   jacket: { id: 2, hem: [0.925, 0.985], sleeve: 0.955, ease: 0.021, arm: [0.017, 0.019], fall: 0.13, neck: 1.22, cuff: true, open: true, collar: true },
   shirt: { id: 3, hem: [0.888, 0.985], sleeve: 0.965, ease: 0.013, arm: [0.010, 0.017], fall: 0.10, neck: 0.86, cuff: true, plain: true, points: true },
@@ -48,6 +50,8 @@ export function cutTop(s, S, index, name) {
   for (let r = 0; r < 14; r++) { const old = V.map((v) => [...v.p]); V.forEach((v, i) => { if (rim[i].length > 2 || (rim[i].length && r > 4)) return; for (const c of rim[i].length ? [0, 2] : [0, 1, 2]) { let m = 0; for (const j of adj[i]) m += old[j][c]; v.p[c] += (m / adj[i].length - v.p[c]) * 0.45; } }); }
   // never closer to the skin than a few millimetres
   V.forEach((v, i) => { const d = [0, 1, 2].reduce((m, c) => m + (v.p[c] - rest[i][c]) * n0[i][c], 0), min = Math.max(st.id === 2 ? 0.011 : tuck ? 0.0015 + 0.0045 * sm(0.98, 1.0, rest[i][1]) : 0.006, 0.8 * [0, 1, 2].reduce((m, c) => m + move[i][c] * n0[i][c], 0)); if (d < min) for (let c = 0; c < 3; c++) v.p[c] += n0[i][c] * (min - d); });
+  // a big shirt: folds that open towards the hem, and a hem further down
+  if (st.long) { const L = st.long[belt ? 1 : 0]; V.forEach((v, i) => { if (v.a > 0.5) return; const [x, y, z] = v.p, k = sm(1.22, hem, y) * (1 - sm(0.2, 0.5, v.a)), a = Math.atan2(x, z - ZC), r = Math.hypot(x, z - ZC) || 1e-6, f = st.folds * k * (1.1 + Math.sin(a * 7 + 0.6 + 0.5 * Math.sin(a * 2)) + 0.45 * Math.sin(a * 4 + 2.1)); v.p[0] += x / r * f; v.p[2] += (z - ZC) / r * f; v.p[1] -= L * k; }); }
   // below the waist the cloth lies on the thighs: take part of their weights, or a raised leg comes through the hem
   const leg = []; for (let i = 0; i < N; i++) if (s.part[i] === 'legL' && s.p0[i * 3 + 1] > 0.84 && s.p0[i * 3 + 1] < 0.93) leg.push(i); const flip = s.joints.map((n) => s.joints.indexOf(n.replace(/([LR])$/, (x) => (x === 'L' ? 'R' : 'L'))));
   if (!belt && !tuck) for (const v of V) { const k = (st.points ? 0.97 : 0.85) * sm(0.99, 0.91, v.p[1]) * (v.a < 0.5 ? 1 : 0); if (!k) continue; const x = Math.abs(v.p[0]); let best = 0, bd = 9; for (const i of leg) { const d = (s.p0[i * 3] - x) ** 2 + (s.p0[i * 3 + 1] - Math.min(0.92, v.p[1])) ** 2 + (s.p0[i * 3 + 2] - v.p[2]) ** 2; if (d < bd) { bd = d; best = i; } }
