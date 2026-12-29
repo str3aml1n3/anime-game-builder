@@ -294,6 +294,7 @@ def cuff(sg):
         e = np.minimum(a[:, 0], a[:, 1]); f = a[:, 3]; c = np.tile(PURPLE, (len(p), 1)); fold = (np.abs(np.sin(f * np.pi * 3 + 0.35 * np.sin(a[:, 0] / 9))) < 0.13) * ramp(a[:, 0], 12, 30); c = c * (1 - 0.7 * fold[:, None]) + DARK * 0.7 * fold[:, None]; k = (ramp(np.abs(f - 0.5), 0.12, 0.05) if False else 1 - ramp(np.abs(f - 0.5), 0.05, 0.10))[:, None]; c = c * (1 - 0.6 * k) + DARK * 0.6 * k
         glint = 2.1 + 1.3 * (np.sin(f * 2 * np.pi * 3 + 0.6) > 0.55) + 0.9 * (np.sin(f * 2 * np.pi * 3 + 0.6) > 0.9) - 0.8 * (np.sin(f * 2 * np.pi * 3 + 0.6) < -0.8); g_ = gold(np.where((e < 0.7) | (e > 5.0), 0, glint)); k = (1 - ramp(e, 5.6, 6.2))[:, None]; c = c * (1 - k) + k * g_; k = (ramp(e, 5.8, 6.2) * (1 - ramp(e, 6.9, 7.5)))[:, None]; c = c * (1 - k) + k * INK; return np.where((a[:, 2] > 0.5)[:, None], DARK, c)
     return V, t, colour, lambda p: chain(p, ['Hips', 'UpperLeg' + n], [(640, 40)]), at_
+belt_back = lambda x: SK[2] * np.sqrt(1 - (x / SK[0]) ** 2) - SK[1]      # how far behind the middle the belt lies there
 def charms():
     B_ = Bits(); k = np.arange(H)
     for sg, n in ((-1, 'R'), (1, 'L')):
@@ -308,9 +309,10 @@ def charms():
         B_.tube([(sg * 60.5, SOLE - q, ZC - 372) for q in (213.5, 217, 221, 226, 230, 234, 238)], [0.5, 1.5, 2.4, 3.1, 2.8, 1.6, 0.3], 'Head', n=14, nr=10)
         # the clasp at the end of each strap
         x, y, z = sg * 48.5, SOLE - 563, ZC - 274; B_.tube([(x - 5, y + 3, z + 2), (x + 5, y + 3, z + 2), (x, y - 4.5, z + 3), (x - 5, y + 3, z + 2)], 1.1, 'Hips')
+        z = -belt_back(48); B_.tube([(x - 5, y + 3, z - 2), (x + 5, y + 3, z - 2), (x, y - 4.5, z - 3), (x - 5, y + 3, z - 2)], 1.1, 'Hips')
     hx, zm, hz = SK
     for i in range(8):
-        an = np.pi / 2 + i * np.pi / 4; big = i == 0; f = np.array([np.cos(an) / hx, 0, np.sin(an) / hz]); f /= np.linalg.norm(f); at = np.array([hx * np.cos(an), SOLE - 578, zm + hz * np.sin(an)]) + f * 1.6; f[1] = 0.12; B_.charm(star4(23, 24, 0.27) if big else star5(15) if i == 4 else star4(15, 19, 0.27), at, f, 6 if big else 5, 'Hips', base=2.0)
+        an = np.pi / 2 + i * np.pi / 4; big = i == 0; f = np.array([np.cos(an) / hx, 0, np.sin(an) / hz]); f /= np.linalg.norm(f); at = np.array([hx * np.cos(an), SOLE - 578, zm + hz * np.sin(an)]) + f * 1.6; f[1] = 0.12; B_.charm(star4(23, 24, 0.27) if big else star5(17) if i in (3, 4, 5) else star4(15, 19, 0.27), at, f, 6 if big else 5, 'Hips', base=2.0)
     return B_.part()
 def leg(sg):
     n = 'L' if sg > 0 else 'R'; half = (X > 0) if sg > 0 else (X < 0)
@@ -392,7 +394,7 @@ def bow():
     return v, t, colour, lambda p: W_(p, Chest=1.0)
 def trim_line():
     from scipy.spatial import cKDTree
-    K = np.array([(47, 316, 52), (52, 319.5, 50), (60, 326, 49), (70, 335, 46), (79, 346, 43), (86, 358, 38), (91, 370, 31), (94, 381, 24), (96, 390, 14), (95, 397, 4), (93, 405, -12), (82, 415, -30), (58, 423, -42), (28, 427, -48), (0, 428, -50), (-14, 428, -49.0)]); n = 96; q = np.linspace(0, len(K) - 1, n); P = np.stack([nd.gaussian_filter1d(np.interp(q, np.arange(len(K)), K[:, i]), 3, mode='nearest') for i in range(3)], 1); P[:, 1] = SOLE - P[:, 1]
+    K = np.array([(42, 306, 66), (47, 316, 70), (52, 319.5, 71), (60, 326, 70), (70, 332, 67), (78, 341, 63), (84, 352, 56), (88.5, 362, 44), (91, 370, 31), (94, 381, 24), (96, 390, 14), (95, 397, 4), (93, 405, -12), (82, 415, -30), (58, 423, -42), (28, 427, -48), (0, 428, -50), (-14, 428, -49.0)]); n = 96; q = np.linspace(0, len(K) - 1, n); P = np.stack([nd.gaussian_filter1d(np.interp(q, np.arange(len(K)), K[:, i]), 3, mode='nearest') for i in range(3)], 1); P[:, 1] = SOLE - P[:, 1]
     tr = FACE['trunk']; tr = tr[tr[:, 0] > -20]; tree = cKDTree(tr); ax = np.array([0, 0, 5.0])
     def snap(p, sm=5):
         d, i = tree.query(p, 6); w = 1 / (d + 0.5); s = (tr[i] * w[..., None]).sum(1) / w.sum(1)[:, None]; o = np.stack([p[:, 0], 0 * p[:, 0], p[:, 2] - 5], 1); o /= np.linalg.norm(o, axis=1, keepdims=True); k = ((s - p) * o).sum(1); return p + o * nd.gaussian_filter1d(nd.maximum_filter1d(nd.median_filter(k, 5, mode='nearest'), 9, mode='nearest'), sm, mode='nearest')[:, None], o
@@ -415,8 +417,8 @@ def folded():
     d = np.abs(np.linspace(0, 1, m)); d = np.r_[d, d[::-1]]; return v, t, np.stack([np.tile(d, n), np.repeat(s, M), np.ones(n * M), np.tile(np.r_[np.zeros(m), np.ones(m)], n)], 1)
 def ribbon():
     """The gold trim: a band laid on the top, along the line the front, side and back view give it."""
-    P, o, T_, B, snap = trim_line(); n = len(P); hw = np.interp(np.arange(n), [0, 30, 60, 89], [4.6, 5.0, 4.6, 3.0]); rows = []
-    for a in (-1, -0.6, 0, 0.6, 1): e, o2 = snap(P + B * (hw * a)[:, None]); rows.append(e + o2 * (1.9 - 1.2 * abs(a) ** 4))
+    P, o, T_, B, snap = trim_line(); n = len(P); hw = np.interp(np.arange(n), [0, 30, 60, 89], [4.6, 5.0, 4.6, 3.0]); rows = []; lift = 1 - ramp(SOLE - P[:, 1], 338, 362)      # over the soft fold where chest and shoulder meet
+    for a in (-1, -0.6, 0, 0.6, 1): e, o2 = snap(P + B * (hw * a)[:, None]); rows.append(e + o2 * (1.9 - 1.2 * abs(a) ** 4 + 0.8 * lift)[:, None])
     for a in (1, -1): e, o2 = snap(P + B * (hw * a)[:, None]); rows.append(e - o2 * 1.5)
     V = np.stack(rows, 1); m = V.shape[1]; i, j = np.meshgrid(np.arange(n - 1), np.arange(m), indexing='ij'); a, b, c, e = i * m + j, i * m + (j + 1) % m, (i + 1) * m + j, (i + 1) * m + (j + 1) % m; t = np.concatenate([np.stack([a, b, c], -1).reshape(-1, 3), np.stack([b, e, c], -1).reshape(-1, 3)]); v = V.reshape(-1, 3); fn = normals(v, t)
     if ((v - np.repeat(P - o * 0.5, m, 0)) * fn).sum() < 0: t = t[:, ::-1]
@@ -424,7 +426,9 @@ def ribbon():
     def colour(p, n, a):
         x = np.abs(a[:, 0]); c = np.array([206, 158, 66.]) + ramp(a[:, 0], -0.2, 0.5)[:, None] * np.array([-36, -34, -20.]); sh = (np.exp(-((a[:, 1] - 0.13) / 0.05) ** 2) + 0.7 * np.exp(-((a[:, 1] - 0.62) / 0.05) ** 2))[:, None]; c = c + sh * np.array([44, 66, 90.]); k = ramp(x, 0.74, 0.9)[:, None]; c = c * (1 - k) + k * np.array([92, 58, 26.])
         e = np.maximum(np.maximum(ramp(a[:, 0], .93, .97), 1 - ramp(a[:, 0], .03, .07)), 1 - ramp(a[:, 1], .012, .022)) * (a[:, 3] < 0.5); q = np.array([214, 219, 234.]) - 22 * (ramp(a[:, 1], .3, .5) * (1 - ramp(a[:, 0], .3, .8)))[:, None]; q = q * (1 - e[:, None]) + e[:, None] * np.array([92, 82, 122.]); return np.where(a[:, 2:3] > 0.5, q, c)
-    return v, t, colour, lambda p: chain(p, ['Head', 'Neck', 'Chest', 'Spine'], [(246, 8), (286, 14), (478, 45)]), at_
+    def hung(p):      # the band moves with the cloth it is sewn to, the collar with the neck
+        w = BODY['sewn'](p); c = chain(p, ['Head', 'Neck', 'Chest', 'Spine'], [(246, 8), (286, 14), (478, 45)]); k = ramp(SOLE - p[:, 1], 303, 312)[:, None]; return w * k + c * (1 - k)
+    return v, t, colour, hung, at_
 def caps(p, P, rad):
     """Distance to a chain of round cones."""
     out = None
@@ -505,6 +509,7 @@ def stage():
         e = HEM(z) - r; c = put(c, 1 - ramp(e, 9.2, 9.8), [40, 18, 80]); c = put(c, 1 - ramp(e, 7.8, 8.4), [86, 36, 150]); c = put(c, 1 - ramp(e, 0.9, 1.5), [40, 18, 80]); return put(c, ramp(-n[:, 1], 0.75, 0.85) * (e < 1.5), [40, 18, 80])
     def sewn(p):      # below the armpit the cloth stays with the ribs when the arm goes up
         w = weights(p); arm = [BN.index(k + s_) for k in ('UpperArm', 'LowerArm', 'Hand') for s_ in 'LR']; q = ramp(SOLE - p[:, 1], 345, 372)[:, None]; off = w[:, arm] * q; w[:, arm] -= off; w[:, BN.index('Chest')] += off.sum(1); return w
+    BODY['sewn'] = sewn
     return v, t, colour, sewn
 def body():
     # outline of the torso, with what the bow, locks and skirt hide drawn on
@@ -888,16 +893,20 @@ def crown():
     for f in (1, -1): B_.charm([(0, 6.2), (3, 1.8), (6, 0), (3, -1.8), (0, -6), (-3, -1.8), (-6, 0), (-3, 1.8)], at([(384, 36.8)], 0.3 * f)[0], (0, 0, f), 2.4, 'Head', rim=0.5); B_.charm([(0, 3), (3, 6), (7, 6.5), (5.5, 0), (0, -9.5), (-5.5, 0), (-7, 6.5), (-3, 6)], at([(384, 59.5)], 0.5 * f)[0], (0, 0, f), 3, 'Head', rim=0.6)
     return B_.part()
 def braces():
-    P = []
-    for sg in (-1, 1):
-        r = np.linspace(437, 566, 26); x = np.interp(r, [404, 566], [51, 48]) * sg; hw = 4.6; at = lambda a, r, c: nd.map_coordinates(a, [r, c + CX], order=1); skin_ = np.maximum(at(BODY['zF'], r, x - 5), at(BODY['zF'], r, x + 5)) + 1.5; zf = np.maximum(np.interp(r, [437, 540, 566], [float(at(BODY['cloth'], [440.], x[:1])[0]) - 1, ZC - 270, ZC - 275]), nd.gaussian_filter1d(skin_, 1.5, mode='nearest'))      # they hang from the hem of the top
-        rows = np.stack([np.stack([x + a, SOLE - r, zf + b], 1) for a, b in ((-hw, -1), (hw, -1), (hw, 1.2), (-hw, 1.2))], 1); n = len(r); q = []
-        for i in range(n - 1):
-            for k in range(4): a, b = i * 4 + k, i * 4 + (k + 1) % 4; q += [(a, a + 4, b), (b, a + 4, b + 4)]
-        P.append((rows.reshape(-1, 3), np.array(q)[:, ::-1]))
-    v = np.concatenate([p[0] for p in P]); t = np.concatenate([P[0][1], P[1][1] + len(P[0][0])])
-    if np.einsum('ij,ij->i', normals(v, t), v - np.repeat([P[0][0].mean(0), P[1][0].mean(0)], len(P[0][0]), 0)).mean() < 0: t = t[:, ::-1]
-    return v, t, lambda p, n: np.where(np.abs(np.abs(p[:, 0]) - 49.5)[:, None] > 3.7, [58, 24, 118], [98, 60, 178]).astype(float), lambda p: chain(p, ['Chest', 'Spine', 'Hips'], [(478, 45), (575, 35)])
+    """Two straps in front and two behind, from the hem of the top down to the belt."""
+    P = []; at = lambda a, r, c: nd.map_coordinates(a, [r, c + CX], order=1)
+    for back in (0, 1):
+        for sg in (-1, 1):
+            r = np.linspace(444 if back else 437, 566, 26); x = np.interp(r, [444, 566], [41, 48] if back else [50, 48]) * sg; hw = 4.6; near = [at(BODY['zB' if back else 'zF'], r, x + d) for d in (-5, 5)]
+            if back: z = -np.minimum(*near) + 1.5; z = -np.maximum(np.interp(r, [444, 456, 548, 566], [z[0] + 3.5, z[3] + 1, 0, belt_back(48) - 1.5]), nd.gaussian_filter1d(z, 1.5, mode='nearest')); d = -1
+            else: z = np.maximum(np.interp(r, [437, 540, 566], [float(at(BODY['cloth'], [440.], x[:1])[0]) - 1, ZC - 270, ZC - 275]), nd.gaussian_filter1d(np.maximum(*near) + 1.5, 1.5, mode='nearest')); d = 1
+            rows = np.stack([np.stack([x + a, SOLE - r, z + b * d], 1) for a, b in ((-hw, -1), (hw, -1), (hw, 1.2), (-hw, 1.2))], 1); n = len(r); q = []
+            for i in range(n - 1):
+                for k in range(4): a, b = i * 4 + k, i * 4 + (k + 1) % 4; q += [(a, a + 4, b), (b, a + 4, b + 4)]
+            v = rows.reshape(-1, 3); q = np.array(q); q = q[:, ::-1] if (normals(v, q) * (v - np.repeat(rows.mean(1), 4, 0))).sum() < 0 else q; P.append((v, q))
+    v = np.concatenate([p[0] for p in P]); t = np.concatenate([q + i * len(P[0][0]) for i, (_, q) in enumerate(P)])
+    def colour(p, n): x = np.where(p[:, 2] > 0, np.interp(SOLE - p[:, 1], [444, 566], [50, 48]), np.interp(SOLE - p[:, 1], [444, 566], [41, 48])); c = np.where(np.abs(np.abs(p[:, 0]) - x)[:, None] > 3.7, [58, 24, 118], [98, 60, 178]).astype(float); d = np.hypot(np.abs(p[:, 0]) - 41, SOLE - p[:, 1] - 448.5); c = np.where(((d < 2.9) & (p[:, 2] < 0))[:, None], [92, 58, 26.], c); return np.where(((d < 2.1) & (p[:, 2] < 0))[:, None], [214, 168, 76.], c)
+    return v, t, colour, lambda p: chain(p, ['Chest', 'Spine', 'Hips'], [(478, 45), (575, 35)])
 
 part('body', body); part('stage', stage); part('glove', glove); part('bow', lambda: (lambda v, *q: (v + [0, 0, 2.5], *q))(*bow())); part('trim', ribbon); part('head', head); part('eyes', eyes); part('lash', lash); part('mouth', mouth); part('legR', lambda: leg(-1)); part('legL', lambda: leg(1)); part('cuffR', lambda: cuff(-1)); part('cuffL', lambda: cuff(1)); part('skirt', skirt); part('tulle', lambda: skirt('tulle')); part('charms', charms)
 part('cap', cap); part('fringe', fringe); part('tail', tail); part('loose', loose); part('crown', crown); part('braces', braces)

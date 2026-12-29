@@ -2,7 +2,7 @@
 
 One item per run, finished and checked. Move done items to the bottom with the date.
 
-0. **Shape against the drawings (user, 2026-12-29: "ensure pixel by pixel match on all sides, faces shapes etc"), before anything else.** Work through [likeness-checklist.md](likeness-checklist.md): first item marked ✗ or ~, then update its marks. Work on a part follows its page in [workflows/](workflows/README.md). Next parts: boots of their own, straps and side stars on the back, skirt pleats and frill, long hair from behind, gold trim up to the bow.
+0. **Shape against the drawings (user, 2026-12-29: "ensure pixel by pixel match on all sides, faces shapes etc"), before anything else.** Work through [likeness-checklist.md](likeness-checklist.md): first item marked ✗ or ~, then update its marks. Work on a part follows its page in [workflows/](workflows/README.md). Next parts: skirt pleats and frill, long hair from behind, boots of their own.
 1. Movement: sit, turn on the spot, jump, start and stop of a walk, look at the pointer with the eyes.
 2. Face: more eye shapes and brows, glasses, freckles, make-up; tears and sweat marks.
 3. VRM export (humanoid map, spring bones, expressions), so models open in VTuber apps.
@@ -14,6 +14,7 @@ One item per run, finished and checked. Move done items to the bottom with the d
 Known flaws: in an exported model trousers can still show at a loose hem at the peak of a run; the exported model has no outline, and there her long hair still passes through an arm swung far back; its hair and skirt swing only inside the saved movements.
 
 ## Done
+- 2026-12-29: straps, rivets and five-pointed stars on her back; the gold trim runs up to the bow as drawn.
 - 2026-12-29: built from parts: Mira's stage top is a garment of its own (closed hem, clean back), face and arm skin without patches; tapered hands whose fingers close one after another; a workflow per area; `parts.js` and `hands.js`.
 - 2026-12-29: head shape measured row by row (`tools/check/head.py`): slimmer jaw, pointed chin, wider skull; long camera lens (10 degrees) so the page shows the drawn proportions; folded collar, ear at its drawn size, bangs as deep as drawn from the side, dark hair behind the neck; likeness checklist.
 - 2026-12-29: hair painted in broad flat areas as drawn (fewer lines), flatter bangs, broad side lock behind the ear.
