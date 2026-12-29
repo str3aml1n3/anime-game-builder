@@ -39,7 +39,7 @@ The front drawing wins where the drawings disagree. New character: copy the tabl
 | 18 | Body depth from the side: chest, belly, back, seat | side | ✓ |
 | | **Clothes** | | |
 | 19 | Every piece is there: collar, bow, star, buttons, frill, trim, straps, belt, stars, cuffs, boots | tick off against each drawing | ✓ straps with rivets, three five-pointed stars behind, trim up to the bow since 2026-12-29; hem lower than drawn on purpose, so the chest is covered |
-| 20 | Skirt: length, width, number and shade of the pleats, frill | all sides | ✗ pleats too dark and regular, frill without its pattern |
+| 20 | Skirt: length, width, number and shade of the pleats, frill | all sides | ~ folded pleats, hem and frill rebuilt after the drawings 2026-12-29; the frill goes all round the back, the drawing leaves its middle open |
 | 21 | Crown and earrings: size, height, tilt | front and side | ~ crown a little wide, earrings a little far out |
 | 22 | Colours of each piece beside the drawing | all sides | ✓ |
 | | **In use** | | |
