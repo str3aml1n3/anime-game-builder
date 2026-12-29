@@ -20,11 +20,13 @@ export function cutPencil(s) {
 }
 
 const tube = (pts, r, closed = false, n = 40) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, closed, 'centripetal'), n, r, 6, closed);
-export function glasses() {
-  const out = [], z = (x) => 0.108 - 5.2 * x * x, y0 = 1.4885; for (const s of [-1, 1]) {
-    out.push(tube(Array.from({ length: 16 }, (_, i) => { const a = i / 16 * 2 * Math.PI, c = Math.cos(a), q = Math.sin(a), k = (v, e) => Math.sign(v) * Math.abs(v) ** e, x = s * 0.0350 + 0.0242 * k(c, 0.80), y = y0 + 0.0158 * k(q, 0.80) - (q < 0 ? 0.001 : 0); return V(x, y, z(x) - (q < 0 ? 0.003 : 0)); }), 0.0016, true, 64));
-    out.push(tube([V(s * 0.0590, y0 + 0.004, z(0.0590)), V(s * 0.0700, y0 + 0.0055, z(0.0640) - 0.012), V(s * 0.0800, y0 + 0.005, 0.035), V(s * 0.0880, y0 + 0.003, 0.000)], 0.0016, false, 20)); }
-  out.push(tube([V(-0.0110, y0 + 0.004, z(0.011)), V(0, y0 + 0.0075, z(0) + 0.002), V(0.0110, y0 + 0.004, z(0.011))], 0.0016, false, 12)); return out;
+// lens = [middle x, y, half width, half height, thickness of the rim below, above]: a frame can be heavy below and hardly there above
+export function glasses(lens) {
+  const [cx, y0, hw, hh, low, high] = lens || [0.0350, 1.4880, 0.0242, 0.0163, 0.0016, 0.0016], out = [], z = (x) => 0.109 - 5.2 * x * x + (x > 0.055 ? 6 * (x - 0.055) ** 2 : 0), k = (v, e) => Math.sign(v) * Math.abs(v) ** e, inner = cx - hw, outer = cx + hw;
+  const rim = (s, a0, a1, r) => tube(Array.from({ length: 22 }, (_, i) => { const a = a0 + (a1 - a0) * i / 21, c = Math.cos(a), q = Math.sin(a), x = cx + hw * k(c, q > 0 ? 0.62 : 0.80); return V(s * x, y0 + hh * k(q, q > 0 ? 0.62 : 0.86), z(x) - (q < 0 ? -q * 0.004 : 0)); }), r, false, 60);
+  for (const s of [-1, 1]) { const up = 0.35; out.push(rim(s, Math.PI - up, Math.PI * 2 + up, low), rim(s, up, Math.PI - up, high));
+    out.push(tube([V(s * (outer - 0.0005), y0 + hh * 0.30, z(outer)), V(s * (outer + 0.008), y0 + hh * 0.40, z(outer) - 0.014), V(s * Math.max(0.0830, outer + 0.012), y0 + hh * 0.36, 0.035), V(s * 0.0900, y0 + hh * 0.25, 0.000)], (low + high) / 2, false, 20)); }
+  out.push(tube([V(-inner, y0 - hh * 0.04, z(inner)), V(0, y0 + hh * 0.12, z(0) + 0.002), V(inner, y0 - hh * 0.04, z(inner))], low * 1.05, false, 12)); return out;
 }
 // skull(az, el, lift) from hair.js; every piece = [geometry, colour name in paint.js]
 export function ornament(kind, skull, C) {
