@@ -21,7 +21,7 @@ The next open item is the next thing to do. Requests from the user go in here at
 16. [x] Mira's hair beside the jaw, the jaw and the nape: every contour of `head.py` within 3 px (the jaw was right, the check had taken its shaded side for hair)
 17. [x] The light band on Mira's hair breaks into hard corners at the side of her head; the drawing has soft teeth along the strands
 11. [x] Mira's iris and lashes lighter, as drawn (after the characters thread is done with the eyes)
-18. [ ] Mira from the side: her long hair falls in many hard ridges, the drawing has one calm sheet with a few lines
+18. [x] Mira from the side: her long hair falls in many hard ridges, the drawing has one calm sheet with a few lines
 19. [ ] Minie: gap between arm and hoodie; Dona: small scraps of hair shadow on the cheek
 20. [ ] Forearm and upper arm turn evenly along their length (twist bones), sleeves and gloves with them
 

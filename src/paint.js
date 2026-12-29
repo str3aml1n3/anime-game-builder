@@ -255,7 +255,8 @@ float clearOf(vec3 p, vec3 n, float face) {      // 1 = nothing between this poi
   return smoothstep(0.30, 0.70, s / 4.0); }
 vec3 shadeOf(vec3 c, vec3 n, vec3 p, float hair, float face) {      // a face is lit as one round form, or nose and eye sockets break the shade into scraps
   if (face > 0.0) n = normalize(mix(n, normalize(p - uFace), 0.85 * face));
-  float lit = min(smoothstep(-0.05, 0.11, dot(n, uLight) + 0.16 * face), clearOf(p, n, face)), l = dot(c, vec3(0.2126, 0.7152, 0.0722)), skin = smoothstep(0.02, 0.10, c.r - c.b) * smoothstep(0.35, 0.60, l) * (1.0 - hair) * (uKind == 11 && uStyle == 9 || uKind == 14 ? 0.0 : 1.0);      // cream cloth is not skin
+  float sheet = uKind == 1 ? 1.0 : 0.0; if (sheet > 0.0) { vec3 o = p - uFace - vec3(0.0, 0.0, mix(0.03, -0.16, smoothstep(0.05, 0.40, uFace.y - p.y))); o.y = max(o.y, 0.0); n = normalize(mix(n, normalize(o + vec3(0.0, 0.02, 0.0)), 0.88)); }      // her long hair is lit as one sheet round head and back, or every lock gets a dark side of its own
+  float lit = min(smoothstep(-0.05, 0.11, dot(n, uLight) + 0.16 * face), clearOf(p, n, max(face, 5.0 * sheet))), l = dot(c, vec3(0.2126, 0.7152, 0.0722)), skin = smoothstep(0.02, 0.10, c.r - c.b) * smoothstep(0.35, 0.60, l) * (1.0 - hair) * (uKind == 11 && uStyle == 9 || uKind == 14 ? 0.0 : 1.0);      // cream cloth is not skin
   vec3 cool = mix(vec3(0.46, 0.42, 0.56), vec3(0.58, 0.58, 0.72), smoothstep(0.30, 0.75, l)), dark = mix(mix(cool, mix(vec3(0.50, 0.47, 0.54), vec3(0.68, 0.53, 0.43), smoothstep(0.02, 0.20, c.r - c.b) * smoothstep(0.15, 0.40, l)), hair), vec3(0.80, 0.53, 0.47), skin); return mix(vec3(1.0), dark, (1.0 - lit) * uShade); }
 `;
 // cloth folds as height (metres), so that the light finds them by itself
