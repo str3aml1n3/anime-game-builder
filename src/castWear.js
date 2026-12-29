@@ -6,14 +6,19 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // one closed tube round hips and both thighs, spanned from leg to leg. s = the figure's arrays that hold body and legs
 export const PENCIL = { top: 1.066, hem: 0.785, hide: 0.800 };
-const SPREAD = 0.030;
+const SPREAD = 0.045;
 export function cutPencil(s) {
   const ZC = 0.022, M = 56, R = 30, src = []; for (let i = 0; i < s.part.length; i++) { const n = s.part[i], y = s.p0[i * 3 + 1]; if (y < PENCIL.hem - 0.03 || y > 1.09) continue; if (n === 'body' && s.arm[i] < 0.5 || (n === 'legL' || n === 'legR') && y < 0.885) src.push([s.p0[i * 3], y, s.p0[i * 3 + 2], i]); }
   const ys = Array.from({ length: R + 1 }, (_, r) => PENCIL.top + (PENCIL.hem - PENCIL.top) * r / R), rows = ys.map((y) => reach(src.filter((p) => Math.abs(p[1] - y) < 0.012).map((p) => [p[0], p[2]]), 0, ZC)); blur(rows, 3);
+  for (let n = 0; n < 60; n++) { const was = rows.map((q) => q.slice()); for (let r = 1; r < R; r++) for (let i = 0; i < rows[r].length; i++) rows[r][i] = Math.max(was[r][i], (was[r - 1][i] + was[r + 1][i]) / 2); }      // stretched cloth runs straight across a dent
+  for (let n = 0; n < 6; n++) { const was = rows.map((q) => q.slice()); for (let r = 1; r < R; r++) for (let i = 0; i < rows[r].length; i++) rows[r][i] = (was[r - 1][i] + 2 * was[r][i] + was[r + 1][i]) / 4; }
   const pos = [], nor = [], uv = [], lk = [], si = [], sw = [], idx = [], P = (r, i) => { const a = i / M * 2 * Math.PI, d = at(rows[clamp(r, 0, R)], a) + 0.0050 + 0.005 * sm(0.94, 0.86, ys[clamp(r, 0, R)]); return V(Math.sin(a) * d, ys[clamp(r, 0, R)], ZC + Math.cos(a) * d); };
   // moves with the skin under it: the mean of the skin weights nearby, which between the thighs is half of each leg
   const hold = (p) => { const m = new Map(), L = src.map((q) => [Math.hypot(q[0] - p.x, q[1] - p.y, q[2] - p.z), q[3]]).sort((a, b) => a[0] - b[0]), S = SPREAD + 0.055 * (1 - sm(0.015, 0.075, Math.abs(p.x))) * sm(0.90, 0.78, p.y), far = L[0][0] + S; let sum = 0; for (const [d, i] of L) { if (d > far) break; const g = (1 - (d - L[0][0]) / S) ** 2; for (let k = 0; k < 4; k++) { const v = s.sw.getComponent(i, k) * g; if (v) { const j = s.si.getComponent(i, k); m.set(j, (m.get(j) || 0) + v); } } } const T = [...m].sort((a, b) => b[1] - a[1]).slice(0, 4); for (const x of T) sum += x[1]; return T.map(([j, v]) => [j, v / sum]); };
-  for (let r = 0; r <= R; r++) for (let i = 0; i <= M; i++) { const p = P(r, i), w = hold(p), t = P(r, i + 1).sub(P(r, i - 1)), u = P(Math.max(0, r - 1), i).sub(P(Math.min(R, r + 1), i)), n = t.cross(u).normalize();
+  // then evened out over the cloth: a tight skirt is one stiff sheet, taken point by point it wrinkled into dents at the hip and a kinked hem
+  let W = Array.from({ length: R + 1 }, (_, r) => Array.from({ length: M }, (_, i) => new Map(hold(P(r, i))))); for (let n = 0; n < 14; n++) W = W.map((row, r) => row.map((m, i) => { const o = new Map(), add = (q, k) => { for (const [j, v] of q) o.set(j, (o.get(j) || 0) + v * k); }; add(m, 0.4); add(row[(i + 1) % M], 0.15); add(row[(i + M - 1) % M], 0.15); add(W[Math.max(0, r - 1)][i], 0.15); add(W[Math.min(R, r + 1)][i], 0.15); return o; }));
+  const four = (m) => { const T = [...m].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = T.reduce((x, y) => x + y[1], 0); return T.map(([j, v]) => [j, v / sum]); };
+  for (let r = 0; r <= R; r++) for (let i = 0; i <= M; i++) { const p = P(r, i), w = four(W[r][i % M]), t = P(r, i + 1).sub(P(r, i - 1)), u = P(Math.max(0, r - 1), i).sub(P(Math.min(R, r + 1), i)), n = t.cross(u).normalize();
     pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); uv.push(0.01 + 0.98 * i / M, 0.02 + 0.96 * r / R); lk.push(Math.min(i, M - i) / (M / 2), p.y - PENCIL.hem); for (let k = 0; k < 4; k++) { si.push(w[k]?.[0] ?? 0); sw.push(w[k]?.[1] ?? 0); } }
   for (let r = 0; r < R; r++) for (let i = 0; i < M; i++) { const a = r * (M + 1) + i, b = a + M + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
   const g = new THREE.BufferGeometry(), set = (n, A, k) => g.setAttribute(n, new THREE.BufferAttribute(A, k)); set('position', new Float32Array(pos), 3); set('normal', new Float32Array(nor), 3); set('uv', new Float32Array(uv), 2); set('aLock', new Float32Array(lk), 2); set('skinIndex', new Uint16Array(si), 4); set('skinWeight', new Float32Array(sw), 4); g.setIndex(idx); return g;
