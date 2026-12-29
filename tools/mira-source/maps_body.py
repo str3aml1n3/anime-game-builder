@@ -679,7 +679,7 @@ def head():
         # skin is one clean tone; only the brows, the nose and the ear come from the drawings, each inside a soft mask
         ax, r = np.abs(p[:, 0]), SOLE - p[:, 1]; h = ZC - p[:, 2]; on = (n[:, 2] > 0.1) * (p[:, 2] > 5); keep = np.maximum(ramp(ax, 8, 12) * (1 - ramp(ax, 50, 54)) * ramp(r, 149, 152) * (1 - ramp(r, 162, 166)), (1 - ramp(ax, 5, 8)) * ramp(r, 196, 200) * (1 - ramp(r, 209.5, 211))) * on
         lids = ramp(ax, 9, 12) * (1 - ramp(ax, 53, 57)) * ramp(r, 164, 168) * (1 - ramp(r, 196, 200)) * on; e_ = np.clip(nd.map_coordinates(emS, [r, h], order=1) * 2.4 - 1.0, 0, 1) * (np.maximum(ramp(np.abs(n[:, 0]), 0.3, 0.5), ax > 57.5)) * (ax > 50); keep = np.maximum(np.maximum(keep, lids), e_)[:, None]; raw = colour; clean = lambda q, m_: np.where(keep > 0, raw(q, m_), 0) * keep + (1 - keep) * cheek
-        k = (np.maximum(1 - ramp(at8(LSD, ax, r), 1.2, 2.4), 1 - ramp(at8(EYE, ax, r), -0.2, 0.5)) * (n[:, 2] > 0.05) * (p[:, 2] > 5))[:, None]; a = clean(p, n) * (1 - k) + k * cheek
+        k = (np.maximum(1 - ramp(at8(LSD, ax, r), 1.2, 2.4), np.maximum(1 - ramp(at8(EYE, ax, r), -0.2, 0.5), 1 - ramp(np.hypot(ax - 17, r - 181), 3.5, 4.5))) * (n[:, 2] > 0.05) * (p[:, 2] > 5))[:, None]; a = clean(p, n) * (1 - k) + k * cheek
         k = ((ax > 40) * (ax < 52) * ramp(r, 190, 191.5) * (1 - ramp(r, 199, 202)) * (p[:, 2] > 5) * (n[:, 2] > 0.05))[:, None]; a = a * (1 - k) + k * cheek
         k = (np.clip(nd.map_coordinates(rimS, [r, h], order=1) * 2 - 0.6, 0, 1) * (ax > 52) * (p[:, 2] < 25))[:, None]; a = a * (1 - k) + k * np.array([96, 52, 84.])
         # cheeks by rule: the drawn blush ends in hair tips and hard edges
@@ -703,8 +703,8 @@ def eyes():
         hi, lo_ = a.max(1), a.min(1); k = (ramp((hi - lo_) / np.maximum(hi, 1), 0.12, 0.26) * (a[:, 2] > a[:, 1] + 8))[:, None]; q = ramp(r, 183.5, 191.5)[:, None]; a = a * (1 - k) + k * a * (np.array([.60, .56, .80]) * (1 - q) + q * np.array([.80, .87, .96]))      # the sharp face came out pinker than the drawing
         k = np.maximum(ramp(ax, 41.7, 42.5) * ramp(r, 189, 191), np.maximum(ramp(ax, 46.0, 47.5) * ramp(r, 184, 186), 1 - ramp(ax, 21.5, 22.5)))[:, None]; white = np.array([250, 247, 250.]) * (1 - ramp(r, 193.5, 197)[:, None]) + ramp(r, 193.5, 197)[:, None] * [250, 226, 218.]; return a * (1 - k) + k * white       # no loose lower lashes: they read as dirt
     MORPH['eyes'] = {}; return v, t, colour, lambda p: W_(p, Head=1.0)
-LASH = np.array([(399, 180.3), (401.5, 178.2), (403.5, 176.4), (406, 175), (410, 173.6), (414, 172.9), (418, 172.7), (422, 172.9), (426, 173.4), (429, 172), (432, 170.6), (430.6, 172.8), (429.6, 174.2), (432, 174.8), (435, 175.7), (437.5, 176.2), (440, 175.6), (438, 177.1), (436, 177.8), (438, 179.2), (440.5, 180.8),
-    (443.5, 181), (441.5, 182.9), (438, 184), (436.6, 186), (434.4, 189.6), (431, 193), (432.2, 189.4), (433.4, 186), (434.2, 183.6), (433, 182.4), (429, 180.1), (425, 178.3), (420, 177.4), (415, 177.6), (410, 178.8), (407, 180.6), (404, 183), (400, 185.6), (401.2, 182.8), (402.8, 180.9), (401, 180.5)])     # her open eye's upper lashes, traced
+LASH = np.array([(400.4, 183.6), (402.2, 180), (404, 177.2), (406.5, 175), (410, 173.6), (414, 172.9), (418, 172.7), (422, 172.9), (426, 173.4), (429, 172), (432, 170.6), (430.6, 172.8), (429.6, 174.2), (432, 174.8), (435, 175.7), (437.5, 176.2), (440, 175.6), (438, 177.1), (436, 177.8), (438, 179.2), (440.5, 180.8),
+    (443.5, 181), (441.5, 182.9), (438, 184), (436.6, 186), (434.4, 189.6), (431, 193), (432.2, 189.4), (433.4, 186), (434.2, 183.6), (433, 182.4), (429, 180.1), (425, 178.3), (420, 177.4), (415, 177.6), (410, 178.8), (407, 180.6), (404, 183), (400, 185.8)])     # her open eye's upper lashes, traced
 LASH = np.where(LASH[:, :1] > 434, np.stack([434 + (LASH[:, 0] - 434) * 0.48, LASH[:, 1]], 1), LASH); LSD = poly_sd(LASH)
 def lash():
     v, t = patch(13, 59, 168, 195, 0.7, 0); v, t, e = slice_(v, t, at8(LSD, v[:, 0], SOLE - v[:, 1])); t = t[(e[t] <= 0).all(1)]; used = np.unique(t); ren = np.full(len(v), 0); ren[used] = np.arange(len(used)); v, t = both(v[used], ren[t]); ax, r = np.abs(v[:, 0]), SOLE - v[:, 1]; slope = np.clip(FACE['h'](ax - 1, r) - FACE['h'](ax, r), 0, 3); v[:, 2] = FACE['h'](v[:, 0], r) + 0.5 * np.sqrt(1 + slope ** 2)
@@ -744,14 +744,15 @@ hairW = keys({56: 4, 60: 24, 66: 38, 76: 53, 88: 64.5, 100: 74, 120: 84.5, 140: 
 hairF = keys({56: 385, 60: 352, 68: 334, 80: 316, 100: 299, 120: 291, 140: 288, 160: 290, 180: 296, 200: 304, 230: 312, 312: 312})
 hairB = keys({56: 385, 58: 410, 66: 432, 80: 447, 100: 458, 130: 466, 160: 467, 200: 463, 250: 461, 312: 466})
 BASE, SHADE, DEEP, LINE, SHINE = np.array([[147, 96, 187], [101, 53, 155], [78, 34, 128], [58, 26, 96], [184, 139, 221.]])
-def strands(u, t, seed, p, n, inside):
+def strands(u, t, seed, p, n, inside, band=None):
     """Cel-painted hair: flat tone, a few tapering lines along the lock, the shine ring round the head. No shade: the light does that."""
     r = SOLE - p[:, 1]; w = lambda a, b: 0.5 + 0.5 * np.sin(a + seed * b); mix = lambda c, k, d: c * (1 - k[:, None]) + d * k[:, None]
     c = np.tile(BASE, (len(u), 1)); side_ = np.where(w(0, 9.7) > 0.5, 1, -1)
     ring = 115 + 4 * (w(0, 3.7) - 0.5) - 3 * u * side_; low_ = ring + 6.5 + 4.5 * np.sin(u * 2.4 + seed * 5) + 1.8 * np.sin(u * 7 + seed * 11); top_ = ring - 8 + 1.6 * np.cos(u * 3.5 + seed * 3); gap = np.abs(u - 0.9 * (w(0, 7.3) - 0.5)) - 0.10 * np.clip((r - top_ - 2) / 9, 0, 1)
     h = ramp(r, top_, top_ + 1.4) * (1 - ramp(r, low_, low_ + 1.8)) * np.clip(gap * 30, 0, 1)      # one block of light to a lock, its lower edge in waves, one thin notch that opens downwards
+    if band is not None: h = band
     low = 335 + 25 * w(0, 5.1) + 16 * np.sin(u * 6 + seed); h = np.maximum(h, 0.6 * ramp(r, low - 16, low - 10) * (1 - ramp(r, low + 3, low + 18)) * (p[:, 2] < 0) * (np.abs(u) < 0.62))
-    c = mix(c, h * (np.abs(u) < 0.8), SHINE)
+    c = mix(c, h * ((np.abs(u) < 0.8) | (band is not None)), SHINE)
     for k in range(1):
         u0 = -0.25 + 0.7 * k + 0.25 * (w(k, 13.1 + k) - 0.5); lo = 0.05 + 0.5 * w(k * 2, 5.3); width = 0.075 * np.clip(np.minimum(t - lo, lo + 0.42 - t) * 6, 0, 1); c = mix(c, (1 - ramp(np.abs(u - u0), width * 0.6, width + 0.05)) * np.clip(width * 40, 0, 1) * 0.7, DEEP)
     return mix(c, ramp(np.abs(u), 0.90, 0.97) * 0.55, LINE)
@@ -764,7 +765,13 @@ def cap():
     lim = np.interp(g.r, np.arange(H), hairW)[:, None] - 15 * ramp(g.r, 112, 165)[:, None] * (1 - ramp(ZC - g.z, 362, 408))[None]; f = -smin(-f, lim[:, None, :] - np.abs(g.c - CX)[None, :, None], 8.0); v, t = surface(g, f, 9000, 8)      # narrower at the temples, where the locks hang
     def colour(p, n):
         an = np.arctan2(p[:, 0], -(p[:, 2] + 5)); r = SOLE - p[:, 1]; q = an * 15 / (2 * np.pi) + 0.35 * np.sin(an * 3) + 0.25 * np.sin(r / 30); i = np.floor(q); u = (q - i) * 2 - 1; near_ = np.hypot(p[:, 0], p[:, 2] + 5); fine = np.clip((near_ - 14) / 40, 0, 1)
-        kz = ramp(p[:, 2], 8, 30); c = strands(u * (0.55 + 0.45 * fine) * (1 - 0.8 * kz) + 0.3 * kz, np.clip((r - 57) / 190, 0, 1), np.round((i * 0.618) % 1 * 10, 3), p, n, ramp(r, 215, 245)); k = np.maximum(1 - ramp(near_, 10, 30), np.maximum(ramp(-n[:, 1], -0.05, 0.2), ramp(n[:, 2], 0.45, 0.7) * ramp(r, 104, 150)))[:, None] * 0.9; return c * (1 - k) + k * BASE
+        # the light on the cap runs on over all its strands: a belt whose lower edge ends in long points, the upper one in short ones
+        s = an * 95; hs = lambda k, a: (np.sin((k + 3.7) * a) * 43758.5453) % 1; mid_ = 112 + 1.8 * np.sin(s / 34); up_ = mid_ - 8 + 1.5 * np.sin(s / 6.3 + 1) + 1.2 * np.sin(s / 15); dn_ = mid_ + 4 + 2.2 * np.sin(s / 7.7) + 2 * np.sin(s / 19 + 2)
+        for w_, a, deep, high in ((13.0, 12.9898, 11, 0), (17.0, 78.233, 8, 0), (15.0, 39.346, 0, 7)):      # points of uneven width and length, most places have none
+            q_ = s / w_ + 0.4 * np.sin(s / 29); k_ = np.floor(q_); e = np.clip(1 - np.abs(q_ - k_ - 0.5) * w_ / (2.2 + 3.2 * hs(k_, a * 1.7)), 0, 1) ** 0.8 * (0.35 + 0.65 * hs(k_, a)) * (hs(k_, a * 2.3) > 0.3); dn_ = dn_ + deep * e; up_ = up_ - high * e
+        q_ = s / 14 + 0.5 * np.sin(s / 23); k_ = np.floor(q_); cut_ = np.clip((np.abs(q_ - k_ - 0.2 - 0.6 * hs(k_, 5.17)) * 14 - (0.5 + 1.6 * hs(k_, 9.1)) * np.clip((r - up_) / 14, 0, 1) - 0.1) * 2, 0, 1)      # thin gaps between the strands, wider below
+        belt = ramp(r, up_, up_ + 1.4) * (1 - ramp(r, dn_, dn_ + 1.6)) * np.where(hs(k_, 3.3) > 0.35, cut_, 1)
+        kz = ramp(p[:, 2], 8, 30); c = strands(u * (0.55 + 0.45 * fine) * (1 - 0.8 * kz) + 0.3 * kz, np.clip((r - 57) / 190, 0, 1), np.round((i * 0.618) % 1 * 10, 3), p, n, ramp(r, 215, 245), belt); k = np.maximum(1 - ramp(near_, 10, 30), np.maximum(ramp(-n[:, 1], -0.05, 0.2), ramp(n[:, 2], 0.45, 0.7) * ramp(r, 104, 150)))[:, None] * 0.9; return c * (1 - k) + k * BASE
     return v, t, colour, lambda p: chain(p, ['Head', 'Hair1'], [(262, 34)])
 def on_cap(x, r, off=2.0):
     """z of the hair's front on the head at x, row r."""
