@@ -10,6 +10,8 @@ if out.exists():
 for d in ('css', 'src', 'vendor'): shutil.copytree(root / d, out / d)
 page = (root / 'index.html').read_text(); assert '<html' in page
 (out / 'index.html').write_text(page.replace('<html', '<html data-model="parts"', 1))
+for f in out.glob('vendor/**/*.bin'):      # small binary files, for the same reason
+    b = base64.b64encode(f.read_bytes()).decode(); (f.parent / (f.name + '.json')).write_text(json.dumps([b[k:k + 65536] for k in range(0, len(b), 65536)], indent=0)); f.unlink()
 models = out / 'assets/models'; models.mkdir(parents=True); LINE, PART = 48 * 1024, 48 * 1024 * 60
 for f in (root / 'assets/models').glob('*.glb'):
     data = f.read_bytes(); count = -(-len(data) // PART)
