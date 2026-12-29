@@ -160,7 +160,14 @@ class Figure {
     for (const c of made.chains) this.springs.add(c.map((i) => bones[i + 1]), { stiff: c.length > 4 ? 60 : 95, drag: c.length > 4 ? 8.5 : 11, gravity: 1.2, radius: 0.012, tag: 'locks' });
   }
   // everything that swings: hair and skirt
-  swing(dt, time, { soft = 1, wind = 0, flow = 0 } = {}) { this.springs.softness = soft; this.springs.wind = wind; this.springs.step(dt, time); this.skirt.flow = flow; this.skirt.step(dt, { wind, soft, time }); }
+  swing(dt, time, { soft = 1, wind = 0, flow = 0 } = {}) { this.springs.softness = soft; this.springs.wind = wind; this.springs.step(dt, time); this.skirt.flow = flow; this.skirt.step(dt, { wind, soft, time }); this.arms(); }
+  // where the upper arms are, for the hair that hangs behind them
+  arms() {
+    const { uArmA, uArmB, uArmN } = shared; this.group.updateWorldMatrix(true, true); ['L', 'R'].forEach((s, i) => {
+      const a = this.group.worldToLocal(this.bones['UpperArm' + s].getWorldPosition(V1)), b = this.group.worldToLocal(this.bones['LowerArm' + s].getWorldPosition(uArmB.value[i])); uArmA.value[i].set(a.x, a.y, a.z, 0.046 * this.o.armWidth);
+      V2.subVectors(b, a).normalize(); uArmN.value[i].set(0, 0, -1).applyQuaternion(this.bones.Chest.getWorldQuaternion(Q1)).addScaledVector(V2, -uArmN.value[i].dot(V2)).normalize(); });
+  }
   setFace(name, x) { for (const m of this.faces) { const i = m.morphTargetDictionary[name]; if (i !== undefined) m.morphTargetInfluences[i] = x; } }
 }
+const V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), Q1 = new THREE.Quaternion();
 function tieMaterial(color) { return new THREE.ShaderMaterial({ uniforms: { ...shared, cSolid: shared[color], uClip: { value: new THREE.Vector4(-9, 9, 0, 0) }, uHide: { value: new THREE.Vector4(-9, 9, -9, 0) } }, vertexShader: `#include <common>\n#include <skinning_pars_vertex>\nvarying vec3 vN; void main() {\n#include <beginnormal_vertex>\n#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\n vN = normalize((modelMatrix * vec4(objectNormal, 0.0)).xyz); gl_Position = projectionMatrix * modelViewMatrix * vec4(transformed, 1.0); }`, fragmentShader: `uniform vec3 cSolid, uLight; varying vec3 vN; void main() { float l = dot(normalize(vN), uLight); gl_FragColor = vec4(cSolid * mix(0.45, 1.0, smoothstep(-0.12, -0.04, l)) + 0.35 * step(0.86, l), 1.0);\n#include <colorspace_fragment>\n}` }); }

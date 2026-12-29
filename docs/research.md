@@ -23,3 +23,6 @@ Newest first. What was looked at, what was taken, what is worth trying.
 - X (found through web search; no Apify access in this session): [HairDeck](https://x.com/Stefan_3D_AI/status/2116475792331022690), one image to rigged hair cards with bone chains, exports to VRM;
   [a learned cloth solver in the browser](https://x.com/serozdarturk/status/2129972630707225015); [Stylized HairMesh Creator](https://x.com/CataRackta/status/2109252665381388498), curves to hair locks;
   [note on VRM skirts](https://x.com/kariha_moon5/status/2017614552020791598): spring-bone skirts collide with themselves in big movements.
+
+- 2026-12-29, shape matching: no image service was reachable, so the references are Mira's three existing drawings. They are orthographic but drawn one by one, hence the row alignment before measuring.
+- 2026-12-29, hair against arms: VRM guides ([Virtual Cast](https://wiki.virtualcast.jp/wiki/en/vrm/setting/spring)) put collider spheres on the arms and let the hair bones collide. Three wide bones cannot bend round an arm, so ours moves the vertices. The X search brought nothing on it.

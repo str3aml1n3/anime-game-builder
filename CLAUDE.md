@@ -11,6 +11,13 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - New setting = a default in `MIRA` (`src/presets.js`), a control in `TABS` (`src/ui.js`), its use in `model.js` / `paint.js`; if it moves vertices, add it to `key` in `reshape()`.
 - Log research in `docs/research.md`, plans in `docs/roadmap.md`.
 
+## Matching Mira to her drawings
+- Drawings: `tools/mira-source/mira/{front,side,back}.png`; `_a` files are the same with every row moved to the front view's row (`align_views.py`): the side drawing's chin sits 10 px higher.
+- Rebuild (~65 s): `cd tools/mira-source && python3 maps_body.py mira ../../assets/models/mira.glb` (pip: numpy scipy numba pillow fast-simplification).
+- Measure: `node tools/check/match.js /tmp/mt 4 && python3 tools/check/match.py /tmp/mt /tmp/mo`: overlap numbers and red (only drawn) / blue (only modelled) sheets. The drawings disagree among themselves (hands, sway of the hair): the front view wins.
+- Numbers hide faces: always look at the head at 4x from front and side beside the drawing as well, and check that the ear is not covered.
+- Her hands hang turned 35 degrees inwards (`TURN`); `sample()` in motion.js takes it back when the elbow is bent.
+
 ## Traps
 - Spring chains: each link feeds the next, so drag must stay near 2·√stiffness or hair whips itself apart at the tips.
 - Garment rules use rest-pose coordinates (`aRest`). When the body is smoothed for another top, `aRest` must be the smoothed copy or hems turn ragged.
@@ -28,6 +35,7 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - Top variants are named `style-fit` (`long`, `belt` over a skirt, `tuck` into trousers); ask `hemOf(name)` for the hem, not `STYLES[..].hem`. The belt (`layBelt()` in garment.js) is strips laid on the trousers' waist rings; `aLock.x` = leather, loop or metal. A negative `uClip.w` sorts a shirt's collar points over the jacket and its back inside it.
 - Hair on the skull goes through `over()` in hair.js (azimuth/elevation stops), not a spline through 3D points: that cut corners and left a flat crown. Hair accessories (`extra()`) sit on the procedural fringe; Mira's own hair is 2 cm lower (`low`).
 - Skirt (`skirt.js`): own skeleton (hips + 20 x 4 bones), weights rebuilt in `fit()` after every reshape; `reshape()` still uses the original weights. `near()` limits how far a link swings by itself: without it a hop flips a short skirt up. Its lining is sorted 5 cm deeper (toonMaterial), bent pleats let it through as black specks. Body above 0.60 is hidden in a long skirt.
+- `DRAPE` (paint.js, arm positions from `arms()` in model.js) pushes only Mira's own hair behind the upper arms. Keep the strands' depth order when pushing (one common depth made their outlines flicker through); on the built hairstyles it dragged chest locks round the shoulder.
 - Check anything on springs with `tools/check/motion.js` (running time), shots.js shows settled poses only.
 - Atlas bake: tiny triangles miss every pixel centre, so it is painted several times with small shifts, then grown 14 px. Check with `tools/check/export.js`.
 
