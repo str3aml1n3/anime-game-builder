@@ -105,7 +105,7 @@ vec3 paint(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
   float white = (1.0 - smoothstep(0.17, 0.23, h.y)) * smoothstep(-0.015, 0.012, px.b - px.r) * step(0.45, h.z);
   float skin = clamp(1.0 - gold - vio - white, 0.0, 1.0) * smoothstep(0.35, 0.6, h.z);
   vec3 skinRef = vec3(0.996, 0.902, 0.866), skinPx = px * sSkin / skinRef;
-  if (uKind == 2) { float iris = smoothstep(0.10, 0.24, h.y) * smoothstep(0.60, 0.66, h.x); return toL(uKeep.y < 0.5 ? mix(px, swap(px, vec3(0.62, 0.40, 0.74), toS(cEye)), iris) : px); }
+  if (uKind == 2) { float iris = smoothstep(0.10, 0.24, h.y) * smoothstep(0.60, 0.66, h.x); return toL(uKeep.y < 0.5 ? mix(px, swap(px, vec3(0.51, 0.32, 0.69), toS(cEye)), iris) : px); }
   if (uKind == 7) {                              // head: skin, brows (hair colour), blush
     float up = step(1.505, r.y), line = smoothstep(0.80, 0.68, dot(px, LUM)) * smoothstep(1.545, 1.535, r.y); o = skinPx;
     if (r.z < -0.024 && r.y > 1.432) return toL(toS(cHair) * vec3(0.72, 0.64, 0.86));      // scalp under pulled-up hair
@@ -192,7 +192,7 @@ export function lineMaterial(kind, isCap) {
   const hair = kind === 1 || kind === 4;
   return new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { ...shared, uCap: isCap ? shared.uCap : { value: 0 }, uClip: { value: new THREE.Vector4(-9, 9, 0, 0) }, uHide: { value: new THREE.Vector4(-9, 9, -9, 0) }, uHair: { value: hair ? 1 : 0 } },
     vertexShader: `${vert(kind)}\nvoid main() {${VERT_MAIN}
- mv.xyz += vn * clamp(-mv.z * ${hair ? '0.0013' : '0.0021'}, 0.0003, 0.0060); mv.xyz *= 1.0 + ${hair ? '0.002' : kind === 6 ? '0.0002' : '0.018'} / max(0.1, -mv.z); gl_Position = place(mv); }`,
+ mv.xyz += vn * clamp(-mv.z * ${hair ? '0.0008' : '0.0012'}, 0.0003, 0.0034); mv.xyz *= 1.0 + ${hair ? '0.002' : kind === 6 ? '0.0002' : '0.018'} / max(0.1, -mv.z); gl_Position = place(mv); }`,
     fragmentShader: `precision highp float; varying vec3 vRest; varying float vArm; uniform vec3 cHair; uniform float uHair; ${CLIP}
 void main() { if (cut(vRest)) discard; gl_FragColor = vec4(mix(vec3(0.047, 0.012, 0.065), cHair * vec3(0.16, 0.12, 0.22), uHair), 1.0);
   #include <colorspace_fragment>
