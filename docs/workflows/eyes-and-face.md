@@ -3,7 +3,7 @@
 **Head**
 1. Front view first, then three-quarter, then side. Where they disagree, front wins; the side is corrected without moving the front outline.
 2. Judge through the page's long lens. A wide lens swells the cheeks.
-3. Face skin is one clean tone. Only brows, nose mark and ear are taken from the drawing, each inside a soft mask of its own shape. Blush and the shadow under the jaw are painted by rule.
+3. Face skin is one clean tone. Only brows, nose mark and ear are taken from the drawing, each inside a soft mask of its own shape. Blush is painted by rule; the shadow under the jaw comes from the light.
 4. The bald head must look right by itself: no hair shadow, no patches, forehead whole.
 
 **Eyes** (flat pieces in a socket, no ball)

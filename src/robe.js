@@ -4,7 +4,7 @@
 import { clamp, sm } from './garment.js';
 
 const AX = [0.126, 1.316], DX = [0.186, -0.398], L = Math.hypot(...DX), ROWS = 30, UP = 10, SIDE = 13, M = UP + SIDE * 2;
-export const SLEEVE = [0.0, 0.93], bag = (t) => 0.020 + 0.110 * sm(0.10, 0.45, t) + 0.220 * sm(0.34, 0.82, t), bagF = (t) => 0.020 + 0.110 * sm(0.10, 0.45, t) + 0.080 * sm(0.30, 0.60, t);
+export const SLEEVE = [0.0, 0.93], bag = (t) => 0.020 + 0.110 * sm(0.10, 0.45, t) + 0.150 * sm(0.34, 0.82, t), bagF = (t) => 0.020 + 0.110 * sm(0.10, 0.45, t) + 0.105 * sm(0.30, 0.60, t);
 const armZ = (t) => -0.021 + 0.010 * t;
 // w(names, weights) -> skin weights; add(key, point, normal, u, v, [lock x, y], weights, arm, { hang, flat, pin })
 export function sleeves(add, w) {

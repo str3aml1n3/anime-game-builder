@@ -2,7 +2,7 @@
 
 1. Reference: body alone in a plain vest and shorts, arms slightly out, front, side, back. Same height in every view: align the rows first (`align_views.py`).
 2. Build the torso from its outline (front) and profile (side), each arm on its own, then join them softly at the shoulder only.
-3. Skin is one clean tone. Painted by rule: navel, spine line, shadow below a hem. The renderer does the shading.
+3. Skin is one clean tone. Painted by rule: navel and spine line only, never a shadow. The light does all the shading.
 4. Under a garment the body carries a plain vest in the garment's colour, so a gap of a pixel does not show skin.
 5. Faces that a garment always covers are hidden (`uHide`), in the page and in the exporter alike.
 6. Aim at even triangles; more of them at shoulder, elbow, knee and hip than in between.
