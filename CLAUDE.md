@@ -25,6 +25,12 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - `fringe` is also worn with every other back style: locks longer than the jaw belong in `tail`. Pull requests here are merged by Claude once the checks pass (user, 2026-12-29).
 - Her hands hang turned 35 degrees inwards (`TURN`); `sample()` in motion.js takes it back when the elbow is bent.
 
+## Matching the dating game's girls to theirs
+- **Trace, then fit** (user, 2026-12-29): `tools/check/outline.js` + `outline.py`, see the likeness checklist. The folder with drawings and class maps is in the project's files (`model-builder/outline/`, also `fitbody.js` and `targets.py`, which read widths off the drawing); drawings never go into this repository.
+- Each girl has `shape` in `cast.js` (`src/shape.js`): face and body width per height, skull, eye distance, waistline (`rise`), a skirt drawn up to the waist (`high`), hair width. It works in rest coordinates before the skin is moved, on hair and garments too. `null` = no change (Mira).
+- `under` = the drawn shadow under the bust: from the front it is the only thing that shows it. 0 for Sonya and Minie.
+- `PENCIL.hide` and `CUTS.pencil.hide` are the same height; a different one leaves a gap between skirt and tights.
+
 ## Traps
 - Spring chains: each link feeds the next, so drag must stay near 2·√stiffness or hair whips itself apart at the tips.
 - Once a link is pushed by her body, the links below it hang by the root frame again (`lay` in springs.js). Without it a strand bent by the shoulder carries on as a straight rod behind her. See it on `Yuzuriha` from the side.

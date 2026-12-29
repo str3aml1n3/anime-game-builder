@@ -62,7 +62,7 @@ export function design({ back, fringe: fr, length = 1, volume = 1 }) {
   if (back === 'sidepony') {                                  // tied low behind her left ear, laid over the shoulder
     const g = V(0.088, 1.446, -0.052); tie(g, 0.018, 'main', ties);
     for (let i = 0; i < 7; i++) { const e = 16 - i * 8; locks.push(lock(over([[252 - i * 3, e, -0.002], [215, e - 8 - (7 - i), 0.005], [165, -14 - i * 3.6, 0.006], [122, -38, 0.000]], 15), 0.0150, 0.007, 0, { seed: i + 90, even: true })); }      // drawn across the nape
-    for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, r = (i ? 0.017 : 0) * volume, x = Math.cos(a) * r, z = Math.sin(a) * r, end = 1.32 - (0.30 + 0.07 * rnd(i)) * length; const p = [g, V(0.122 + x * 0.6, 1.425 + z * 0.4, 0.004 + z * 0.4), V(0.120 + x, 1.350, 0.092 + z * 0.6), V(0.112 + x * 1.2, 1.262, 0.162 + z * 0.7)]; if (end < 1.2) p.push(V(0.104 + x * 1.2, (1.262 + end) / 2, 0.188 + z * 0.7)); p.push(V(0.096 + x * 0.6, end, 0.178 + z * 0.4)); locks.push(lock(curve(p, 24), 0.0190 * volume, 0.012, 4, { seed: i })); } }
+    for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, r = (i ? 0.017 : 0) * volume, x = Math.cos(a) * r, z = Math.sin(a) * r, end = 1.32 - (0.30 + 0.07 * rnd(i)) * length; const p = [g, V(0.108 + x * 0.6, 1.415 + z * 0.4, 0.010 + z * 0.4), V(0.080 + x, 1.350, 0.092 + z * 0.6), V(0.050 + x * 1.2, 1.262, 0.166 + z * 0.7)]; if (end < 1.2) p.push(V(0.036 + x * 1.2, (1.262 + end) / 2, 0.190 + z * 0.7)); p.push(V(0.032 + x * 0.6, end, 0.178 + z * 0.4)); locks.push(lock(curve(p, 24), 0.0190 * volume, 0.012, 4, { seed: i })); } }
   if (fr !== 'hers') { for (const l of locks) l.pts.forEach((p) => snug(p)); for (const t of ties) snug(t.ring || t.bun); }
   return { locks, ties };
 }

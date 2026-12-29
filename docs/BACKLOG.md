@@ -15,8 +15,8 @@ The next open item is the next thing to do. Requests from the user go in here at
 7. [ ] The points still marked ~ in `likeness-checklist.md`: iris and lashes, bangs, shine band, crown and earrings, back of the ear
 
 ## Characters (worked on separately)
-1. [ ] Yuzuriha's likeness: merged 2026-12-29, open points in `likeness-cast.md`
-2. [ ] Viv, Petya, Sonya, Dona, Minie: merged 2026-12-29, open points in `likeness-cast.md`
+1. [x] Yuzuriha's likeness: fitted to her traced front drawing 2026-12-29, open points in `likeness-cast.md`
+2. [x] Viv, Petya, Sonya, Dona, Minie: fitted to their traced front drawings 2026-12-29, open points in `likeness-cast.md`
 3. [ ] Mizuha, once her drawing is agreed
 
 ## Ongoing

@@ -14,10 +14,10 @@ export const STYLES = {
   wide: { id: 0, hem: [0.868, 0.992], sleeve: 0.56, ease: 0.036, arm: [0.018, 0.058], fall: 0.05, neck: 1.10, long: [0.075, 0.0], folds: 0.011 },
   // a crossed shrine robe; its big sleeves, sash and bow are laid on in robe.js. hide: how much of the arm is left out inside the sleeve
   // the dating game's girls. vee: point of a V-neck; bare: no sleeves, shoulder edge at this x; skin: how high the body inside is left out; gap: opening of a jacket (metres each side) by height
-  jersey: { id: 5, hem: [0.868, 0.985], sleeve: -9, ease: 0.013, arm: [0.010, 0.012], fall: 0.12, neck: 1.02, vee: 1.292, bare: 0.128, skin: 1.19 },
-  knit: { id: 6, hem: [0.905, 0.968], sleeve: 0.36, ease: 0.013, arm: [0.012, 0.020], fall: 0.10, neck: 0.86, cuff: true, plain: true, points: true },
-  boxy: { id: 7, hem: [1.050, 1.050], sleeve: 0.44, ease: 0.020, arm: [0.014, 0.046], fall: 0.02, neck: 1.06, vee: 1.268, skin: 1.235 },
-  blazer: { id: 8, hem: [0.872, 0.872], sleeve: 0.950, ease: 0.017, arm: [0.014, 0.016], fall: 0.34, neck: 1.16, cuff: true, plain: true, open: true, gap: (y) => 0.030 + 0.030 * sm(1.03, 0.88, y) + 0.034 * sm(1.03, 1.24, y) },
+  jersey: { id: 5, hem: [0.868, 0.985], sleeve: -9, ease: 0.013, arm: [0.010, 0.012], fall: 0.12, neck: 1.10, vee: 1.264, bare: 0.128, skin: 1.17 },
+  knit: { id: 6, hem: [0.905, 1.076], sleeve: 0.36, ease: 0.013, arm: [0.012, 0.020], fall: 0.10, neck: 0.86, cuff: true, plain: true, points: true },
+  boxy: { id: 7, hem: [1.078, 1.078], sleeve: 0.44, ease: 0.020, arm: [0.016, 0.070], fall: 0.02, neck: 1.06, vee: 1.268, skin: 1.235 },
+  blazer: { id: 8, hem: [0.985, 0.985], sleeve: 0.950, ease: 0.017, arm: [0.014, 0.016], fall: 0.34, neck: 1.16, cuff: true, plain: true, open: true, gap: (y) => 0.076 + 0.030 * sm(1.03, 1.14, y) - 0.022 * sm(1.25, 1.34, y) },
   slouch: { id: 1, hem: [0.868, 0.900], sleeve: 0.985, ease: 0.034, arm: [0.020, 0.036], fall: 0.05, neck: 1.12, cuff: true, hood: true, folds: 0.004 },
   robe: { id: 4, hem: [0.945, 0.985], sleeve: 0.20, hide: 0.80, ease: 0.010, arm: [0.010, 0.012], fall: 0.62, neck: 1.0, plain: true, cross: true },
   hoodie: { id: 1, hem: [0.890, 0.985], sleeve: 0.975, ease: 0.018, arm: [0.012, 0.016], fall: 0.14, neck: 1.12, cuff: true, hood: true },
@@ -90,7 +90,7 @@ const byName = (joints, names, w) => { const f = names.map((n) => names && n), o
 function hood(put, joints, all) {
   const ch = all.indexOf('Chest'), nk = all.indexOf('Neck'); if (!joints.includes(String(nk))) { joints.push(String(nk)); }
   // the path runs from the front of the neck round the back; the bag of the hood is widest between the shoulder blades
-  sweep(put, (t) => { const a = (t * 2 - 1) * Math.PI * 0.93, back = (1 - Math.cos(a - Math.PI * Math.sign(a || 1))) / 2, b = sm(0.35, 1, 1 - Math.abs(t * 2 - 1)), cx = Math.sin(Math.PI + a) * (0.076 + 0.006 * b), cz = 0.012 - Math.cos(a) * (0.070 + 0.012 * b) * (1 - 0.15 * b), cy = 1.352 + 0.036 * b - 0.028 * (1 - b), rx = 0.0125 + 0.021 * b, ry = 0.0150 + 0.050 * b, out = []; void back;
+  sweep(put, (t) => { const a = (t * 2 - 1) * Math.PI * 0.93, back = (1 - Math.cos(a - Math.PI * Math.sign(a || 1))) / 2, b = sm(0.35, 1, 1 - Math.abs(t * 2 - 1)), cx = Math.sin(Math.PI + a) * (0.077 + 0.009 * b), cz = 0.012 - Math.cos(a) * (0.070 + 0.012 * b) * (1 - 0.15 * b), cy = 1.360 + 0.040 * b - 0.030 * (1 - b), rx = 0.0125 + 0.021 * b, ry = 0.0150 + 0.050 * b, out = []; void back;
     const ox = Math.sin(Math.PI + a), oz = -Math.cos(a); for (let k = 0; k < 14; k++) { const q = k / 14 * 2 * Math.PI, u = Math.cos(q) * rx, v = Math.sin(q) * ry, low = v < 0 ? 1 : 0.55; out.push([cx + ox * (u + rx * 0.55 + (v < 0 ? -v * 0.10 : -v * 0.25)), cy + v * low - 0.004, cz + oz * (u + rx * 0.55 + (v < 0 ? -v * 0.10 : -v * 0.25))]); } return out; }, 40, () => byName(joints, [ch, nk], [0.85, 0.15]), 'hood', 0.49);
 }
 function collar(put, joints, all) {

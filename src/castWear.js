@@ -5,10 +5,10 @@ export const CAST_EXTRAS = { pin: 'One clip', pins: 'Three clips', comb: 'Golden
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // one closed tube round hips and both thighs, spanned from leg to leg. s = the figure's arrays that hold body and legs
-export const PENCIL = { top: 0.972, hem: 0.640, hide: 0.665 };
+export const PENCIL = { top: 1.066, hem: 0.785, hide: 0.800 };
 const SPREAD = 0.030;
 export function cutPencil(s) {
-  const ZC = 0.022, M = 56, R = 30, src = []; for (let i = 0; i < s.part.length; i++) { const n = s.part[i], y = s.p0[i * 3 + 1]; if (y < PENCIL.hem - 0.03 || y > 1.0) continue; if (n === 'body' && s.arm[i] < 0.5 || (n === 'legL' || n === 'legR') && y < 0.885) src.push([s.p0[i * 3], y, s.p0[i * 3 + 2], i]); }
+  const ZC = 0.022, M = 56, R = 30, src = []; for (let i = 0; i < s.part.length; i++) { const n = s.part[i], y = s.p0[i * 3 + 1]; if (y < PENCIL.hem - 0.03 || y > 1.09) continue; if (n === 'body' && s.arm[i] < 0.5 || (n === 'legL' || n === 'legR') && y < 0.885) src.push([s.p0[i * 3], y, s.p0[i * 3 + 2], i]); }
   const ys = Array.from({ length: R + 1 }, (_, r) => PENCIL.top + (PENCIL.hem - PENCIL.top) * r / R), rows = ys.map((y) => reach(src.filter((p) => Math.abs(p[1] - y) < 0.012).map((p) => [p[0], p[2]]), 0, ZC)); blur(rows, 3);
   const pos = [], nor = [], uv = [], lk = [], si = [], sw = [], idx = [], P = (r, i) => { const a = i / M * 2 * Math.PI, d = at(rows[clamp(r, 0, R)], a) + 0.0050 + 0.005 * sm(0.94, 0.86, ys[clamp(r, 0, R)]); return V(Math.sin(a) * d, ys[clamp(r, 0, R)], ZC + Math.cos(a) * d); };
   // moves with the skin under it: the mean of the skin weights nearby, which between the thighs is half of each leg

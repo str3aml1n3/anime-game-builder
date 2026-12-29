@@ -9,6 +9,10 @@ Building or changing a part: [workflows/](workflows/README.md) first, this list 
 **How to look.** `node tools/check/match.js /tmp/mt 4 '{"outline":true}'` renders front, side and back without perspective on the drawing's own pixel grid.
 Put each beside its drawing at 4x. Then look at the page itself (`tools/check/shots.js`), because its camera can change a shape that measures right.
 `python3 tools/check/match.py /tmp/mt /tmp/mo` gives the overlap of the whole outline, `python3 tools/check/head.py /tmp/mt` the head row by row.
+**Trace first** (user, 2026-12-29: "you should be able to trace an outline and it should fit"): for every character with an original front drawing run
+`node tools/check/outline.js <folder> /tmp/ol viv,petya,sonya` and `python3 tools/check/outline.py <folder> /tmp/ol viv,petya,sonya` (three at a time; the folder is `model-builder/outline/` in the project's files).
+It stands the model like the drawing, prints the overlap of the whole outline and of hair, skin, top, bottom and jacket, and draws the traced lines over the finished model. No number may fall below the table in
+[likeness-cast.md](likeness-cast.md); look at the pictures too. A new character is traced and passes this before she goes live.
 The front drawing wins where the drawings disagree. New character: copy the table with all marks empty.
 
 ✓ matches · ~ close, difference named · ✗ clearly different

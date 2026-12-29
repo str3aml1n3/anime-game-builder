@@ -26,7 +26,7 @@ export class Springs {
       let bent = 0; if (c.links[0]) root.copy(c.links[0].bone.parent.matrixWorld);
       for (const l of c.links) {
         l.bone.quaternion.identity(); l.bone.updateWorldMatrix(false, false); const m = l.bone.matrixWorld; a.setFromMatrixPosition(m); const scale = m.getMaxScaleOnAxis(), len = l.len * scale;
-        hold.copy(l.axis).transformDirection(m); if (bent > 0.01) hold.lerp(d.copy(l.axis).transformDirection(root), 0.85 * bent).normalize(); hold.multiplyScalar(len).add(a);      // pushed aside by a shoulder it hangs down again below it, a bend must not carry on as a straight rod
+        hold.copy(l.axis).transformDirection(m); if (bent > 0.01) hold.lerp(d.copy(l.axis).transformDirection(root), 0.85 * bent).normalize(); if (this.upright && c.tag === 'locks' && l !== c.links[0]) hold.lerp(d.copy(l.axis).transformDirection(this.upright), 0.65).normalize(); hold.multiplyScalar(len).add(a);      // pushed aside by a shoulder it hangs down again below it, a bend must not carry on as a straight rod
         if (!l.tail || l.tail.distanceTo(hold) > len * 4 + 0.4) { l.tail = hold.clone(); l.vel.set(0, 0, 0); }
         for (let i = 0; i < n; i++) {
           l.vel.addScaledVector(d.subVectors(hold, l.tail), c.stiff / this.softness * h); if (l.kin) l.vel.addScaledVector(d.subVectors(hold, l.tail).add(l.kin), KIN * h); l.vel.y -= c.gravity * h; l.vel.x += this.wind * h * (0.6 + Math.sin(time * 1.7 + a.y * 9) + 0.5 * Math.sin(time * 4.1 + a.x * 7)); l.vel.multiplyScalar(Math.exp(-c.drag * h)); b.copy(l.tail).addScaledVector(l.vel, h);
