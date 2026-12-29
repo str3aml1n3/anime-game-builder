@@ -12,6 +12,7 @@ import { SHOE, flatY, cutShoes } from './shoes.js';
 import { FOOT, SOLE, STRAPS, cutSandals } from './sandals.js';
 import { HAKAMA, cutHakama } from './hakama.js';
 import { sm } from './garment.js';
+import { Outline } from './outline.js';
 import { Springs } from './springs.js';
 import { Skirt } from './skirt.js';
 
@@ -55,11 +56,9 @@ class Figure {
       if (!NO_LINE.test(name)) this.outline(m, kind);
     }
     const B = this.bones, C = (x, y, z) => new THREE.Vector3(x, y, z);
-    this.baseColliders = [{ bone: B.Head, a: C(0, 0.10, 0.0), r: 0.098, src: 'Head' }, { bone: B.Neck, a: C(0, 0.02, -0.005), r: 0.047, src: 'Neck' }, { bone: B.Chest, a: C(-0.07, 0.10, -0.012), to: B.Chest, b: C(0.07, 0.10, -0.012), r: 0.068, src: 'Chest' }, { bone: B.Spine, a: C(0, 0.0, -0.005), to: B.Chest, b: C(0, 0.06, -0.005), r: 0.088, src: 'Chest' }, { bone: B.Hips, a: C(-0.05, -0.02, -0.02), to: B.Hips, b: C(0.05, -0.02, -0.02), r: 0.125, src: 'Hips' }];
-    // hair rests on her shoulders and upper arms
-    for (const s of ['L', 'R']) { const m = s === 'L' ? 1 : -1; this.baseColliders.push({ bone: B.Chest, a: C(m * 0.035, this.rest['UpperArm' + s].y - this.rest.Chest.y + 0.012, -0.018), to: B['UpperArm' + s], b: C(0, -0.004, 0), r: 0.050, src: 'UpperArm' }, { bone: B['UpperArm' + s], a: C(0, 0, 0), to: B['LowerArm' + s], b: C(0, 0, 0), r: 0.044, src: 'UpperArm' }); }
+    this.baseColliders = [{ bone: B.Head, a: C(0, 0.10, 0.0), r: 0.098, src: 'Head' }, { bone: B.Neck, a: C(0, 0.02, -0.005), r: 0.047, src: 'Neck' }];
     for (const s of ['L', 'R']) this.springs.add([B['HairSide1' + s], B['HairSide2' + s], B['HairSide3' + s]], { stiff: 70, drag: 9, gravity: 0, collide: false, tag: 'hers' });
-    this.springs.add([B.Hair1, B.Hair2, B.Hair3], { stiff: 95, drag: 11, gravity: 0, collide: false, tag: 'hers' }); this.o = MIRA; this.tailor('hakama'); this.skirt = new Skirt(this);
+    this.springs.add([B.Hair1, B.Hair2, B.Hair3], { stiff: 95, drag: 11, gravity: 0, collide: false, tag: 'hers' }); this.o = MIRA; this.tailor('hakama'); this.skirt = new Skirt(this); this.hull = this.springs.outline = new Outline(this);
   }
   depth(n) { let d = 0, b = this.bones[n]; while (b.parent?.isBone) { b = b.parent; d++; } return d; }
   outline(m, kind) { const l = new THREE.SkinnedMesh(m.geometry, lineMaterial(kind, m.name === 'cap')); l.bind(m.skeleton, m.bindMatrix); l.frustumCulled = false; l.userData.of = m; l.name = m.name + '-line'; this.lines.push(l); m.parent.add(l); if (l.morphTargetInfluences) this.faces.push(l); return l; }
@@ -87,7 +86,7 @@ class Figure {
     this.parts.skirt.material.uniforms.uClip.value.y = t0 ? (t0.cross ? 0.944 : hemOf(topName(o.top, o)) + 0.006) : 9;      // the waistband under a loose top
     if (t0) { const u = this.parts[topName(o.top, o)].material.uniforms; u.uClip.value.x = topName(o.top, o).endsWith('tuck') ? 0.966 : -9; u.uClip.value.w = o.jacket ? -0.024 : 0; if (o.jacket) u.uHide.value.set(STYLES[J].sleeve - 0.03, 0.9, 1.315, 0.066); else u.uHide.value.set(-9, 9, -9, 0); }
     for (const l of this.lines) { const m = l.userData.of; l.visible = m.visible && o.outline; for (const u of ['uClip', 'uHide']) l.material.uniforms[u].value.copy(m.material.uniforms[u].value); }
-    if (changed !== 'color') { this.reshape(); this.restyle(); }
+    if (changed !== 'color') { this.reshape(); this.hull.measure(); this.restyle(); }
     this.group.scale.setScalar(o.height / 166);
   }
 
@@ -188,7 +187,7 @@ class Figure {
     for (const c of made.chains) this.springs.add(c.map((i) => bones[i + 1]), { stiff: c.length > 4 ? 60 : 95, drag: c.length > 4 ? 8.5 : 11, gravity: 1.2, radius: 0.012, tag: 'locks' });
   }
   // everything that swings: hair and skirt
-  swing(dt, time, { soft = 1, wind = 0, flow = 0 } = {}) { this.springs.softness = soft; this.springs.wind = wind; this.springs.step(dt, time); this.skirt.flow = flow; this.skirt.step(dt, { wind, soft, time }); this.sway(dt, { soft, wind, flow, time }); this.soften(dt); this.arms(); this.hang(dt, { soft, wind, flow, time }); }
+  swing(dt, time, { soft = 1, wind = 0, flow = 0 } = {}) { this.group.updateWorldMatrix(true, true); this.hull.frame(); this.springs.scale = this.group.scale.x; this.springs.softness = soft; this.springs.wind = wind; this.springs.step(dt, time); this.skirt.flow = flow; this.skirt.step(dt, { wind, soft, time }); this.sway(dt, { soft, wind, flow, time }); this.soften(dt); this.arms(); this.hang(dt, { soft, wind, flow, time }); }
   // the robe's sleeves: a weight at each wrist, left behind when the arm moves
   hang(dt, { soft, wind, flow, time }) {
     const S = (this.weights ||= [0, 1].map(() => ({ p: null, at: new THREE.Vector3(), v: new THREE.Vector3() }))); ['L', 'R'].forEach((side, i) => { const s = S[i], h = this.group.worldToLocal(this.bones['Hand' + side].getWorldPosition(V1)); if (!s.p || s.p.distanceTo(h) > 0.35) { s.p = h.clone(); s.at.set(0, 0, 0); s.v.set(0, 0, 0); }

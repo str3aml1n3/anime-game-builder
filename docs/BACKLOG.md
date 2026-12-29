@@ -1,0 +1,21 @@
+# Backlog
+
+The next open item is the next thing to do. Requests from the user go in here at the place they ask for. An item is ticked off when it is on the page, not when it is merged.
+
+## Builder
+1. [x] Hair stays outside chest, back, arms and hands, in every style, size and movement (`outline.js`, check `tools/check/hair.js`)
+2. [ ] Eyes with more detail: iris in layers, highlights, lashes, shade; learn the technique from the moritsu repo, keep each character's own eye shape and colour
+3. [ ] Neural cloth: light enough for slow phones, every loose garment, no crumpling or stutter, measured speed under the switch
+4. [ ] Other clothes on slim and large figures (`tools/check/fit.js`), shorts sinking in when running
+5. [ ] Mira's open points in `likeness-checklist.md`: boots as their own part, skirt pleats and frill, long hair from behind
+
+## Characters (worked on separately)
+1. [ ] Yuzuriha's likeness: merged 2026-12-29, open points in `likeness-cast.md`
+2. [ ] Viv, Petya, Sonya, Dona, Minie: merged 2026-12-29, open points in `likeness-cast.md`
+3. [ ] Mizuha, once her drawing is agreed
+
+## Ongoing
+- Research on X and GitHub, logged in `research.md`
+
+## Done
+- [x] Shrine robe with its skirt, clothes kept when the neural cloth is switched on, skirts on slim figures, flat feet in sneakers, eyes that move, slight chest sway, hair closer to the head
