@@ -8,13 +8,15 @@ import { sleeves, sash } from './robe.js';
 const ZC = 0.030, A = [0.126, 1.316], D = [0.186, -0.398], DD = D[0] ** 2 + D[1] ** 2, DL = Math.sqrt(DD), ARMZ = -0.021;
 export const armT = (x, y) => ((Math.abs(x) - A[0]) * D[0] + (y - A[1]) * D[1]) / DD;
 // hem: lower edge over trousers / over a skirt's belt; sleeve: end along the arm (1 = wrist); fall: how fast the hanging cloth narrows; neck: size of the neck hole
+// a wide neckline that ends in a soft point: steep beside the straps, flat towards the middle
+export const scoop = (h) => h <= 0 ? 0 : 0.074 * Math.pow(Math.min(1, h / 0.085), 0.62);
 export const STYLES = {
   loose: { id: 0, hem: [0.868, 0.992], sleeve: 0.43, ease: 0.018, arm: [0.014, 0.040], fall: 0.20, neck: 1.0 },
   // long: how far the hem hangs below the cut; folds: depth of the folds towards the hem; its hem swings (uWide in paint.js, sway() in model.js)
   wide: { id: 0, hem: [0.868, 0.992], sleeve: 0.56, ease: 0.036, arm: [0.018, 0.058], fall: 0.05, neck: 1.10, long: [0.075, 0.0], folds: 0.011 },
   // a crossed shrine robe; its big sleeves, sash and bow are laid on in robe.js. hide: how much of the arm is left out inside the sleeve
   // the dating game's girls. vee: point of a V-neck; bare: no sleeves, shoulder edge at this x; skin: how high the body inside is left out; gap: opening of a jacket (metres each side) by height
-  jersey: { id: 5, hem: [0.868, 0.985], sleeve: -9, ease: 0.013, arm: [0.010, 0.012], fall: 0.12, neck: 1.10, vee: 1.264, bare: 0.128, skin: 1.17 },
+  jersey: { id: 5, hem: [0.868, 0.985], sleeve: -9, ease: 0.013, arm: [0.010, 0.012], fall: 0.12, neck: 1.10, vee: 1.264, round: true, lap: 0.62, bare: 0.128, skin: 1.17 },
   knit: { id: 6, hem: [0.905, 1.076], sleeve: 0.36, ease: 0.013, arm: [0.012, 0.020], fall: 0.10, neck: 0.86, cuff: true, plain: true, points: true },
   boxy: { id: 7, hem: [1.078, 1.078], sleeve: 0.44, ease: 0.020, flare: 0.001, cone: 0.057, arm: [0.010, 0.060], fall: 0.02, neck: 1.06, vee: 1.252, skin: 1.215 },
   blazer: { id: 8, hem: [0.985, 0.985], sleeve: 0.950, ease: 0.024, arm: [0.026, 0.027], fall: 0.07, neck: 1.16, cuff: true, plain: true, open: true, pad: [0.022, 0.012], gap: (y) => { const d = clamp((y - 0.985) / 0.045); return 0.104 - 0.030 * sm(1.23, 1.34, y) + 0.045 * (1 - Math.sqrt(1 - (1 - d) ** 2)); } },
@@ -34,7 +36,7 @@ export function cutTop(s, S, index, name) {
   // ---- cut: a list of corners [x, y, z, arm, weights as {joint: w}], welded by place
   const P = [], key = new Map(), of = (i) => { const p = [S.p[i * 3], S.p[i * 3 + 1], S.p[i * 3 + 2]], k = p.map((v) => Math.round(v * 2e4)).join(); if (!key.has(k)) { const w = {}; for (let c = 0; c < 4; c++) { const v = s.sw.array[i * 4 + c]; if (v) w[s.si.array[i * 4 + c]] = v; } key.set(k, P.length); P.push({ p, a: s.arm[i], w }); } return key.get(k); };
   let tri = []; for (let k = 0; k < index.length; k += 3) { const t = [of(index[k]), of(index[k + 1]), of(index[k + 2])]; if (t[0] !== t[1] && t[1] !== t[2] && t[0] !== t[2]) tri.push(t); }
-  const isArm = (t) => P[t[0]].a + P[t[1]].a + P[t[2]].a > 1.5, neckR = (p) => st.cross ? crossR(p) : st.vee ? Math.min(Math.hypot(p[0] / (0.072 * st.neck), Math.min(0, p[1] - 1.376) / 0.024) - 1, p[2] < 0 ? 9 : (Math.abs(p[0]) - Math.max(0, p[1] - st.vee) * 0.66) * 0.83 / 0.058 + (p[1] < st.vee ? (st.vee - p[1]) * 0.55 / 0.058 : 0)) : st.points ? (ringY(p[2]) - p[1]) / 0.05 : Math.hypot(p[0] / (0.072 * st.neck), Math.min(0, p[1] - 1.372) / ((0.024 + 0.028 * sm(-0.03, 0.04, p[2])) * st.neck)) - 1, gap = st.gap || ((y) => 0.034 + 0.030 * sm(1.10, 1.34, y));
+  const isArm = (t) => P[t[0]].a + P[t[1]].a + P[t[2]].a > 1.5, neckR = (p) => st.cross ? crossR(p) : st.vee ? Math.min(Math.hypot(p[0] / (0.072 * st.neck), Math.min(0, p[1] - 1.376) / 0.024) - 1, p[2] < 0 ? 9 : (Math.abs(p[0]) - (st.round ? scoop(p[1] - st.vee) : Math.max(0, p[1] - st.vee) * 0.66)) * 0.83 / 0.058 + (p[1] < st.vee ? (st.vee - p[1]) * 0.55 / 0.058 : 0)) : st.points ? (ringY(p[2]) - p[1]) / 0.05 : Math.hypot(p[0] / (0.072 * st.neck), Math.min(0, p[1] - 1.372) / ((0.024 + 0.028 * sm(-0.03, 0.04, p[2])) * st.neck)) - 1, gap = st.gap || ((y) => 0.034 + 0.030 * sm(1.10, 1.34, y));
   const cut = (f, only) => { const made = new Map(), out = [], mid = (a, b, fa, fb) => { const k = a < b ? `${a}/${b}` : `${b}/${a}`; if (!made.has(k)) { const t = fa / (fa - fb), A1 = P[a], B1 = P[b], w = {}; for (const j in A1.w) w[j] = A1.w[j] * (1 - t); for (const j in B1.w) w[j] = (w[j] || 0) + B1.w[j] * t; made.set(k, P.length); P.push({ p: A1.p.map((v, c) => v + (B1.p[c] - v) * t), a: A1.a + (B1.a - A1.a) * t, w }); } return made.get(k); };
     for (const t of tri) { if (!only(t)) { out.push(t); continue; } const F = t.map((i) => f(P[i].p)), poly = []; for (let c = 0; c < 3; c++) { const n = (c + 1) % 3; if (F[c] >= 0) poly.push(t[c]); if ((F[c] >= 0) !== (F[n] >= 0)) poly.push(mid(t[c], t[n], F[c], F[n])); } for (let c = 1; c + 1 < poly.length; c++) out.push([poly[0], poly[c], poly[c + 1]]); } tri = out; };
   cut((p) => p[1] - hem, (t) => !isArm(t)); if (!st.bare) cut((p) => st.sleeve - armT(p[0], p[1]), isArm); cut((p) => 1.405 - p[1], (t) => !isArm(t)); cut(neckR, (t) => !isArm(t));
@@ -77,6 +79,8 @@ export function cutTop(s, S, index, name) {
   // a short wide sleeve hangs from the upper arm: the elbow does not move it
   if (st.cone) for (const v of V) for (const j in v.w) { const at = s.joints[j]; if (!/^(LowerArm|Hand)[LR]$/.test(at)) continue; const up = s.joints.indexOf('UpperArm' + at.slice(-1)); v.w[up] = (v.w[up] || 0) + v.w[j]; delete v.w[j]; }
   const joints = [...new Set(V.flatMap((v) => Object.keys(v.w)))], W = spread(V.map((v) => joints.map((j) => v.w[j] || 0)), 5), Nn = nrm();
+  if (st.lap) { const legs = ['UpperLegL', 'UpperLegR'].map((n) => { const j = String(s.joints.indexOf(n)); if (!joints.includes(j)) joints.push(j); return joints.indexOf(j); });      // a long hem is lifted by the thigh under it, or the shorts come through in a run
+    V.forEach((v, i) => { const [x, y, z] = v.p, k = v.a > 0.5 ? 0 : st.lap * sm(1.0, 0.885, y) * (0.35 + 0.65 * sm(-0.03, 0.06, z)), l = sm(-0.045, 0.045, x), w = W[i] = joints.map((_, j) => (W[i][j] || 0) * (1 - k)); w[legs[0]] += k * l; w[legs[1]] += k * (1 - l); }); }
   // a blazer's collar and lapels: one flat band along the opening, from hem over the neck to hem, lying on the cloth; its width gives lapel, notch and collar
   const lapels = () => {
     const ok = (i) => V[i].a < 0.5 && rest[i][1] > 1.10, front = (i) => rest[i][2] > 0.03 && Math.abs(Math.abs(rest[i][0]) - gap(rest[i][1])) < 0.012; let at0 = -1; V.forEach((v, i) => { if (rim[i].length && ok(i) && front(i) && rest[i][0] > 0 && (at0 < 0 || rest[i][1] < rest[at0][1])) at0 = i; });

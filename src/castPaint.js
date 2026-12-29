@@ -23,14 +23,14 @@ vec3 castTop(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
   vec3 b = toS(uStyle == 8 ? cJacket : cTop), ac = toS(cMain), wh = toS(cSecond), ink = b * tint(vec3(0.20, 0.17, 0.26)), d = b * tint(vec3(0.66, 0.62, 0.74)); float f = step(0.0, r.z), ax = abs(r.x), tor = step(lk.x, 0.5), y = r.y, e = lk.y, neck = tor * step(1.22, y), up = y - uHemY;
   vec3 col = cel(b, n, 0.42); float line = 0.0;
   if (uStyle == 5) {                             // the trims follow the cut itself, not distances stored per corner
-    { float v = r.z < 0.0 ? 9.0 : (ax - max(0.0, y - 1.264) * 0.66) * 0.83 / 0.058 + max(0.0, 1.264 - y) * 0.55 / 0.058; e = max(0.0, min(e, min(length(vec2(ax / 0.0792, min(0.0, y - 1.376) / 0.024)) - 1.0, v) * 0.059)); }
+    float hole = max(e, 0.0), ne; { ne = r.z < 0.0 ? 9.0 : max(0.0, 1.0); vec2 a = vec2(0.0, 1.264), p = vec2(ax, y); if (r.z >= 0.0) for (int i = 1; i < 11; i++) { float h = float(i) / 10.0; h *= h; vec2 b = vec2(0.074 * pow(h, 0.62), 1.264 + 0.085 * h), g = b - a; if (i == 10) g *= 1.5; ne = min(ne, length(p - a - g * clamp(dot(p - a, g) / dot(g, g), 0.0, 1.0))); a = b; } ne = min(ne, max(0.0, length(vec2(ax / 0.0792, min(0.0, y - 1.376) / 0.024)) - 1.0) * 0.059); e = min(e, ne); }
                                // basketball shirt: her left shoulder black, white side panels, red trim
-    float left = smoothstep(-0.0006, 0.0006, r.x - 0.030 - max(0.0, 1.315 - y) * 1.5) * step(1.20, y); col = mix(col, cel(vec3(0.17, 0.16, 0.19), n, 0.42), left);
-    float g = abs(atan(r.z - 0.030, ax)) * 0.13, w = 0.050 + 0.022 * cos((y - 0.90) * 15.0) - 1.3 * max(0.0, y - 1.232), low = step(y, 1.300) * step(0.0, w); d = mix(d, vec3(0.10, 0.09, 0.12), left); vec3 trim = mix(ac, vec3(0.96), left);
+    float left = smoothstep(-0.0006, 0.0006, r.x - 0.012 - max(0.0, 1.285 - y) * 1.7) * step(1.19, y); col = mix(col, cel(vec3(0.17, 0.16, 0.19), n, 0.42), left);
+    float g = abs(atan(r.z - 0.030, ax)) * 0.13, w = 0.076 + 0.024 * cos((y - 0.90) * 15.0) - 1.3 * max(0.0, y - 1.232), low = step(y, 1.300) * step(0.0, w); d = mix(d, vec3(0.10, 0.09, 0.12), left); 
     col = mix(col, cel(vec3(0.97, 0.96, 0.97), n, 0.42), low * step(g, w)); col = mix(col, ac, low * band(g, w, w + 0.0060)); col = mix(col, vec3(0.16, 0.14, 0.18), low * band(g, w - 0.0110, w - 0.0045));
     vec2 q = (r.xy - vec2(-0.004, 1.128)) / 0.082; float P = 9.0; { vec2 g2 = q; float stem = max(abs(g2.x + 0.22) - 0.115, abs(g2.y - 0.5) - 0.5), foot = max(abs(g2.x + 0.22) - 0.21, abs(g2.y - 0.055) - 0.055), cap = max(abs(g2.x + 0.26) - 0.17, abs(g2.y - 0.945) - 0.055), bowl = abs(length(max(abs(vec2(g2.x - 0.02, g2.y - 0.70)) - vec2(0.12, 0.09), 0.0)) - 0.155) - 0.062; if (g2.x < -0.15) bowl = 9.0; P = min(min(stem, foot), min(cap, bowl)); }      // the letter on her chest
     if (r.z > 0.03) { col = mix(col, vec3(0.16, 0.14, 0.18), edge((P - 0.075) * 0.082)); col = mix(col, vec3(0.97, 0.96, 0.95), edge((P - 0.018) * 0.082)); }
-    col = mix(col, trim, (1.0 - step(0.0095, e)) * step(1.20, y)); line = band(e, 0.0095, 0.0109) * step(1.20, y); line = max(line, band(up, 0.013, 0.0144));
+    float red = max((1.0 - step(0.0125, ne)) * step(1.20, y), (1.0 - step(0.0095, hole)) * step(y, 1.300)) * (1.0 - left), pale = left * (1.0 - step(0.0125, hole)) * step(1.20, y); col = mix(col, ac, red); col = mix(col, cel(vec3(0.97, 0.96, 0.97), n, 0.42), pale); line = max(band(ne, 0.0125, 0.0138) * step(1.20, y) * (1.0 - left), band(hole, 0.0095, 0.0109) * step(1.20, y) * step(y, 1.300) * (1.0 - left)); line = max(line, 0.6 * left * band(ne, 0.0110, 0.0122)); line = max(line, band(up, 0.013, 0.0144));
     return toL(mix(mix(col, d, line), ink, 1.0 - smoothstep(0.0012, 0.0018, y > 1.20 ? e : up))); }
   if (uStyle == 6) {                             // knitted V-neck over a white shirt
     vec3 s = cel(wh, n, 0.42), sd = wh * vec3(0.72, 0.76, 0.82);
@@ -84,7 +84,7 @@ vec3 castFace(vec3 o, vec3 r) {
   if (uTone > 0.0) o = mix(o, vec3(1.0, 0.78, 0.74), 0.75 * uTone * uLips * edge(length((r.xy - vec2(0.0022, 1.4362)) / vec2(3.0, 1.0)) - 0.0008));      // light on the lower lip
   if (uInk > 0.0) { vec2 q = (vec2(abs(r.x), r.y) - vec2(0.0440, 1.5080)) / vec2(0.0270, 0.0115); o = mix(o, o * vec3(0.80, 0.63, 0.60), 0.42 * uInk * smoothstep(1.0, 0.35, length(q))); }      // eye shadow
   vec2 m = uMole > 0 ? uMoleAt : vec2(9.0); o = mix(o, vec3(0.24, 0.13, 0.12), 1.0 - smoothstep(0.0009, 0.0014, length(r.xy - m)));
-  if (uTone > 0.0) { float up2 = r.y - 1.5098 + (abs(r.x) - 0.0452) * (abs(r.x) - 0.0452) * 15.0, u2 = abs(r.x) - 0.0452; o = mix(o, vec3(0.07, 0.05, 0.05), uTone * band(up2, -0.006, -0.0012 + 0.05 * max(0.0, u2)) * step(-0.0175, u2) * step(u2, 0.026)); }      // liner along the upper lid
+  if (uTone > 0.0) { float up2 = r.y - 1.5098 + (abs(r.x) - 0.0452) * (abs(r.x) - 0.0452) * 15.0, u2 = abs(r.x) - 0.0452; o = mix(o, vec3(0.07, 0.05, 0.05), uTone * band(up2, -0.006, -0.0012 + 0.05 * max(0.0, u2)) * step(-0.0175, u2) * step(u2, 0.0195)); }      // liner along the upper lid
   if (uTone > 0.0) { vec2 q = vec2(abs(r.x), r.y); o = mix(o, o * vec3(0.93, 0.60, 0.55), 0.50 * uTone * smoothstep(0.0050, 0.0, abs(length((q - vec2(0.047, 1.4925)) / vec2(1.45, 1.0)) - 0.0140)) * step(0.030, q.x)); }      // reddened lids all round the eye
   vec2 b = (vec2(abs(r.x), r.y) - vec2(0.040, 1.4640)) / vec2(0.024, 0.0105); return mix(o, o * vec3(1.0, 0.66, 0.67), uRosy * exp(-dot(b, b))); }
 
@@ -135,7 +135,7 @@ vec3 neckline(vec3 c, vec3 r, vec3 n) {
   return c * mix(vec3(1.0), vec3(0.72, 0.40, 0.33), max(0.95 * s, 0.85 * bone) * uTone) * mix(vec3(1.0), mix(vec3(0.86, 0.70, 0.64), vec3(1.0), smoothstep(-0.30, 0.45, dot(n, vec3(-0.10, 0.45, 0.80)))), uTone); }
 vec3 folded(vec3 c, vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {      // c is linear
   bool cami = uKind == 0 && uTop == 5 && r.y > 0.95 && arm < 0.5 && topMask(r, arm, 5) > 0.5; if (!(uKind == 11 || uKind == 10 || uKind == 14 && lk.x < 1.5 || cami)) return uTone > 0.0 && uKind == 0 && arm < 0.5 ? neckline(c, r, n) : c;
-  uv0 = uv; c *= mix(vec3(1.0), mix(vec3(0.50, 0.48, 0.47), vec3(1.10), smoothstep(-0.50, 0.75, dot(n, vec3(-0.10, 0.60, 0.72)))), uTone);      // painted, not flat: a wash from light to shade
+  uv0 = uv; c *= mix(vec3(1.0), mix(mix(vec3(0.50, 0.48, 0.47), vec3(0.74, 0.72, 0.71), smoothstep(0.55, 0.80, dot(c, LUM))), vec3(1.10), smoothstep(-0.50, 0.75, dot(n, vec3(-0.10, 0.60, 0.72)))), uTone);      // painted, not flat: a wash from light to shade
   if (uKind == 11 && uStyle == 4 && lk.x < 1.5) return c * mix(vec3(1.0), mix(vec3(0.54, 0.47, 0.64), vec3(0.42, 0.47, 0.60), smoothstep(0.35, 0.75, dot(c, LUM))), folds(r, n, arm, lk));
   if (uKind == 11 && uStyle == 7) return c * mix(vec3(1.0), vec3(0.60, 0.58, 0.58), folds(r, n, arm, lk)); if (uKind == 10 && uPattern == 1) return c * mix(vec3(1.0), vec3(0.42, 0.50, 0.60), folds(r, n, arm, lk));
   return c * mix(vec3(1.0), tint(mix(vec3(0.54, 0.47, 0.64), vec3(0.64, 0.62, 0.77), smoothstep(0.35, 0.75, dot(c, LUM)))), folds(r, n, arm, lk)); }
