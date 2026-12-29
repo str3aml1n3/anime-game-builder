@@ -1,0 +1,38 @@
+// Pieces the dating game's girls need: a pencil skirt cut from the body, glasses and hair ornaments. Rest space, metres.
+import * as THREE from 'three';
+import { clamp, sm, reach, at, blur } from './garment.js';
+export const CAST_EXTRAS = { pin: 'One clip', pins: 'Three clips', comb: 'Golden comb and flower' };
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+// one closed tube round hips and both thighs, spanned from leg to leg. s = the figure's arrays that hold body and legs
+export const PENCIL = { top: 0.972, hem: 0.640, hide: 0.665 };
+export function cutPencil(s) {
+  const ZC = 0.022, M = 56, R = 30, src = []; for (let i = 0; i < s.part.length; i++) { const n = s.part[i], y = s.p0[i * 3 + 1]; if (y < PENCIL.hem - 0.03 || y > 1.0) continue; if (n === 'body' && s.arm[i] < 0.5 || (n === 'legL' || n === 'legR') && y < 0.885) src.push([s.p0[i * 3], y, s.p0[i * 3 + 2]]); }
+  const ys = Array.from({ length: R + 1 }, (_, r) => PENCIL.top + (PENCIL.hem - PENCIL.top) * r / R), rows = ys.map((y) => reach(src.filter((p) => Math.abs(p[1] - y) < 0.012).map((p) => [p[0], p[2]]), 0, ZC)); blur(rows, 3);
+  const pos = [], nor = [], uv = [], lk = [], si = [], sw = [], idx = [], J = (n) => s.joints.indexOf(n), jh = J('Hips'), jl = J('UpperLegL'), jr = J('UpperLegR'), P = (r, i) => { const a = i / M * 2 * Math.PI, d = at(rows[clamp(r, 0, R)], a) + 0.0050 + 0.005 * sm(0.94, 0.86, ys[clamp(r, 0, R)]); return V(Math.sin(a) * d, ys[clamp(r, 0, R)], ZC + Math.cos(a) * d); };
+  for (let r = 0; r <= R; r++) for (let i = 0; i <= M; i++) { const p = P(r, i), t = P(r, i + 1).sub(P(r, i - 1)), u = P(Math.max(0, r - 1), i).sub(P(Math.min(R, r + 1), i)), n = t.cross(u).normalize(), leg = sm(0.905, 0.760, p.y), l = sm(-0.075, 0.075, p.x);
+    pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); uv.push(0.01 + 0.98 * i / M, 0.02 + 0.96 * r / R); lk.push(Math.min(i, M - i) / (M / 2), p.y - PENCIL.hem); si.push(jh, jl, jr, 0); sw.push(1 - leg, leg * l, leg * (1 - l), 0); }
+  for (let r = 0; r < R; r++) for (let i = 0; i < M; i++) { const a = r * (M + 1) + i, b = a + M + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  const g = new THREE.BufferGeometry(), set = (n, A, k) => g.setAttribute(n, new THREE.BufferAttribute(A, k)); set('position', new Float32Array(pos), 3); set('normal', new Float32Array(nor), 3); set('uv', new Float32Array(uv), 2); set('aLock', new Float32Array(lk), 2); set('skinIndex', new Uint16Array(si), 4); set('skinWeight', new Float32Array(sw), 4); g.setIndex(idx); return g;
+}
+
+const tube = (pts, r, closed = false, n = 40) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, closed, 'centripetal'), n, r, 6, closed);
+export function glasses() {
+  const out = [], z = (x) => 0.108 - 5.2 * x * x, y0 = 1.4885; for (const s of [-1, 1]) {
+    out.push(tube(Array.from({ length: 16 }, (_, i) => { const a = i / 16 * 2 * Math.PI, c = Math.cos(a), q = Math.sin(a), k = (v, e) => Math.sign(v) * Math.abs(v) ** e, x = s * 0.0350 + 0.0242 * k(c, 0.80), y = y0 + 0.0158 * k(q, 0.80) - (q < 0 ? 0.001 : 0); return V(x, y, z(x) - (q < 0 ? 0.003 : 0)); }), 0.0016, true, 64));
+    out.push(tube([V(s * 0.0590, y0 + 0.004, z(0.0590)), V(s * 0.0700, y0 + 0.0055, z(0.0640) - 0.012), V(s * 0.0800, y0 + 0.005, 0.035), V(s * 0.0880, y0 + 0.003, 0.000)], 0.0016, false, 20)); }
+  out.push(tube([V(-0.0110, y0 + 0.004, z(0.011)), V(0, y0 + 0.0075, z(0) + 0.002), V(0.0110, y0 + 0.004, z(0.011))], 0.0016, false, 12)); return out;
+}
+// skull(az, el, lift) from hair.js; every piece = [geometry, colour name in paint.js]
+export function ornament(kind, skull, C) {
+  const out = [], frame = (p, up = V(0, 1, 0)) => { const z = p.clone().sub(C).normalize(), x = new THREE.Vector3().crossVectors(up, z).normalize(), y = new THREE.Vector3().crossVectors(z, x); return new THREE.Matrix4().makeBasis(x, y, z).setPosition(p); }, put = (g, m, c) => { if (m) g.applyMatrix4(m); out.push([g, c]); };
+  const bar = (a, e, lift, tilt, len, r = 0.0036) => { const g = new THREE.CapsuleGeometry(r, len, 4, 10); g.rotateZ(Math.PI / 2 + tilt); g.scale(1, 1, 0.6); put(g, frame(skull(a, e, lift)), 'cMain'); };
+  if (kind === 'pin') bar(47, 6, 0.0350, 0.38, 0.024, 0.0042);
+  if (kind === 'pins') { bar(44, 20, 0.0265, 0.42, 0.026); bar(50, 11, 0.0265, 0.42, 0.026); bar(66, 2, 0.0250, 0.95, 0.020); }
+  if (kind === 'comb') {
+    for (const s of [-1, 1]) { const f = new THREE.Shape(); f.moveTo(0, -0.004); f.lineTo(0.040, 0.012); f.lineTo(0.036, 0.024); f.lineTo(0.004, 0.012); f.closePath(); const g = new THREE.ExtrudeGeometry(f, { depth: 0.003, bevelEnabled: true, bevelSize: 0.001, bevelThickness: 0.001, bevelSegments: 1 }); if (s < 0) { g.scale(-1, 1, 1); const x = g.index?.array || null, p = g.attributes.position; if (x) for (let i = 0; i < x.length; i += 3) [x[i], x[i + 1]] = [x[i + 1], x[i]]; else for (let i = 0; i < p.count; i += 3) for (const A of [p, g.attributes.normal, g.attributes.uv]) for (let c = 0; c < A.itemSize; c++) { const q = A.array[i * A.itemSize + c]; A.array[i * A.itemSize + c] = A.array[(i + 1) * A.itemSize + c]; A.array[(i + 1) * A.itemSize + c] = q; } }
+      put(g, new THREE.Matrix4().makeTranslation(s * 0.022, 1.668, -0.024), 'cGold'); put(tube([V(s * 0.050, 1.684, -0.022), V(s * 0.066, 1.690, -0.022), V(s * 0.082, 1.689, -0.022)], 0.0016, false, 8), null, 'cGold'); }
+    const p = skull(66, 26, 0.0300), m = frame(p); for (let i = 0; i < 10; i++) { const a = i / 10 * 2 * Math.PI, g = new THREE.SphereGeometry(1, 10, 8); g.scale(0.0085, 0.0062, 0.0040); g.translate(0.0145, 0, 0); g.rotateZ(a); put(g, m, 'cGold'); } { const g = new THREE.SphereGeometry(0.0125, 16, 12); g.scale(1, 1, 0.55); g.translate(0, 0, 0.002); put(g, m, 'cGold'); }
+    const q = p.clone().add(V(0.004, -0.020, 0.004)); for (let i = 0; i < 5; i++) { const x = (i - 2) * 0.0034; put(tube([V(q.x + x * 0.4, q.y, q.z), V(q.x + x, q.y - 0.02, q.z + 0.001), V(q.x + x * 1.1, q.y - 0.072, q.z)], 0.0016, false, 10), null, 'cGold'); } }
+  return out;
+}
