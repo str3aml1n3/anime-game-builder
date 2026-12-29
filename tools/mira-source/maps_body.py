@@ -194,7 +194,7 @@ def part(name, make):
     if ONLY and name not in ONLY: return
     t0 = time.time(); v, t, colour, weights, *at = make(); PARTS.append((name, v, t, colour, weights, *(at + [None, None])[:2])); print(f'{name:9s} {len(v):6d} verts {len(t):6d} tris {time.time() - t0:.0f} s', flush=True)
 
-GOLD = np.array([[112, 72, 30], [160, 112, 42], [208, 160, 72], [244, 212, 128], [255, 246, 214.]])
+GOLD = np.array([[112, 72, 30], [150, 104, 38], [194, 148, 62], [234, 198, 110], [255, 242, 200.]])
 def gold(k):
     """Cel-painted gold: k 0 (dark rim) .. 4 (glint), in steps with narrow soft edges."""
     k = np.clip(np.asarray(k, float), 0, 4); i = np.floor(k); f = np.clip((k - i - 0.5) / 0.12 + 0.5, 0, 1); q = i + f; a = np.clip(np.floor(q), 0, 3).astype(int); f = (q - a)[:, None]; return GOLD[a] * (1 - f) + GOLD[a + 1] * f
@@ -396,6 +396,22 @@ def trim_line():
     def snap(p, sm=5):
         d, i = tree.query(p, 6); w = 1 / (d + 0.5); s = (tr[i] * w[..., None]).sum(1) / w.sum(1)[:, None]; o = np.stack([p[:, 0], 0 * p[:, 0], p[:, 2] - 5], 1); o /= np.linalg.norm(o, axis=1, keepdims=True); k = ((s - p) * o).sum(1); return p + o * nd.gaussian_filter1d(nd.maximum_filter1d(nd.median_filter(k, 5, mode='nearest'), 9, mode='nearest'), sm, mode='nearest')[:, None], o
     P, o = snap(P); P = nd.gaussian_filter1d(P, 2, axis=0, mode='nearest'); T_ = np.gradient(P, axis=0); T_ /= np.linalg.norm(T_, axis=1, keepdims=True); B = np.cross(T_, o); B /= np.linalg.norm(B, axis=1, keepdims=True); return P, o, T_, B, snap
+def folded():
+    """The collar of her top: two halves folded down round the neck, their points under the bow. Rows of (point, painted edge)."""
+    nv = FACE['neck']; zr = lambda r: np.interp(r, ZR[0], ZR[1]); q = np.arange(250, 304, 4.0); mid = []
+    for a in q: k = (np.abs(SOLE - nv[:, 1] - a) < 4) & (np.abs(nv[:, 0]) < 10); mid.append((nv[k, 2].min() + nv[k, 2].max()) / 2)
+    ZR = (q, nd.gaussian_filter1d(np.array(mid), 2)); r_ = SOLE - nv[:, 1]; ph_ = np.arctan2(np.abs(nv[:, 0]), nv[:, 2] - zr(r_)); tree = FACE['tree'](np.stack([ph_ * 30, r_], 1)); rad = np.hypot(nv[:, 0], nv[:, 2] - zr(r_)); n, m = 44, 9
+    s = np.linspace(0, 1, n); rows = []
+    for j in range(m):
+        k = j / (m - 1); ph = 0.03 + 0.30 * k ** 1.2 * (1 - s) ** 2 + s * (np.pi - 0.03); top = np.interp(s, [0, .2, .5, 1], [272, 265, 261, 257]); low = np.interp(s, [0, .12, .3, .6, 1], [292, 285, 281, 281, 281]); r = nd.gaussian_filter1d(top + (low - top) * k, 2, mode='nearest')
+        d, i = tree.query(np.stack([ph * 30, r], 1), 10); R_ = nd.gaussian_filter1d(rad[i].max(1), 2.5, mode='nearest'); rows.append((ph, r, R_))
+    out = np.maximum.accumulate(np.array([q[2] for q in rows]), 0) + (np.linspace(1.6, 3.0, m)[:, None]); V = []
+    for j in list(range(m)) + list(range(m - 1, -1, -1)):
+        inner = len(V) >= m; ph, r, _ = rows[j]; R_ = out[j] - 1.6 * inner; V.append(np.stack([np.sin(ph) * R_, SOLE - r, np.cos(ph) * R_ + zr(r)], 1))
+    V = np.stack(V, 1); M = 2 * m; i, j = np.meshgrid(np.arange(n - 1), np.arange(M), indexing='ij'); a, b, c, e = i * M + j, i * M + (j + 1) % M, (i + 1) * M + j, (i + 1) * M + (j + 1) % M; t = np.concatenate([np.stack([a, b, c], -1).reshape(-1, 3), np.stack([b, e, c], -1).reshape(-1, 3)])
+    j = np.arange(m - 1); t = np.concatenate([t, np.stack([j, j + 1, M - 1 - j], 1), np.stack([j + 1, M - 2 - j, M - 1 - j], 1)]); v = V.reshape(-1, 3)
+    if (normals(v, t) * (v * [1, 0, 1] - [0, 0, 1] * zr(SOLE - v[:, 1])[:, None])).reshape(n, M, 3)[:, 1:m - 1].sum() < 0: t = t[:, ::-1]
+    d = np.abs(np.linspace(0, 1, m)); d = np.r_[d, d[::-1]]; return v, t, np.stack([np.tile(d, n), np.repeat(s, M), np.ones(n * M), np.tile(np.r_[np.zeros(m), np.ones(m)], n)], 1)
 def ribbon():
     """The gold trim: a band laid on the top, along the line the front, side and back view give it."""
     P, o, T_, B, snap = trim_line(); n = len(P); hw = np.interp(np.arange(n), [0, 30, 60, 89], [4.6, 5.0, 4.6, 3.0]); rows = []
@@ -403,10 +419,11 @@ def ribbon():
     for a in (1, -1): e, o2 = snap(P + B * (hw * a)[:, None]); rows.append(e - o2 * 1.5)
     V = np.stack(rows, 1); m = V.shape[1]; i, j = np.meshgrid(np.arange(n - 1), np.arange(m), indexing='ij'); a, b, c, e = i * m + j, i * m + (j + 1) % m, (i + 1) * m + j, (i + 1) * m + (j + 1) % m; t = np.concatenate([np.stack([a, b, c], -1).reshape(-1, 3), np.stack([b, e, c], -1).reshape(-1, 3)]); v = V.reshape(-1, 3); fn = normals(v, t)
     if ((v - np.repeat(P - o * 0.5, m, 0)) * fn).sum() < 0: t = t[:, ::-1]
-    u = np.tile([-1, -0.6, 0, 0.6, 1, 1.15, -1.15], n); at_ = np.stack([u, np.repeat(np.linspace(0, 1, n), m)], 1); t = np.concatenate([t, t[:, ::-1] + len(v)]); v = np.concatenate([v, v * [-1, 1, 1]]); at_ = np.concatenate([at_, at_])
+    u = np.tile([-1, -0.6, 0, 0.6, 1, 1.15, -1.15], n); at_ = np.stack([u, np.repeat(np.linspace(0, 1, n), m)], 1); at_ = np.concatenate([at_, 0 * at_], 1); v2, t2, a2 = folded(); t = np.concatenate([t, t2 + len(v)]); v = np.concatenate([v, v2]); at_ = np.concatenate([at_, a2]); t = np.concatenate([t, t[:, ::-1] + len(v)]); v = np.concatenate([v, v * [-1, 1, 1]]); at_ = np.concatenate([at_, at_])
     def colour(p, n, a):
-        x = np.abs(a[:, 0]); c = np.array([206, 158, 66.]) + ramp(a[:, 0], -0.2, 0.5)[:, None] * np.array([-36, -34, -20.]); sh = (np.exp(-((a[:, 1] - 0.13) / 0.05) ** 2) + 0.7 * np.exp(-((a[:, 1] - 0.62) / 0.05) ** 2))[:, None]; c = c + sh * np.array([44, 66, 90.]); k = ramp(x, 0.74, 0.9)[:, None]; return c * (1 - k) + k * np.array([92, 58, 26.])
-    return v, t, colour, lambda p: chain(p, ['Chest', 'Spine'], [(478, 45)]), at_
+        x = np.abs(a[:, 0]); c = np.array([206, 158, 66.]) + ramp(a[:, 0], -0.2, 0.5)[:, None] * np.array([-36, -34, -20.]); sh = (np.exp(-((a[:, 1] - 0.13) / 0.05) ** 2) + 0.7 * np.exp(-((a[:, 1] - 0.62) / 0.05) ** 2))[:, None]; c = c + sh * np.array([44, 66, 90.]); k = ramp(x, 0.74, 0.9)[:, None]; c = c * (1 - k) + k * np.array([92, 58, 26.])
+        e = np.maximum(np.maximum(ramp(a[:, 0], .93, .97), 1 - ramp(a[:, 0], .03, .07)), 1 - ramp(a[:, 1], .012, .022)) * (a[:, 3] < 0.5); q = np.array([214, 219, 234.]) - 22 * (ramp(a[:, 1], .3, .5) * (1 - ramp(a[:, 0], .3, .8)))[:, None]; q = q * (1 - e[:, None]) + e[:, None] * np.array([92, 82, 122.]); return np.where(a[:, 2:3] > 0.5, q, c)
+    return v, t, colour, lambda p: chain(p, ['Head', 'Neck', 'Chest', 'Spine'], [(246, 8), (286, 14), (478, 45)]), at_
 def caps(p, P, rad):
     """Distance to a chain of round cones."""
     out = None
@@ -510,7 +527,7 @@ def body():
         arm_ = am & (R < 577); fa = g.slab(arm_, relief(arm_, (zc + h).astype(np.float32), NF, 0.12, 0.6), zc - h); q = np.array([((k.min() + k.max()) / 2, np.ptp(k) / 2) for k in (np.flatnonzero(am[i]) - CX for i in (520, 566))])      # from there on the bare wrist, hidden in the glove's cuff
         box = np.stack(np.meshgrid(SOLE - g.r, g.c - CX, g.z, indexing='ij'), -1)[..., [1, 0, 2]].astype(np.float32); fa = smin(fa, caps(box, np.array([[q[0, 0], SOLE - 520, armZ[520]], [q[1, 0], SOLE - 566, armZ[566]], [sg * 234, SOLE - 604, ZC - 396], [sg * 242, SOLE - 630, ZC - 392]]), [q[0, 1] - 2, q[1, 1] - 1, 12.5, 10]).astype(np.float32), 5.0)
         fA = np.minimum(fA, fa); f = smin(f, fa, np.where(g.r[:, None, None] < 400, 7.0, 0.01))
-    v, t = surface(g, f, 34000, 4); FACE['chest'], FACE['trunk'] = zF, v[(np.abs(v[:, 0]) < 112) & (v[:, 1] > SOLE - 470) & (v[:, 1] < SOLE - 300)]
+    v, t = surface(g, f, 34000, 4); FACE['neck'] = v[(np.abs(v[:, 0]) < 75) & (v[:, 1] < SOLE - 246) & (v[:, 1] > SOLE - 306)]; FACE['chest'], FACE['trunk'] = zF, v[(np.abs(v[:, 0]) < 112) & (v[:, 1] > SOLE - 470) & (v[:, 1] < SOLE - 300)]
     tart = top_art(); global TRIMLINE, SIDE_IN; from scipy.spatial import cKDTree; FACE['tree'] = cKDTree; TRIMLINE, o_, _, B_, _ = trim_line(); SIDE_IN = np.sign((np.cross(np.gradient(TRIMLINE, axis=0)[30], o_[30]) @ np.array([-0.5, -0.5, 0.4])))
     r4 = f4[..., :3].astype(np.float32); sharp = nd.gaussian_filter(nd.binary_erosion((ok0 := fgF & F['torso'] & ~F['hair'] & (np.abs(X) < 112)) & (R > 300) & (R < 556), iterations=2).astype(np.float32), 0.8)
     strap = nd.binary_dilation((np.abs(np.abs(X) - 50) < 9) & (R > 415) & (R < 566)); hem = 409 + 0.0 * R
@@ -536,7 +553,7 @@ def body():
         q_ = np.stack([nd.map_coordinates(tart[..., i], [(r - 296) * 8, (c - 274) * 8], order=1) for i in range(4)], 1); k = q_[:, 3] * ramp(n[:, 2], 0.12, 0.3) * (r > 300) * (r < 434) * (p[:, 2] > 0) * (1 - ramp(np.abs(p[:, 0]), 90, 98)); k = (k * ~isarm)[:, None]; t = t * (1 - k) + k * q_[:, :3]
         k = ((1 - ramp(at8b(BSD, p[:, 0], r), 1.5, 4)) * (n[:, 2] > 0) * (p[:, 2] > 10) * (np.abs(p[:, 0]) < 62))[:, None]; t = t * (1 - k) + k * np.where((t[:, 0] - t[:, 2] > 14)[:, None], [226, 184, 178.], [206, 211, 232.])     # the bow is a part of its own: its shadow
         # neck, collar and what lies behind the bow, painted
-        nk = np.where((r < 264)[:, None], nskin, np.where((r < 286)[:, None], [188, 201, 222.], SKIN)); nk = np.where((np.abs(r - 264) < 1.1)[:, None], [84, 74, 110.], nk); nk = np.where((np.abs(r - 286) < 1.0)[:, None], [120, 110, 150.], nk)
+        r_ = r; r = r - 11 * (1 - ramp(np.abs(p[:, 0]), 6, 24)) * (n[:, 2] > 0); nk = np.where((r < 264)[:, None], nskin, np.where((r < 286)[:, None], [188, 201, 222.], SKIN)); nk = np.where((np.abs(r - 264) < 1.1)[:, None], [84, 74, 110.], nk); nk = np.where((np.abs(r - 286) < 1.0)[:, None], [120, 110, 150.], nk); r = r_
         k = np.maximum(ramp(col, 336, 346), (np.abs(p[:, 0]) > 17) * ramp(-n[:, 2], -0.72, -0.6) * (r < 280)) * (1 - ramp(r, 306, 316)); t = t * (1 - k[:, None]) + nk * k[:, None]
         sg = np.sign(p[:, 0]); inner = n[:, 0] * sg < 0; sh = np.where(inner, 24 * (1 - ramp(r, 620, 650)), 0); arm_ = blend(p, n, [(np.abs(n[:, 2]) * (1 - 0.6 * ramp(r, 625, 650)) + 0.02, imA, r, c), (np.maximum(nx - 0.15, 0) * ramp(r, 562, 574), imG, r - sh, col)], 7)
         k = ramp(r, 400, 440)[:, None]; arm_ = arm_ * (1 - k) + k * SKIN * (1 - 0.05 * ramp(-n[:, 0] * np.sign(p[:, 0]), 0.55, 0.75)[:, None] * [0.3, 1, 1]) * (1 - 0.1 * ramp(r, 590, 598)[:, None] * [0.7, 1.2, 1.1])
@@ -615,7 +632,7 @@ def brow_move(k, v):
     else: dy = np.interp(ax, q, a[:, 1]) * np.interp(ax, [14, 34, 54], [2.0, 0.7, -0.9]); d[:, 0] = -np.sign(v[:, 0]) * 2.2 * (1 - ramp(ax, 20, 52)) * w
     d[:, 1] = -dy * w; hit = w > 0.01; d[hit, 2] = FACE['h']((v[:, 0] + d[:, 0])[hit], r[hit] + (dy * w)[hit]) - FACE['h'](v[hit, 0], r[hit]); return d
 def head():
-    hw = keys({62: 4, 66: 20, 74: 34, 90: 47, 110: 54, 140: 58, 175: 58.5, 200: 57, 215: 53, 228: 46, 238: 37, 246: 27, 252: 17, 257: 7, 260: 2})
+    hw = keys({62: 4, 66: 20, 74: 34, 90: 47, 110: 54, 140: 58, 175: 58.5, 200: 57, 215: 52.5, 228: 44, 238: 34.2, 246: 23.6, 252: 12.8, 257: 4.5, 260: 2})
     # her profile, read off the side drawing (the bangs hide it above the nose), and the plane of the eyes beside it
     line_ = {62: 385, 66: 362, 74: 344, 90: 326, 110: 314, 135: 308.5, 155: 306.5, 175: 305.5, 190: 304.5}
     for q in range(199, 257): line_[q] = np.flatnonzero(side[q].min(-1) < 200)[0] + 0.8
@@ -625,8 +642,8 @@ def head():
     m = (np.abs(X) <= hw[:, None]) & (R >= 63) & (R <= 259); u = X / np.maximum(hw[:, None], 1); mid = (0.38 * zf + 0.62 * zb)[:, None]; full = keys({62: 2.25, 110: 2.4, 150: 3.3, 170: 3.9, 200: 3.7, 225: 2.8, 250: 2.2, 260: 2.1})[:, None]
     z0 = mid + (zf[:, None] - mid) * dome(u, full); ridge = keys({62: 14, 150: 12, 190: 8, 204: 5.6, 212: 5, 220: 6, 232: 10, 245: 14, 260: 14})[:, None]
     z0 = z0 + (prof - zf)[:, None] * np.exp(-(X / ridge) ** 2) - 1.2 * np.exp(-((np.abs(X) - 33) / 15) ** 2) * np.exp(-((R - 186) / 12.) ** 2)      # nose and lips, eye hollows
-    g = Grid(58, 264, 318, 450, -80, 98, 1.5); f = g.slab(m, z0, mid + (zb[:, None] - mid) * dome(u, 2.2))
-    em = S['face'] & (C > 366) & (C < 397) & (R > 173) & (R < 213); out = np.abs(g.c - CX)[None, :, None] - (57 + 0.32 * np.clip(ZC - g.z - 368, 0, 40))[None, None, :]     # ears from the side view, standing out to the back
+    g = Grid(58, 264, 300, 468, -80, 98, 1.5); f = g.slab(m, z0, mid + (zb[:, None] - mid) * dome(u, 2.2))
+    em = S['face'] & (C > 366) & (C < 397) & (R > 173) & (R < 213); out = np.abs(g.c - CX)[None, :, None] - (57 + 0.66 * np.clip(ZC - g.z - 367, 0, 40))[None, None, :]     # ears from the side view, standing out to the back
     f = smin(f, np.maximum(g.sideways(em), np.maximum(out, -out - 9)).astype(np.float32), 2.5); v, t = surface(g, f, 16000, 5)
     from scipy.interpolate import griddata
     fr = (normals(v, t)[:, 2] > 0.1) & (v[:, 2] > 5); gx, gr = np.arange(-60, 61.0), np.arange(145, 262.0); hh = griddata((v[fr, 0], SOLE - v[fr, 1]), v[fr, 2], tuple(np.meshgrid(gx, gr)), 'linear'); bad = np.isnan(hh); hh = hh[tuple(nd.distance_transform_edt(bad, return_distances=False, return_indices=True))]
@@ -716,9 +733,9 @@ def mouth():
 
 # ------------------------------------------------------------ hair: a cap on the skull and locks swept along lines traced from the drawings
 sideHair = S['hair'] | S['face'] | S['crown']; hf, hb = runs(sideHair, 60, 757, 3)
-hairW = keys({56: 4, 60: 24, 66: 38, 76: 53, 88: 64, 100: 73, 120: 82, 140: 86, 170: 88, 210: 90, 312: 92})
+hairW = keys({56: 4, 60: 24, 66: 38, 76: 53, 88: 64.5, 100: 74, 120: 84.5, 140: 88.5, 170: 89.5, 210: 90.5, 312: 92})
 hairF = keys({56: 385, 60: 352, 68: 334, 80: 316, 100: 299, 120: 291, 140: 288, 160: 290, 180: 296, 200: 304, 230: 312, 312: 312})
-hairB = keys({56: 385, 58: 410, 66: 432, 80: 447, 100: 458, 130: 466, 170: 468, 200: 468, 250: 470, 312: 474})
+hairB = keys({56: 385, 58: 410, 66: 432, 80: 447, 100: 458, 130: 466, 160: 467, 200: 463, 250: 461, 312: 466})
 BASE, SHADE, DEEP, LINE, SHINE = np.array([[147, 96, 187], [101, 53, 155], [78, 34, 128], [58, 26, 96], [184, 139, 221.]])
 def strands(u, t, seed, p, n, inside):
     """Cel-painted hair: flat tone, one shaded side, a few tapering lines along the lock, the shine ring round the head."""
@@ -735,11 +752,12 @@ def cap():
     a, b = CX - hairW, CX + hairW; m = (C >= a[:, None]) & (C <= b[:, None]) & (R > 57) & (R < 300); u = X / hairW[:, None]; zf, zb = ZC - hairF[:, None] - 3, ZC - hairB[:, None] + 3; mid = 0.45 * zf + 0.55 * zb
     g = Grid(52, 304, 288, 480, -96, 104, 1.8); f = g.slab(m, mid + (zf - mid) * dome(u, 2.3), mid + (zb - mid) * dome(u, 2.4))
     # the hairline as a line in the side view: forehead, temple, round the ear, down behind it
-    line = keys({56: 280, 90: 296, 104: 322, 120: 334, 145: 344, 162: 354, 172: 362, 179: 378, 185: 396, 215: 404, 250: 420, 304: 428}); rr, zz = np.meshgrid(g.r, ZC - g.z, indexing='ij')
-    f = -smin(-f, (zz - np.interp(rr, np.arange(H), line))[:, None, :], 9.0); v, t = surface(g, f, 9000, 8)
+    line = keys({56: 280, 90: 296, 104: 322, 120: 334, 145: 344, 156: 354, 162: 366, 167: 388, 172: 403, 215: 404, 250: 418, 304: 428}); rr, zz = np.meshgrid(g.r, ZC - g.z, indexing='ij')
+    f = -smin(-f, (zz - np.interp(rr, np.arange(H), line))[:, None, :], 9.0)
+    lim = np.interp(g.r, np.arange(H), hairW)[:, None] - 15 * ramp(g.r, 112, 165)[:, None] * (1 - ramp(ZC - g.z, 362, 408))[None]; f = -smin(-f, lim[:, None, :] - np.abs(g.c - CX)[None, :, None], 8.0); v, t = surface(g, f, 9000, 8)      # narrower at the temples, where the locks hang
     def colour(p, n):
         an = np.arctan2(p[:, 0], -(p[:, 2] + 5)); r = SOLE - p[:, 1]; q = an * 15 / (2 * np.pi) + 0.35 * np.sin(an * 3) + 0.25 * np.sin(r / 30); i = np.floor(q); u = (q - i) * 2 - 1; near_ = np.hypot(p[:, 0], p[:, 2] + 5); fine = np.clip((near_ - 14) / 40, 0, 1)
-        c = strands(u * (0.55 + 0.45 * fine), np.clip((r - 57) / 190, 0, 1), np.round((i * 0.618) % 1 * 10, 3), p, n, ramp(r, 215, 245)); k = np.maximum(1 - ramp(near_, 10, 30), np.maximum(ramp(-n[:, 1], -0.05, 0.2), ramp(n[:, 2], 0.45, 0.7) * ramp(r, 104, 150)))[:, None] * 0.9; return c * (1 - k) + k * (BASE * 0.6 + SHADE * 0.4 if False else BASE + (SHADE - BASE) * 0.5 * ramp(r, 104, 150)[:, None])
+        kz = ramp(p[:, 2], 8, 30); c = strands(u * (0.55 + 0.45 * fine) * (1 - 0.8 * kz) + 0.3 * kz, np.clip((r - 57) / 190, 0, 1), np.round((i * 0.618) % 1 * 10, 3), p, n, ramp(r, 215, 245)); k = np.maximum(1 - ramp(near_, 10, 30), np.maximum(ramp(-n[:, 1], -0.05, 0.2), ramp(n[:, 2], 0.45, 0.7) * ramp(r, 104, 150)))[:, None] * 0.9; dk = (ramp(n[:, 2], 0.3, 0.6) * ramp(r, 168, 178))[:, None]; return c * (1 - k) + k * (BASE + (SHADE - BASE) * 0.5 * ramp(r, 104, 150)[:, None] * (1 - dk) + dk * (DEEP - BASE))      # behind the neck: in shadow, as drawn
     return v, t, colour, lambda p: chain(p, ['Head', 'Hair1'], [(262, 34)])
 def on_cap(x, r, off=2.0):
     """z of the hair's front on the head at x, row r."""
@@ -770,9 +788,9 @@ def fringe():
     """Bangs and side locks, traced on the front view (column, row[, side view column]); without a side column they lie on the head."""
     L = Locks()
     def lay(pts, w, off=3.0, **k):
-        L.add([(q[0] - CX, q[1], ZC - q[2] if len(q) > 2 else on_cap(q[0] - CX, q[1], off)) for q in pts], w, axis=(0, -30), **k)
+        L.add([(q[0] - CX, q[1], ZC - q[2] if len(q) > 2 else on_cap(q[0] - CX, q[1], off)) for q in pts], w, **dict(dict(axis=(0, -30)), **k))
     # her right side, from the outside in: three sweeping locks whose tips turn under the cheek and the jaw
-    lay([(346, 90), (316, 112), (302, 150), (299, 184, 384), (304, 220, 366), (320, 249, 342), (350, 264, 318)], 13, 2, tip=.45)
+    lay([(345, 90), (311, 112), (296, 150), (296, 184, 384), (304, 220, 366), (320, 249, 342), (350, 264, 318)], 13, 2, tip=.45)
     lay([(352, 86), (322, 108), (308, 142), (306, 170, 362), (310, 196, 351), (319, 217, 337), (337, 234, 321)], 11, 4, tip=.45)
     lay([(362, 82), (334, 104), (321, 142), (317, 172, 341), (322, 194, 333), (330, 210, 325), (345, 223, 316)], 10.5, 4.5, tip=.45)
     # bangs: full down to the brow, then single hairs over the open eye, one broad lock beside the parting
@@ -781,16 +799,18 @@ def fringe():
     lay([(393, 77), (389, 106), (380, 140), (373, 164), (367, 186)], 6, 4.2, tip=.6, thick=.3)
     lay([(398, 77), (396, 106), (392, 140), (385, 168), (373, 191)], 11.5, 4.4, tip=.62, thick=.28)
     for q in ([(378, 78), (354, 102), (342, 126), (337, 146)], [(384, 78), (372, 104), (364, 126), (359, 146)], [(394, 78), (386, 104), (380, 126), (375, 146)]): lay(q, 12, 2.6, tip=.3, thick=.35)      # closes the gaps between them
+    lay([(396, 84, 326), (396, 104, 303), (392, 138, 296), (385, 166, 296), (375, 190, 301)], 9.5, axis=(-300, 0), tip=.6, thick=.2)      # the edge of the bangs is as deep as the side view shows it, no gap to the forehead
     # her left side: the lock along the face, the temple in front of the ear, then the locks behind the ear
-    lay([(402, 78), (424, 100, 331), (441, 130, 344), (448, 158, 348), (447, 180, 348), (442, 200, 343), (432, 214, 335), (419, 223, 325)], 9.5, 4, tip=.5)
-    lay([(406, 82), (438, 102, 346), (456, 130, 356), (463, 158, 364), (464, 184, 368)], 12, 3, tip=.5)
-    lay([(446, 92, 368), (458, 122, 382), (464, 160, 394), (466, 204, 402), (460, 236, 386), (447, 253, 362), (425, 260, 342)], 9.5, tip=.5)
-    lay([(446, 90, 382), (460, 122, 394), (466, 165, 404), (468, 215, 408), (467, 256, 392), (454, 283, 358), (424, 295, 322)], 16, tip=.5, thick=.32)
-    lay([(446, 88, 396), (461, 122, 406), (468, 170, 414), (473, 222, 416), (476, 268, 402), (470, 296, 376), (452, 312, 350)], 15, tip=.5, thick=.32)
+    lay([(399, 84, 330), (422, 100, 330), (441, 130, 344), (448, 158, 348), (447, 180, 348), (442, 200, 343), (432, 214, 335), (419, 223, 325)], 9.5, 4, tip=.5)
+    lay([(398, 84), (436, 102, 346), (452, 130, 354), (455, 158, 361), (449, 195, 368)], 11, 3, tip=.55)
+    lay([(428, 96, 336), (456, 122, 350), (463, 146, 364), (467, 163, 384), (469, 180, 404), (468, 215, 416)], 12, tip=.5, thick=.28)      # sweeps back over the top of the ear
+    lay([(434, 92, 368), (458, 122, 386), (468, 160, 402), (468, 204, 408), (460, 236, 389), (447, 253, 362), (425, 260, 342)], 9.5, tip=.5)
+    lay([(434, 90, 384), (460, 122, 400), (470, 160, 413), (470, 215, 416), (467, 256, 396), (454, 283, 358), (424, 295, 322)], 16, tip=.5, thick=.32)
+    lay([(434, 88, 398), (461, 122, 412), (468, 170, 422), (473, 222, 422), (476, 268, 402), (470, 296, 376), (452, 312, 350)], 15, tip=.5, thick=.32)
     lay([(316, 104), (297, 138, 362), (280, 180, 374), (273, 215, 378), (278, 246, 374), (291, 263, 368)], 3.2, thick=.8, tip=.4)
     return L.part()
 BX = {k: keys(q) for k, q in dict(env={60: 60, 120: 80, 230: 94, 300: 118, 360: 146, 420: 176, 480: 200, 540: 216, 600: 220, 650: 206, 700: 178, 760: 146}, gap={240: 0, 290: 3, 340: 20, 390: 46, 440: 64, 490: 78, 540: 90, 580: 92, 630: 80, 690: 54, 760: 36},
-      bulge={100: 0, 200: -5, 330: -5, 400: 6, 480: 13, 600: 15, 670: 5, 760: 0}, front={100: 400, 290: 440, 430: 452, 560: 458, 640: 494, 700: 512, 757: 520}).items()}
+      bulge={100: -3, 160: -11, 220: -17, 290: -16, 340: -11, 400: 4, 480: 13, 600: 15, 670: 5, 760: 0}, front={100: 400, 290: 440, 430: 452, 560: 458, 640: 494, 700: 512, 757: 520}).items()}
 def tail():
     """The long hair down her back: three layers between the front and back edge of the hair in the side view, parted as in the back view."""
     L = Locks(); k = np.arange(H); at = lambda q, r: np.interp(r, k, q); rng = np.random.default_rng(4)
@@ -805,8 +825,11 @@ def tail():
                     e, g_ = at(BX['env'], r), at(BX['gap'], r); q = float(ramp(r, 235, 330)); x = at(hairW, r) * np.sin(min(f, 0.7 + 0.1 * dep) * np.pi / 2) * (1 + 0.05 * f) * (1 - q) + q * (g_ + (e - g_ - 6) * f); x += q * (7 * np.sin(r / 62 + curl * 3) + (22 * curl - 26 * f) * ramp(r, 570, end + 20) ** 1.5); x *= 1 - 0.16 * (r0 > 100) * (1 - ramp(r, r0 + 10, r0 + 90)); pts.append((sg * x, r, z_(x, r, dep)))
                 L.add(pts, w * rng.uniform(.75, 1.2), 0.26, axis=(0, -20 if r0 < 200 else 40), tip=.42, root=.12, rise=2.5, n=34, wave=2.5)
     for sg in (-1, 1):      # beside the neck, over the cap's lower edge
-        for q, w in (([(58, 96, 394), (74, 132, 398), (84, 190, 402), (88, 250, 400), (92, 310, 390), (84, 350, 372)], 14), ([(56, 94, 414), (74, 130, 418), (86, 190, 422), (92, 260, 424), (98, 330, 420), (94, 372, 408)], 15)): L.add([(sg * x, r, ZC - c) for x, r, c in q], w, axis=(0, -30), tip=.4)
-    return L.part()
+        for q, w in (([(52, 96, 394), (68, 132, 406), (84, 190, 416), (88, 250, 412), (92, 310, 390), (84, 350, 372)], 14), ([(48, 94, 414), (66, 130, 420), (85, 190, 428), (92, 260, 428), (98, 330, 420), (94, 372, 408)], 15)): L.add([(sg * x, r, ZC - c) for x, r, c in q], w, axis=(0, -30), tip=.4)
+    v, t, colour, *rest = L.part()
+    def shaded(p, n, a):      # what one sees of it beside the neck, from the front, is in shadow
+        r = SOLE - p[:, 1]; k = (ramp(n[:, 2], 0.0, 0.35) * ramp(r, 200, 222) * (1 - ramp(r, 320, 380)) * (1 - ramp(np.abs(p[:, 0]), 72, 88)))[:, None] * 0.9; return colour(p, n, a) * (1 - k) + k * DEEP
+    return v, t, shaded, *rest
 
 def loose():
     """The free strands beside her: they swing out from the shoulders and hook back in at the tips, as in the front and back views."""
@@ -856,7 +879,7 @@ def skirt(kind='skirt'):
 
 def crown():
     """The tiara as bent gold wire along the drawn lines (right half, mirrored)."""
-    B_ = Bits(); at = lambda P, dz=0: [(sg * (x - 384), SOLE - r, ZC - 380 + 59.5 * np.sqrt(np.clip(1 - ((x - 384) / 62) ** 2, 0.02, 1)) + dz + 3.5 - 0.24 * max(0, 73 - r)) for x, r in P]; on = lambda P: [(x * (1 + 0.10 * float(ramp(SOLE - y, 78, 96))), y, z + 5 * float(ramp(SOLE - y, 72, 84))) for x, y, z in at(P)]
+    B_ = Bits(); at = lambda P, dz=0: [(sg * (x - 384), SOLE - r, ZC - 380 + 59.5 * np.sqrt(np.clip(1 - ((x - 384) / 62) ** 2, 0.02, 1)) + 3.5 - 0.24 * max(0, 73 - r) + dz) for x, r in P]; on = lambda P: [(x * (1 + 0.07 * float(ramp(SOLE - y, 78, 96))), y, z + 6 * float(ramp(SOLE - y, 72, 84))) for x, y, z in at(P)]
     for sg in (-1, 1):
         B_.tube(on([(384, 72.5), (398, 73.4), (412, 77), (425, 83), (435, 90), (442, 97.5)]), [4.4, 4.3, 4.2, 4.1, 3.9, 1.4], 'Head', smooth=1)
         for P, w in (([(384, 42), (389, 49), (395, 54.5), (401, 54.3), (407, 48.5)], 1.7), ([(407, 48.5), (411, 61), (416, 76)], 1.9), ([(411, 61.5), (418, 62), (427, 57.5)], 1.6), ([(427, 57.5), (429.5, 68), (433, 84)], 1.7), ([(430, 72), (434, 75.5), (439.5, 74.5)], 1.4), ([(439.5, 74.5), (441.5, 93)], 2.0), ([(384, 69), (393, 66), (401, 61.5), (408, 59)], 1.7), ([(393, 55), (401, 58), (408, 59)], 1.2), ([(417, 76), (421, 70), (426, 66)], 1.1)): B_.tube(at(P, 0.4), w * 1.4, 'Head', smooth=0.8)
@@ -876,7 +899,7 @@ def braces():
     if np.einsum('ij,ij->i', normals(v, t), v - np.repeat([P[0][0].mean(0), P[1][0].mean(0)], len(P[0][0]), 0)).mean() < 0: t = t[:, ::-1]
     return v, t, lambda p, n: np.where(np.abs(np.abs(p[:, 0]) - 49.5)[:, None] > 3.7, [58, 24, 118], [98, 60, 178]).astype(float), lambda p: chain(p, ['Chest', 'Spine', 'Hips'], [(478, 45), (575, 35)])
 
-part('body', body); part('glove', glove); part('bow', bow); part('trim', ribbon); part('head', head); part('eyes', eyes); part('lash', lash); part('mouth', mouth); part('legR', lambda: leg(-1)); part('legL', lambda: leg(1)); part('cuffR', lambda: cuff(-1)); part('cuffL', lambda: cuff(1)); part('skirt', skirt); part('tulle', lambda: skirt('tulle')); part('charms', charms)
+part('body', body); part('glove', glove); part('bow', lambda: (lambda v, *q: (v + [0, 0, 2.5], *q))(*bow())); part('trim', ribbon); part('head', head); part('eyes', eyes); part('lash', lash); part('mouth', mouth); part('legR', lambda: leg(-1)); part('legL', lambda: leg(1)); part('cuffR', lambda: cuff(-1)); part('cuffL', lambda: cuff(1)); part('skirt', skirt); part('tulle', lambda: skirt('tulle')); part('charms', charms)
 part('cap', cap); part('fringe', fringe); part('tail', tail); part('loose', loose); part('crown', crown); part('braces', braces)
 
 TURN = 0.62

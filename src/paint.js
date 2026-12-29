@@ -192,7 +192,7 @@ export function lineMaterial(kind, isCap) {
   const hair = kind === 1 || kind === 4;
   return new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { ...shared, uCap: isCap ? shared.uCap : { value: 0 }, uClip: { value: new THREE.Vector4(-9, 9, 0, 0) }, uHide: { value: new THREE.Vector4(-9, 9, -9, 0) }, uHair: { value: hair ? 1 : 0 } },
     vertexShader: `${vert(kind)}\nvoid main() {${VERT_MAIN}
- mv.xyz += vn * clamp(-mv.z * ${hair ? '0.0008' : '0.0012'}, 0.0003, 0.0034); mv.xyz *= 1.0 + ${hair ? '0.002' : kind === 6 ? '0.0002' : '0.018'} / max(0.1, -mv.z); gl_Position = place(mv); }`,
+ mv.xyz += vn * clamp(-mv.z * ${hair ? '0.0003' : '0.00046'}, 0.0003, 0.0034); mv.xyz *= 1.0 + ${hair ? '0.002' : kind === 6 ? '0.0002' : '0.018'} / max(0.1, -mv.z); gl_Position = place(mv); }`,
     fragmentShader: `precision highp float; varying vec3 vRest; varying float vArm; uniform vec3 cHair; uniform float uHair; ${CLIP}
 void main() { if (cut(vRest)) discard; gl_FragColor = vec4(mix(vec3(0.047, 0.012, 0.065), cHair * vec3(0.16, 0.12, 0.22), uHair), 1.0);
   #include <colorspace_fragment>

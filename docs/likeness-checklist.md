@@ -1,0 +1,46 @@
+# Likeness checklist: does the 3D model look like her drawings?
+
+For Mira and every later character (user, 2026-12-29: "Her head shape is different too", "Write a checklist about such things").
+Go through all of it after every change to a character's shape or paint, and before saying that something matches.
+Each hourly run takes the first item marked ✗ or ~, fixes it, and updates the marks. A mark needs a check made that day, not a memory of one.
+
+**How to look.** `node tools/check/match.js /tmp/mt 4 '{"outline":true}'` renders front, side and back without perspective on the drawing's own pixel grid.
+Put each beside its drawing at 4x. Then look at the page itself (`tools/check/shots.js`), because its camera can change a shape that measures right.
+`python3 tools/check/match.py /tmp/mt /tmp/mo` gives the overlap of the whole outline, `python3 tools/check/head.py /tmp/mt` the head row by row.
+The front drawing wins where the drawings disagree. New character: copy the table with all marks empty.
+
+✓ matches · ~ close, difference named · ✗ clearly different
+
+| # | Check | How | Mira |
+|---|---|---|---|
+| | **Head** | | |
+| 1 | Skull: width, height and roundness, front and side | `head.py`, under 3 px on average | ✓ front 0.8 to 1.9 px, side 1.8 to 2.1 px |
+| 2 | Cheeks, jaw and chin: width at each height, how pointed | `head.py`; hide the hair and look | ✓ under 1 px since 2026-12-29 (was 2 to 5 px too wide, chin too blunt) |
+| 3 | Profile: forehead, nose, lips, chin; back of the head and nape | `head.py`; side at 4x | ~ face 1.3 px; hair at the nape 4 px too far back |
+| 4 | Head size against the body, neck length and width | front and side sheets | ✓ |
+| 5 | Same shape on the page as in the drawing (no wide-angle swelling) | page beside drawing, heads scaled to one size | ✓ long lens since 2026-12-29 |
+| 6 | Three quarters, both sides | references in the project's files, `model-builder/refs/` | ~ temple bulges a little over the far eye |
+| | **Face** | | |
+| 7 | Eyes: size, height, distance, tilt; iris colour, highlight, lashes | front at 4x | ~ iris darker and lashes heavier than drawn |
+| 8 | Brows, nose, mouth: place, length, thickness | front at 4x | ✓ |
+| 9 | Ears: size, height, how far they stand out | front, side, three quarters | ~ size right, back rim has no line |
+| 10 | Blush and shade: no patches or hard edges | front and three quarters | ~ pale wedge under the jaw from the side |
+| | **Hair** | | |
+| 11 | Hairline, parting and bangs: which eye they cover, where they end | front at 4x | ~ bangs end a little higher over her right eye |
+| 12 | Side locks: number, place, curl of the tips | front and side | ~ tips curl less |
+| 13 | Outline of the long hair, front, side and back | `match.py` | ✗ back: drawn in few wide waves, modelled as many straight strands |
+| 14 | Colour, shine band, few clean lines | all sides | ~ shine band more ragged than drawn |
+| | **Body** | | |
+| 15 | Shoulders, chest, waist, hips: width at each height | `match.py` sheets | ✓ |
+| 16 | Arms and hands: thickness, length, pose of the fingers | front and side | ~ arms slimmer from the side |
+| 17 | Legs, knees, calves and feet | all sides | ~ boots end in a heel and gold sole the drawing shows differently from the back |
+| 18 | Body depth from the side: chest, belly, back, seat | side | ✓ |
+| | **Clothes** | | |
+| 19 | Every piece is there: collar, bow, star, buttons, frill, trim, straps, belt, stars, cuffs, boots | tick off against each drawing | ✗ straps and side stars missing on the back |
+| 20 | Skirt: length, width, number and shade of the pleats, frill | all sides | ✗ pleats too dark and regular, frill without its pattern |
+| 21 | Crown and earrings: size, height, tilt | front and side | ~ crown a little wide, earrings a little far out |
+| 22 | Colours of each piece beside the drawing | all sides | ✓ |
+| | **In use** | | |
+| 23 | Nothing pokes through or tears: idle, walk, run, turned head | `motion.js`, `shots.js` | ✓ |
+| 24 | Same likeness with each expression | `shots.js` with `mood` | ✓ |
+| 25 | Other hairstyles and clothes still fit after the change | `shots.js` with presets | ~ outer spikes of the crown sink a little into the blunt fringe |
