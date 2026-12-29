@@ -36,10 +36,10 @@ export function castFringe(style, k, out, L = 1) {
     // to the front on her right: one broad, waving mass that swings from the cheek to the middle of the chest and ends in hooks; thinner on her left
     const wave = (roots, X, w, seed, lay, n = 5) => { const S = roots.map(([a, e, l]) => skull(a, e, l)), last = S[S.length - 1], Z = [[1.445, 0.052], [1.40, 0.062], [1.34, 0.088], [1.27, 0.136], [1.20, 0.156], [1.10, 0.146], [0.90, 0.130]], z = (y) => { for (let i = 0; i + 1 < Z.length; i++) if (y >= Z[i + 1][0]) { const t = Math.min(1, (Z[i][0] - y) / (Z[i][0] - Z[i + 1][0])); return Z[i][1] + (Z[i + 1][1] - Z[i][1]) * Math.max(0, t); } return 0.13; };
       out.push(lock([...over(roots, 9).slice(0, -2), ...curve([last, ...X.map(([x, y]) => { const yy = y > 1.36 ? y : 1.36 - (1.36 - y) * L; return V(x * (1 - 0.26 * Math.max(0, Math.min(1, (1.40 - yy) / 0.20))) + (x < 0 ? 0.012 * Math.max(0, Math.min(1, (1.36 - yy) / 0.20)) : 0), yy, z(yy) + lay * Math.min(1, (1.45 - y) / 0.1)); })], 26)], w, 0.0095, n, { seed, full: 0.62 })); };
-    wave([[-40, 50, 0.016], [-60, 16, 0.018], [-72, -12, 0.015]], [[-0.095, 1.43], [-0.086, 1.36], [-0.062, 1.27], [-0.050, 1.18], [-0.056, 1.09], [-0.070, 1.01], [-0.050, 0.94]], 0.0250, 1, 0.034);
-    wave([[-48, 50, 0.017], [-66, 16, 0.019], [-78, -12, 0.016]], [[-0.108, 1.43], [-0.108, 1.36], [-0.088, 1.27], [-0.080, 1.18], [-0.094, 1.09], [-0.096, 1.03], [-0.074, 0.98]], 0.0250, 2, 0.028);
-    wave([[-56, 50, 0.017], [-72, 16, 0.018], [-84, -12, 0.015]], [[-0.120, 1.43], [-0.126, 1.36], [-0.114, 1.27], [-0.108, 1.18], [-0.122, 1.10], [-0.118, 1.05], [-0.100, 1.02]], 0.0230, 3, 0.020);
-    wave([[-36, 48, 0.018], [-57, 14, 0.020], [-68, -14, 0.017]], [[-0.088, 1.43], [-0.074, 1.36], [-0.040, 1.27], [-0.026, 1.19], [-0.034, 1.11], [-0.052, 1.05], [-0.046, 1.01]], 0.0140, 4, 0.040);
+    wave([[-40, 50, 0.016], [-60, 16, 0.018], [-72, -12, 0.015]], [[-0.095, 1.43], [-0.086, 1.36], [-0.062, 1.27], [-0.040, 1.18], [-0.062, 1.09], [-0.094, 1.01], [-0.060, 0.93]], 0.0250, 1, 0.034);
+    wave([[-48, 50, 0.017], [-66, 16, 0.019], [-78, -12, 0.016]], [[-0.108, 1.43], [-0.108, 1.36], [-0.088, 1.27], [-0.070, 1.18], [-0.100, 1.09], [-0.128, 1.02], [-0.096, 0.95]], 0.0250, 2, 0.028);
+    wave([[-56, 50, 0.017], [-72, 16, 0.018], [-84, -12, 0.015]], [[-0.120, 1.43], [-0.126, 1.36], [-0.114, 1.27], [-0.106, 1.18], [-0.142, 1.10], [-0.156, 1.05], [-0.130, 1.00]], 0.0230, 3, 0.020);
+    wave([[-36, 48, 0.018], [-57, 14, 0.020], [-68, -14, 0.017]], [[-0.088, 1.43], [-0.074, 1.36], [-0.040, 1.27], [-0.012, 1.19], [-0.030, 1.11], [-0.064, 1.05], [-0.048, 1.00]], 0.0140, 4, 0.040);
     wave([[44, 50, 0.016], [62, 16, 0.017], [78, -12, 0.013]], [[0.100, 1.43], [0.106, 1.38], [0.108, 1.34], [0.110, 1.31]], 0.0165, 5, 0.012, 3); wave([[56, 50, 0.016], [72, 16, 0.017], [86, -12, 0.013]], [[0.114, 1.43], [0.124, 1.38], [0.128, 1.33], [0.130, 1.28]], 0.0165, 6, 0.008, 3);
   }
 }
@@ -47,8 +47,8 @@ export function castFringe(style, k, out, L = 1) {
 export function castBack(style, k, out, ties, L = 1, vol = 1) {
   const { V, over, skull, lock, curve, fall, rnd } = k;
   // long hair that hangs behind the shoulders
-  const curtain = (end, n, w, sway) => { for (let i = 0; i < n; i++) { const t = i / (n - 1) * 2 - 1, az = 180 - t * 84, s = Math.sin(az * Math.PI / 180), b = Math.cos(t * Math.PI / 2), e = end + 0.05 * rnd(i) + 0.05 * Math.abs(t), x = s * (0.122 + 0.02 * vol * Math.abs(t)), z = -0.072 - 0.052 * b;
-    out.push(lock([...over([[az, 86, 0.004], [az, 60, 0.010 * vol], [az, 30, 0.015 * vol], [az, 0, 0.012 * vol]], 10), ...curve([V(x * 0.97, 1.45, z * 0.93), V(x, 1.35, z - 0.012), V(x * 1.10, 1.18, z - 0.030), V(x * 1.18 + sway * Math.sin(i), 1.0, z - 0.034), V(x * 1.16, e, z - 0.040)].filter((p, j, A) => j === A.length - 1 || p.y > e + 0.03), 16)], w * vol, 0.011, 5, { seed: i })); }
+  const curtain = (end, n, w, sway, wave = 0) => { for (let i = 0; i < n; i++) { const t = i / (n - 1) * 2 - 1, az = 180 - t * 84, s = Math.sin(az * Math.PI / 180), b = Math.cos(t * Math.PI / 2), e = end + 0.05 * rnd(i) + 0.05 * Math.abs(t), x = s * (0.122 + 0.02 * vol * Math.abs(t)), z = -0.072 - 0.052 * b;
+    out.push(lock([...over([[az, 86, 0.004], [az, 60, 0.010 * vol], [az, 30, 0.015 * vol], [az, 0, 0.012 * vol]], 10), ...curve([V(x * 0.97, 1.45, z * 0.93), V(x, 1.35, z - 0.012), V(x * 1.10 + s * wave * 0.5, 1.18, z - 0.030), V(x * 1.18 + sway * Math.sin(i) + s * wave, 1.06, z - 0.034), V(x * 1.17 + sway * Math.sin(i + 1) + s * wave * 0.2, 0.96, z - 0.036), V(x * 1.16 + s * wave * 0.7, e, z - 0.040)].filter((p, j, A) => j === A.length - 1 || p.y > e + 0.03), 16)], w * vol, 0.011, 5, { seed: i })); }
     for (let i = 0; i < 8; i++) { const t = i / 7 * 2 - 1, x = 0.098 * t; out.push(lock(curve([skull(180 - t * 66, 12, -0.014), V(x, 1.43, -0.064), V(x * 1.1, 1.30, -0.090), V(x * 1.2, 1.05, -0.108), V(x * 1.2, end + 0.06, -0.114)], 18), 0.026 * vol, 0.010, 4, { seed: i + 60, dull: true })); } };
   if (style === 'lowbun') return vivBack(k, out, ties, L, vol);
   if (style === 'updo') return petyaBack(k, out, ties, L, vol);
@@ -61,6 +61,6 @@ export function castBack(style, k, out, ties, L = 1, vol = 1) {
       out.push(lock(pts, (row ? 0.0200 : 0.0245) * vol, 0.0062, 2, { seed: i + row * 20, core, widths: (t) => (0.25 + 0.75 * Math.min(1, t * 5)) * (t < 0.72 ? 1 : 1 - 0.45 * (t - 0.72) / 0.28) })); }
   }
   if (style === 'topknot') return yuzuBack(k, out, ties, L, vol);
-  if (style === 'straight') { curtain(1.36 - 0.56 * L, 15, 0.0245, 0.004);
+  if (style === 'straight') { curtain(1.36 - 0.56 * L, 15, 0.0245, 0.004, 0.030);
     for (const s of [-1]) for (let q = 0; q < 3; q++) { const n = 26, pts = []; for (let j = 0; j <= n; j++) { const t = j / n, ph = t * Math.PI * 2 * 3.2 + q * Math.PI * 2 / 3, p = skull(s * (60 + 116 * t), 14 - 10 * t, 0.024 + 0.0045 * Math.sin(ph * 2)); p.y += Math.sin(ph) * 0.0085; pts.push(p); } out.push(lock(pts, 0.0090, 0.0075, 0, { seed: q + 90, even: true })); } }
 }
