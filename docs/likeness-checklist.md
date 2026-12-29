@@ -29,13 +29,13 @@ The front drawing wins where the drawings disagree. New character: copy the tabl
 | | **Face** | | |
 | 7 | Eyes: size, height, distance, tilt; iris colour, highlight, lashes | front at 4x | ~ iris darker and lashes heavier than drawn |
 | 8 | Brows, nose, mouth: place, length, thickness | front at 4x | ✓ |
-| 9 | Ears: size, height, how far they stand out | front, side, three quarters | ~ size right, back rim has no line |
+| 9 | Ears: size, height, how far they stand out | front, side, three quarters | ✓ size right, drawn line round the back since 2026-12-29 |
 | 10 | Blush and shade: no patches or hard edges | front and three quarters | ✓ clean skin since 2026-12-29 |
 | | **Hair** | | |
-| 11 | Hairline, parting and bangs: which eye they cover, where they end | front at 4x | ~ bangs end a little higher over her right eye |
+| 11 | Hairline, parting and bangs: which eye they cover, where they end | front at 4x | ~ roots run up inside the crown, single hairs taper since 2026-12-29; bangs end a little higher over her right eye |
 | 12 | Side locks: number, place, curl of the tips | front and side | ~ tips curl less |
 | 13 | Outline of the long hair, front, side and back | `match.py` | ~ long hair traced from the back view 2026-12-29: parting, wide locks, curled tips; the locks lie a little narrower at the hips than drawn |
-| 14 | Colour, shine band, few clean lines | all sides | ~ shine band more ragged than drawn |
+| 14 | Colour, shine band, few clean lines | all sides | ✓ one block of light to a lock, wavy below, since 2026-12-29 |
 | | **Body** | | |
 | 15 | Shoulders, chest, waist, hips: width at each height | `match.py` sheets | ✓ |
 | 16 | Arms and hands: thickness, length, pose of the fingers | front and side | ~ fingers tapered and curved since 2026-12-29; arms slimmer from the side |
@@ -44,7 +44,7 @@ The front drawing wins where the drawings disagree. New character: copy the tabl
 | | **Clothes** | | |
 | 19 | Every piece is there: collar, bow, star, buttons, frill, trim, straps, belt, stars, cuffs, boots | tick off against each drawing | ✓ straps with rivets, three five-pointed stars behind, trim up to the bow since 2026-12-29; hem lower than drawn on purpose, so the chest is covered |
 | 20 | Skirt: length, width, number and shade of the pleats, frill | all sides | ~ folded pleats, hem and frill rebuilt after the drawings 2026-12-29; the frill goes all round the back, the drawing leaves its middle open |
-| 21 | Crown and earrings: size, height, tilt | front and side | ~ crown a little wide, earrings a little far out |
+| 21 | Crown and earrings: size, height, tilt | front and side | ✓ posts stand on the band, kite-shaped stone, width and earrings as drawn in front, since 2026-12-29; from the side the band ends a little further forward than drawn (it would sink into the hair) |
 | 22 | Colours of each piece beside the drawing | all sides | ✓ |
 | | **In use** | | |
 | 23 | Nothing pokes through or tears: idle, walk, run, turned head | `motion.js`, `shots.js` | ✓ |

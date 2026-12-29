@@ -305,8 +305,8 @@ def charms():
         B_.tube(P[:4], 1.9, 'UpperLeg' + n); B_.tube(P[3:], 1.9, 'UpperLeg' + n)
         fx = np.interp(1290, k, q['cx']); at, f = seat(q['v'], q['t'], fx, 1282.5); f = f + [0, 0.15, 0]; B_.charm(star5(12.5), at, f, 4, 'Foot' + n, base=2.2)
         # earring: a pin and a long drop
-        B_.tube([(sg * 59.5, SOLE - 208, ZC - 373.5), (sg * 60.5, SOLE - 214, ZC - 372)], 0.9, 'Head')
-        B_.tube([(sg * 60.5, SOLE - q, ZC - 372) for q in (213.5, 217, 221, 226, 230, 234, 238)], [0.5, 1.5, 2.4, 3.1, 2.8, 1.6, 0.3], 'Head', n=14, nr=10)
+        B_.tube([(sg * 58, SOLE - 208, ZC - 373.5), (sg * 57.5, SOLE - 214, ZC - 372)], 0.9, 'Head')
+        B_.tube([(sg * 57.2, SOLE - q, ZC - 372) for q in (213.5, 217, 221, 226, 230, 234, 238)], [0.5, 1.5, 2.4, 3.1, 2.8, 1.6, 0.3], 'Head', n=14, nr=10)
         # the clasp at the end of each strap
         x, y, z = sg * 48.5, SOLE - 563, ZC - 274; B_.tube([(x - 5, y + 3, z + 2), (x + 5, y + 3, z + 2), (x, y - 4.5, z + 3), (x - 5, y + 3, z + 2)], 1.1, 'Hips')
         z = -belt_back(48); B_.tube([(x - 5, y + 3, z - 2), (x + 5, y + 3, z - 2), (x, y - 4.5, z - 3), (x - 5, y + 3, z - 2)], 1.1, 'Hips')
@@ -671,6 +671,7 @@ def head():
         brow = p[:, 0] < -12; mr, mc = x4(r, CX - p[:, 0]); mk = (ramp(r, 146, 149) * (1 - ramp(r, 176, 179)) * brow * ramp(-p[:, 0], 13, 17) * (n[:, 2] > 0.1))[:, None]     # her other brow is behind the bangs: the open one, mirrored
         a = a * (1 - mk) + mk * np.stack([nd.map_coordinates(r4[..., i], [mr, mc], order=1) for i in range(3)], 1); col = ZC - p[:, 2]; b = np.maximum(ramp(col, 334, 340), ramp(p[:, 0], -20.5, -18.5) * (1 - ramp(p[:, 0], 15, 17)) * ramp(r, 144, 148) * (1 - ramp(r, 194, 199)))[:, None]; a = a * (1 - b) + b * pick(plain, r, c)
         e = (ramp(ZC - p[:, 2], 367, 370) * np.maximum(ramp(np.abs(n[:, 0]), 0.4, 0.6), np.abs(p[:, 0]) > 57.5) * ramp(r, 176, 179) * (r < 240))[:, None]; return a * (1 - e) + e * pick(ear, r, ZC - p[:, 2])
+    rimS = nd.gaussian_filter((em & ~nd.binary_erosion(em, iterations=2) & (C > 374)).astype(np.float32), 0.6)      # the ear's drawn edge, behind and above
     emS = nd.gaussian_filter(nd.binary_erosion(em, iterations=1).astype(np.float32), 1.2)
     cheek = pick(plain, np.full(9, 216.), CX + np.linspace(-14, 14, 9)).mean(0)
     def painted(p, n):
@@ -680,6 +681,7 @@ def head():
         lids = ramp(ax, 9, 12) * (1 - ramp(ax, 53, 57)) * ramp(r, 164, 168) * (1 - ramp(r, 196, 200)) * on; e_ = np.clip(nd.map_coordinates(emS, [r, h], order=1) * 2.4 - 1.0, 0, 1) * (np.maximum(ramp(np.abs(n[:, 0]), 0.3, 0.5), ax > 57.5)) * (ax > 50); keep = np.maximum(np.maximum(keep, lids), e_)[:, None]; raw = colour; clean = lambda q, m_: np.where(keep > 0, raw(q, m_), 0) * keep + (1 - keep) * cheek
         k = (np.maximum(1 - ramp(at8(LSD, ax, r), 1.2, 2.4), 1 - ramp(at8(EYE, ax, r), -0.2, 0.5)) * (n[:, 2] > 0.05) * (p[:, 2] > 5))[:, None]; a = clean(p, n) * (1 - k) + k * cheek
         k = ((ax > 40) * (ax < 52) * ramp(r, 190, 191.5) * (1 - ramp(r, 199, 202)) * (p[:, 2] > 5) * (n[:, 2] > 0.05))[:, None]; a = a * (1 - k) + k * cheek
+        k = (np.clip(nd.map_coordinates(rimS, [r, h], order=1) * 2 - 0.6, 0, 1) * (ax > 52) * (p[:, 2] < 25))[:, None]; a = a * (1 - k) + k * np.array([96, 52, 84.])
         # cheeks by rule: the drawn blush ends in hair tips and hard edges
         k = (ramp(ax, 14, 26) * (1 - ramp(ax, 55, 58.5)) * ramp(r, 196.5, 199.5) * (1 - ramp(r, 224, 238)) * (n[:, 2] > 0.02) * (p[:, 2] > 0))[:, None]; red = (0.62 * np.exp(-((ax - 39) / 11) ** 2 - ((r - 206) / 7.5) ** 2))[:, None]; a = a * (1 - k) + k * (cheek * (1 - red) + red * np.array([247, 196, 196.]))
         k = (ramp(r - 217 - 1.06 * np.maximum(370 - h, 0), 0, 1.5) * ramp(ZC - p[:, 2], 324, 328))[:, None] * (1 - e_[:, None]); a = a * (1 - k) + k * (SKIN - np.array([26, 50, 48]))      # under the jaw
@@ -747,7 +749,8 @@ def strands(u, t, seed, p, n, inside):
     r = SOLE - p[:, 1]; w = lambda a, b: 0.5 + 0.5 * np.sin(a + seed * b); mix = lambda c, k, d: c * (1 - k[:, None]) + d * k[:, None]
     c = np.tile(BASE, (len(u), 1)); side_ = np.where(w(0, 9.7) > 0.5, 1, -1)
     lim = 0.58 + 0.5 * w(1, 3.3); c = mix(c, ramp(u * side_ + 0.22 * np.sin(t * 5 + seed * 3), lim, lim + 0.08), SHADE)
-    ring = 112 + 5 * np.sin(u * 5 + seed * 7) + 3 * np.sin(u * 17 + seed * 5); h = ramp(r, ring - 9, ring - 6) * (1 - ramp(r, ring + 4 + 5 * w(u * 9, 4), ring + 9 + 8 * w(u * 9, 4)))
+    ring = 115 + 4 * (w(0, 3.7) - 0.5) - 3 * u * side_; low_ = ring + 6.5 + 4.5 * np.sin(u * 2.4 + seed * 5) + 1.8 * np.sin(u * 7 + seed * 11); top_ = ring - 8 + 1.6 * np.cos(u * 3.5 + seed * 3); gap = np.abs(u - 0.9 * (w(0, 7.3) - 0.5)) - 0.10 * np.clip((r - top_ - 2) / 9, 0, 1)
+    h = ramp(r, top_, top_ + 1.4) * (1 - ramp(r, low_, low_ + 1.8)) * np.clip(gap * 30, 0, 1)      # one block of light to a lock, its lower edge in waves, one thin notch that opens downwards
     low = 335 + 25 * w(0, 5.1) + 16 * np.sin(u * 6 + seed); h = np.maximum(h, 0.6 * ramp(r, low - 16, low - 10) * (1 - ramp(r, low + 3, low + 18)) * (p[:, 2] < 0) * (np.abs(u) < 0.62))
     c = mix(c, h * (np.abs(u) < 0.8), SHINE)
     for k in range(1):
@@ -795,6 +798,7 @@ def fringe():
     """Bangs and side locks, traced on the front view (column, row[, side view column]); without a side column they lie on the head."""
     L = Locks()
     def lay(pts, w, off=3.0, **k):
+        if len(pts[0]) == 2 and pts[0][1] < 95 and pts[0][0] > 340: (x0, r0), *_ = pts; pts = [(384 + (x0 - 384) * 0.5, 62), (384 + (x0 - 384) * 0.8, 69)] + list(pts); k = dict(dict(root=0.25), **k)      # the roots meet inside the crown, not in a row of blunt ends under it
         L.add([(q[0] - CX, q[1], ZC - q[2] if len(q) > 2 else on_cap(q[0] - CX, q[1], off)) for q in pts], w, **dict(dict(axis=(0, -30)), **k))
     # her right side, from the outside in: three sweeping locks whose tips turn under the cheek and the jaw
     lay([(345, 90), (311, 112), (296, 150), (296, 184, 384), (304, 220, 366), (320, 249, 342), (350, 264, 318)], 13, 2, tip=.45)
@@ -802,7 +806,7 @@ def fringe():
     lay([(362, 82), (334, 104), (321, 142), (317, 172, 341), (322, 194, 333), (330, 210, 325), (345, 223, 316)], 10.5, 4.5, tip=.45)
     # bangs: full down to the brow, then single hairs over the open eye, one broad lock beside the parting
     for q, w in (([(372, 79), (350, 104), (337, 132), (330, 163)], 8), ([(378, 78), (360, 104), (348, 130), (341, 162)], 7.5), ([(384, 78), (369, 104), (358, 130), (351, 158)], 7), ([(389, 78), (379, 106), (370, 132), (363, 160)], 7)): lay(q, w, 3.6, tip=.42, thick=.28)
-    for q in ([(352, 128), (345, 150), (340, 172)], [(357, 126), (353, 150), (347, 174)], [(362, 126), (357, 150), (354, 170)], [(368, 126), (363, 152), (358, 172)], [(373, 126), (370, 152), (365, 176)]): lay(q, 1.3, 4.8, tip=.7, thick=.6)
+    for q in ([(352, 128), (345, 150), (340, 172)], [(357, 126), (353, 150), (347, 174)], [(362, 126), (357, 150), (354, 170)], [(368, 126), (363, 152), (358, 172)], [(373, 126), (370, 152), (365, 176)]): lay(q, 2.3, 4.8, tip=.95, thick=.5)
     lay([(393, 77), (389, 106), (380, 140), (373, 164), (367, 186)], 6, 4.2, tip=.6, thick=.3)
     lay([(398, 77), (396, 106), (392, 140), (385, 168), (373, 191)], 11.5, 4.4, tip=.62, thick=.28)
     for q in ([(378, 78), (354, 102), (342, 126), (337, 146)], [(384, 78), (372, 104), (364, 126), (359, 146)], [(394, 78), (386, 104), (380, 126), (375, 146)]): lay(q, 12, 2.6, tip=.3, thick=.35)      # closes the gaps between them
@@ -897,13 +901,13 @@ def skirt(kind='skirt'):
 
 def crown():
     """The tiara as bent gold wire along the drawn lines (right half, mirrored)."""
-    B_ = Bits(); at = lambda P, dz=0: [(sg * (x - 384), SOLE - r, ZC - 380 + 59.5 * np.sqrt(np.clip(1 - ((x - 384) / 62) ** 2, 0.02, 1)) + 3.5 - 0.24 * max(0, 73 - r) + dz) for x, r in P]; on = lambda P: [(x * (1 + 0.07 * float(ramp(SOLE - y, 78, 96))), y, z + 6 * float(ramp(SOLE - y, 72, 84))) for x, y, z in at(P)]
+    B_ = Bits(); at = lambda P, dz=0: [(sg * (x - 384), SOLE - r, ZC - 380 + 59.5 * np.sqrt(np.clip(1 - ((x - 384) / 62) ** 2, 0.02, 1)) + 3.5 - 0.24 * max(0, 73 - r) + dz) for x, r in P]; on = lambda P: [(x * (1 + 0.04 * float(ramp(SOLE - y, 78, 96))), y, z + 6 * float(ramp(SOLE - y, 72, 84))) for x, y, z in at(P)]
     for sg in (-1, 1):
-        B_.tube(on([(384, 72.5), (398, 73.4), (412, 77), (425, 83), (435, 90), (442, 97.5)]), [4.4, 4.3, 4.2, 4.1, 3.9, 1.4], 'Head', smooth=1)
-        for P, w in (([(384, 42), (389, 49), (395, 54.5), (401, 54.3), (407, 48.5)], 1.7), ([(407, 48.5), (411, 61), (416, 76)], 1.9), ([(411, 61.5), (418, 62), (427, 57.5)], 1.6), ([(427, 57.5), (429.5, 68), (433, 84)], 1.7), ([(430, 72), (434, 75.5), (439.5, 74.5)], 1.4), ([(439.5, 74.5), (441.5, 93)], 2.0), ([(384, 69), (393, 66), (401, 61.5), (408, 59)], 1.7), ([(393, 55), (401, 58), (408, 59)], 1.2), ([(417, 76), (421, 70), (426, 66)], 1.1)): B_.tube(at(P, 0.4), w * 1.4, 'Head', smooth=0.8)
+        B_.tube(on([(384, 72.5), (398, 73.4), (412, 77), (425, 83), (435, 90), (441, 95.5), (443, 98)]), [4.4, 4.3, 4.2, 4.1, 3.9, 3.0, 1.2], 'Head', smooth=0.4)
+        for P, w in (([(384, 42), (389, 49), (395, 54.5), (401, 54.3), (407, 48.5)], 1.7), ([(407, 48.5), (411, 61), (416, 76)], 1.9), ([(411, 61.5), (418, 62), (427, 57.5)], 1.6), ([(427, 57.5), (429.5, 68), (433, 84)], 1.7), ([(430, 72), (434, 75.5), (439.5, 74.5)], 1.4), ([(439.5, 74.5), (441.5, 93)], 2.0), ([(384, 69), (393, 66), (401, 61.5), (408, 59)], 1.7), ([(393, 55), (401, 58), (408, 59)], 1.2), ([(417, 76), (421, 70), (426, 66)], 1.1)): B_.tube(on(P), w * 1.4, 'Head', smooth=0.8)      # the posts stand on the band
         for x, r, k in ((407, 47, 2.6), (427, 56, 2.3), (439.5, 73.5, 2.0)): B_.charm(star4(k, k * 1.5, 0.5), at([(x, r)], 1.6)[0], (sg * (x - 384) / 60, 0.1, 1), 1.5, 'Head', rim=0.3)
         B_.charm(star4(4.4, 4.4, 0.45), at([(422.5, 73.5)], 1)[0], (sg * 0.7, 0.1, 1), 2, 'Head', rim=0.4)
-    for f in (1, -1): B_.charm([(0, 6.2), (3, 1.8), (6, 0), (3, -1.8), (0, -6), (-3, -1.8), (-6, 0), (-3, 1.8)], at([(384, 36.8)], 0.3 * f)[0], (0, 0, f), 2.4, 'Head', rim=0.5); B_.charm([(0, 3), (3, 6), (7, 6.5), (5.5, 0), (0, -9.5), (-5.5, 0), (-7, 6.5), (-3, 6)], at([(384, 59.5)], 0.5 * f)[0], (0, 0, f), 3, 'Head', rim=0.6)
+    for f in (1, -1): B_.charm([(0, 6.2), (3, 1.8), (6, 0), (3, -1.8), (0, -6), (-3, -1.8), (-6, 0), (-3, 1.8)], at([(384, 36.8)], 0.3 * f)[0], (0, 0, f), 2.4, 'Head', rim=0.5); B_.charm([(0, 8), (3.6, 4.6), (7.5, 1), (3.6, -4), (0, -9), (-3.6, -4), (-7.5, 1), (-3.6, 4.6)], at([(384, 59.5)], 0.5 * f)[0], (0, 0, f), 3, 'Head', rim=0.6)
     return B_.part()
 def braces():
     """Two straps in front and two behind, from the hem of the top down to the belt."""
