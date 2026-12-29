@@ -55,6 +55,44 @@ function bun(k, me, out, c, r, n = 10, turn = 0.7) {
 }
 export function vivBack(k, out, ties, L = 1, vol = 1) { const s = 0.6 + 0.4 * vol; gathered(k, 'Viv', out); bun(k, 'Viv', out, [68, -72, -52], [31 * s, 42 * s, 31 * s]); }
 
+// a round, full top; the fringe sweeps over her right eye, the ear on her left stays free, the sides bulge out over the curls
+export function sonyaFront(k, out, L = 1) {
+  const me = 'Sonya', hang = (rows, j, o) => out.push(traced(k, me, rows, j, o));
+  sheet(k, me, [
+    [[36, 118, 8, 88], [-10, 110, 15, 96], [-60, 78, 16, 82], [-90, 36, 15, 56], [-92, -2, 12, 50], [-80, -21, 7, 58], [-62, -29, 0.8, 64]],
+    [[36, 143, 9, 66], [-12, 143, 16, 68], [-66, 120, 19, 54], [-106, 68, 19, 30], [-122, 18, 17, 20], [-128, -16, 15, 20], [-124, -46, 9, 24]],
+    [[28, 170, 10, -5], [-26, 164, 16, -12], [-84, 133, 20, -22], [-120, 74, 21, -34], [-134, 16, 20, -40], [-136, -18, 16, -40], [-130, -48, 10, -38]]], 8, out, { h: 0.009, seed: 0.4 });
+  for (const [i, b] of [
+    [[35, 110, 8, 92], [-4, 98, 15, 103], [-46, 68, 15, 98], [-74, 40, 12, 78], [-92, 30, 7, 62], [-109, 40, 0.6, 50]],
+    [[36, 102, 7, 96], [6, 82, 14, 110], [-28, 56, 14, 111], [-56, 33, 10, 96], [-76, 18, 0.8, 82]],
+    [[36, 96, 6, 97], [16, 74, 13, 112], [-8, 50, 13, 117], [-30, 30, 10, 113], [-50, 17, 0.8, 104]],
+    [[37, 90, 5, 98], [26, 70, 10, 111], [9, 44, 11, 117], [-5, 22, 7, 115], [-19, 4, 0.6, 111]]].entries()) out.push(traced(k, me, b, 0, { seed: 10 + i * 0.9, h: 0.008, n: 20 }));
+  sheet(k, me, [
+    [[38, 90, 5, 98], [54, 70, 11, 91], [70, 47, 11, 70], [85, 28, 11, 40], [99, 14, 9, 14], [109, -10, 8, 2], [109, -44, 6, 6]],
+    [[40, 126, 8, 82], [68, 113, 14, 66], [96, 84, 15, 36], [110, 48, 15, 10], [120, 16, 14, -6], [128, -16, 12, -8], [126, -46, 8, -4]],
+    [[34, 169, 10, 0], [72, 153, 16, -6], [108, 112, 18, -20], [126, 60, 19, -40], [132, 16, 18, -50], [136, -18, 14, -50], [132, -48, 9, -46]]], 7, out, { h: 0.008, seed: 5.1 });
+  hang([[37, 90, 4, 101], [35, 122, 10, 88], [31, 155, 13, 52], [27, 172, 15, 4], [24, 163, 13, -42], [20, 128, 4, -74]], 0, { seed: 9.2, h: 0.005 });      // over the parting
+  // ends that flick out at the height of her eyes
+  hang([[-112, 76, 9, 14], [-126, 56, 9, 14], [-140, 48, 5, 14], [-154, 45, 0.5, 14]], 0, { seed: 21, h: 0.005 }); hang([[-116, 44, 9, 18], [-134, 22, 9, 22], [-150, 14, 4, 24], [-160, 24, 0.5, 24]], 0, { seed: 22, h: 0.005 });
+  hang([[112, 74, 10, 4], [128, 44, 10, 10], [146, 25, 7, 14], [166, 17, 4, 16], [184, 22, 0.5, 18]], 0, { seed: 23, h: 0.005 });
+}
+// the sides of her bob swell out and turn back in above the big curls
+export function sonyaSides(k, out) {
+  const me = 'Sonya', hang = (rows, j, o) => out.push(traced(k, me, rows, j, o));
+  const swell = (s, rows, seed) => hang(rows.map(([x, y, w, z]) => [s * x, y, w, z]), 0, { seed, h: 0.010, n: 26 });
+  for (const s of [-1, 1]) {
+    swell(s, [[104, 62, 3, -2], [124, 34, 18, 4], [142, 4, 22, 8], [146, -26, 20, 12], [136, -48, 12, 16], [122, -48, 1, 20]], 30 + s);
+    swell(s, [[104, 40, 3, 14], [120, 8, 18, 26], [134, -22, 21, 32], [138, -54, 18, 34], [126, -74, 10, 36], [112, -72, 1, 38]], 33 + s);
+    swell(s, [[98, 16, 3, 28], [106, -22, 16, 40], [114, -54, 18, 44], [112, -84, 14, 46]], 36 + s); }
+  // big rolls: a broad band comes down in front and rolls up outwards, one looks into the tube from the side
+  const roll = (cx, cy, r, z, side, seed, w = 27, turn = 0.62, up = 104) => { const at = bring(k.V, CAST[me].shape), e = [-side * turn, Math.sqrt(1 - turn * turn)], rows = [], mid = [];
+    const put = (q, h, back, m) => { rows.push([cx + e[0] * q + side * back * 0.75, h, 0, z + e[1] * q - back]); mid.push([cx - e[0] * m + side * back * 0.75, h, 0, z - e[1] * m]); };
+    for (let j = 0; j <= 8; j++) { const u = 1 - j / 8; put(r + 5 * Math.sin(u * 3), cy + u * up, 30 * Math.pow(u, 1.3), 40 * u); }
+    for (let j = 1; j <= 32; j++) { const t = j / 32, a = -t * Math.PI * 2 * 1.4, q = r * (1 - 0.80 * t); rows.push([cx + e[0] * Math.cos(a) * q, cy + Math.sin(a) * q * 1.15, 0, z + e[1] * Math.cos(a) * q]); mid.push([cx, cy, 0, z]); }
+    out.push(k.lock(rows.map((p) => at(p).p), w / 1000, 0.010, 2, { seed, core: mid.map((p) => at(p).p), widths: (t) => (0.25 + 0.75 * Math.min(1, t * 4.5)) * (t < 0.8 ? 1 : 1 - 0.3 * (t - 0.8) / 0.2) })); };
+  roll(-90, -92, 27, 54, -1, 41); roll(-146, -84, 24, 20, -1, 42, 25, 0.45, 70); roll(88, -104, 30, 56, 1, 43, 29); roll(142, -82, 24, 20, 1, 44, 25, 0.45, 70);
+}
+
 export function petyaFront(k, out, L = 1) {
   const me = 'Petya', hang = (rows, j, o) => out.push(traced(k, me, rows.map(([x, y, w, z]) => [x, y < -40 ? -40 + (y + 40) * L : y, w, z]), j, o));
   // her right side, from the parting down to the jaw

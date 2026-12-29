@@ -17,7 +17,7 @@ export const STYLES = {
   // a crossed shrine robe; its big sleeves, sash and bow are laid on in robe.js. hide: how much of the arm is left out inside the sleeve
   // the dating game's girls. vee: point of a V-neck; bare: no sleeves, shoulder edge at this x; skin: how high the body inside is left out; gap: opening of a jacket (metres each side) by height
   jersey: { id: 5, hem: [0.868, 0.985], sleeve: -9, ease: 0.013, arm: [0.010, 0.012], fall: 0.12, neck: 1.10, vee: 1.264, round: true, lap: 0.62, bare: 0.128, skin: 1.17 },
-  knit: { id: 6, hem: [0.905, 1.076], sleeve: 0.36, ease: 0.013, arm: [0.012, 0.020], fall: 0.10, neck: 0.86, cuff: true, plain: true, points: true },
+  knit: { id: 6, hem: [0.905, 1.076], sleeve: 0.36, ease: 0.013, arm: [0.012, 0.020], fall: 0.10, neck: 0.86, cuff: true, plain: true, points: true, cinch: 0.13 },
   boxy: { id: 7, hem: [1.078, 1.078], sleeve: 0.44, ease: 0.020, flare: 0.001, cone: 0.057, arm: [0.010, 0.060], fall: 0.02, neck: 1.06, vee: 1.252, skin: 1.215 },
   blazer: { id: 8, hem: [0.985, 0.985], sleeve: 0.950, ease: 0.024, arm: [0.026, 0.027], fall: 0.07, neck: 1.16, cuff: true, plain: true, open: true, pad: [0.022, 0.012], gap: (y) => { const d = clamp((y - 0.985) / 0.045); return 0.104 - 0.030 * sm(1.23, 1.34, y) + 0.045 * (1 - Math.sqrt(1 - (1 - d) ** 2)); } },
   slouch: { id: 1, hem: [0.868, 0.900], sleeve: 0.985, ease: 0.034, arm: [0.020, 0.036], fall: 0.05, neck: 1.12, cuff: true, hood: true, big: true, folds: 0.004 },
@@ -78,6 +78,7 @@ export function cutTop(s, S, index, name) {
     const w = {}; for (const j in v.w) w[j] = v.w[j] * (1 - k); const side = 0.5 + 0.5 * sm(0, 0.05, x); for (let c = 0; c < 4; c++) { const j = s.si.array[best * 4 + c], y = s.sw.array[best * 4 + c] * k; if (!y) continue; const [a, b] = v.p[0] >= 0 ? [j, flip[j]] : [flip[j], j]; w[a] = (w[a] || 0) + y * side; w[b] = (w[b] || 0) + y * (1 - side); } v.w = w; }
   // a short wide sleeve hangs from the upper arm: the elbow does not move it
   if (st.cone) for (const v of V) for (const j in v.w) { const at = s.joints[j]; if (!/^(LowerArm|Hand)[LR]$/.test(at)) continue; const up = s.joints.indexOf('UpperArm' + at.slice(-1)); v.w[up] = (v.w[up] || 0) + v.w[j]; delete v.w[j]; }
+  if (st.cinch) for (const v of V) if (v.a < 0.5) { const c = 1 - st.cinch * sm(hem + 0.075, hem + 0.030, v.p[1]); v.p = [v.p[0] * c, v.p[1], 0.012 + (v.p[2] - 0.012) * c]; }      // the ribbed hem holds on to the waist, the knit falls over it
   const joints = [...new Set(V.flatMap((v) => Object.keys(v.w)))], W = spread(V.map((v) => joints.map((j) => v.w[j] || 0)), 5), Nn = nrm();
   if (st.lap) { const legs = ['UpperLegL', 'UpperLegR'].map((n) => { const j = String(s.joints.indexOf(n)); if (!joints.includes(j)) joints.push(j); return joints.indexOf(j); });      // a long hem is lifted by the thigh under it, or the shorts come through in a run
     V.forEach((v, i) => { const [x, y, z] = v.p, k = v.a > 0.5 ? 0 : st.lap * sm(1.0, 0.885, y) * (0.35 + 0.65 * sm(-0.03, 0.06, z)), l = sm(-0.045, 0.045, x), w = W[i] = joints.map((_, j) => (W[i][j] || 0) * (1 - k)); w[legs[0]] += k * l; w[legs[1]] += k * (1 - l); }); }
@@ -102,7 +103,7 @@ export function cutTop(s, S, index, name) {
   for (const t of tri) { const arm = V[t[0]].a + V[t[1]].a + V[t[2]].a > 1.5, side = V[t[0]].p[0] > 0, ang = t.map((i) => { const p = rest[i]; if (!arm) return Math.atan2(-p[0], -(p[2] - ZC)) / (2 * Math.PI) + 0.5; const c = T[i], q = (Math.abs(p[0]) - A[0] - D[0] * c) * -D[1] / DL + (p[1] - A[1] - D[1] * c) * D[0] / DL; return Math.atan2(q, p[2] - ARMZ) / (2 * Math.PI) + 0.5; }); if (Math.max(...ang) - Math.min(...ang) > 0.5) for (let c = 0; c < 3; c++) if (ang[c] < 0.5) ang[c] += 1;
     const sliver = style === 'blazer' && !arm && t.every((i) => far[i] < 0.0015);      // a triangle with all corners on the edge would be ink all over
     t.forEach((i, c) => { const u = arm ? (side ? 0.01 : 0.51) + ang[c] * 0.40 : 0.01 + ang[c] * 0.83, w = arm ? 0.98 - 0.40 * clamp((T[i] + 0.25) / 1.3) : 0.02 + 0.44 * (rest[i][1] - 0.85) / 0.57; put(`${i}/${arm ? side ? 1 : 2 : 0}/${ang[c].toFixed(4)}${sliver ? 's' : ''}`, V[i].p, Nn[i], u, w, [arm ? 1 : 0, sliver ? 0.004 : st.bare ? hole[i] : far[i]], W[i], V[i].a); }); }
-  if (st.hood) hood(put, joints, s.joints, st.big); if (style === 'blazer') lapels(); if (st.collar) collar(put, joints, s.joints); if (st.points) shirtCollar(put, joints, s.joints, neckline(s, S));
+  if (st.hood) hood(put, joints, s.joints, st.big); if (style === 'blazer') lapels(); if (st.collar) collar(put, joints, s.joints); if (st.points) shirtCollar(put, joints, s.joints, neckline(s, S), style === 'knit');
   if (st.cross) { const w = (names, v) => { for (const n of names) { const j = String(s.joints.indexOf(n)); if (!joints.includes(j)) joints.push(j); } return joints.map((j) => { const k = names.indexOf(s.joints[+j]); return k < 0 ? 0 : v[k]; }); }; w(['Hips', 'Spine', 'Chest', 'UpperArmL', 'UpperArmR', 'LowerArmL', 'LowerArmR'], []); const from = out.idx.length; sleeves(put, w); extra.sim = [from, out.idx.length]; sash(sweep, put, (y, a) => R(y, a), ZC, w); }
   const g = new THREE.BufferGeometry(), set = (k, B, c) => g.setAttribute(k, new THREE.BufferAttribute(B, c)); set('position', new Float32Array(out.pos), 3); set('normal', new Float32Array(out.nor), 3); set('uv', new Float32Array(out.uv), 2); set('aLock', new Float32Array(out.lk), 2); set('skinIndex', new Uint16Array(out.si), 4); set('skinWeight', new Float32Array(out.sw), 4); g.setIndex(out.idx); g.userData.arm = new Float32Array(out.arm); if (st.cross) { set('aHang', new Float32Array(extra.hang), 1); g.userData.flat = new Float32Array(extra.flat); g.userData.pin = extra.pin; g.userData.sim = extra.sim; } return g;
 }
@@ -136,9 +137,9 @@ function neckline(s, S) {
 }
 const ringY = (z) => 1.354 + 0.031 * sm(0.075, -0.040, z);
 // a shirt's collar: a stand round the neck and a leaf folded over it that lies on the shoulders, drawn out into two points beside the top button
-function shirtCollar(put, joints, all, skin) {
+function shirtCollar(put, joints, all, skin, long) {
   const ch = all.indexOf('Chest'), nk = all.indexOf('Neck'); if (!joints.includes(String(nk))) joints.push(String(nk));
-  sweep(put, (t) => { const m = 1 - Math.abs(t * 2 - 1), sg = -Math.sign(t * 2 - 1) || -1, front = sm(0.42, 0.0, m), a = Math.max(0.004, m * Math.PI), base = 1.354 + 0.031 * sm(0.25, 0.85, m), top = base + 0.014 + 0.006 * (1 - front), L = 0.036 + 0.020 * front ** 2, back = 0.34 * front ** 2;
+  sweep(put, (t) => { const m = 1 - Math.abs(t * 2 - 1), sg = -Math.sign(t * 2 - 1) || -1, front = sm(0.42, 0.0, m), a = Math.max(0.004, m * Math.PI), base = 1.354 + 0.031 * sm(0.25, 0.85, m), top = base + 0.014 + 0.006 * (1 - front), L = 0.036 + (long ? 0.036 : 0.020) * front ** 2, back = (long ? 0.62 : 0.34) * front ** 2;
     const at = (r, y, f) => { const q = sg * (a + back * f); return [Math.sin(q) * r, y, NZ + Math.cos(q) * r]; }, S = (y, d, f = 0) => at(skin(y, a + back * f) + d, y, f);
     // the leaf follows the slope of the shoulders for its own length
     const leaf = []; let y = top, r = skin(top, a) + 0.010, l = 0; for (let k = 0; k < 60 && l < L; k++) { const y2 = y - 0.0015, r2 = Math.max(r, skin(y2, a + back * l / L) + 0.010 + 0.006 * Math.min(1, l / 0.015)); l += Math.hypot(0.0015, r2 - r); y = y2; r = r2; leaf.push([l, r, y]); }

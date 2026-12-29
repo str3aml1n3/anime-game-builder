@@ -1,7 +1,7 @@
 // Paint rules for what the dating game's girls wear (GLSL, joined into paint.js). Same conventions: rest-pose coordinates in metres, sRGB colours,
 // lk.x = 0 torso, 1 sleeve, 2 collar; lk.y = distance from the garment's nearest edge.
 export const CAST_GLSL = /* glsl */`
-uniform float uInk; uniform int uPattern, uMole; uniform vec3 cLips; uniform float uLips, uRosy, uUnder, uNose, uTeeth; uniform vec3 uBrow[3], uCrease[3], uWing[3]; uniform vec2 uMoleAt; vec2 uv0;
+uniform float uInk, uNeck; uniform int uPattern, uMole; uniform vec3 cLips; uniform float uLips, uRosy, uUnder, uNose, uTeeth; uniform vec3 uBrow[3], uCrease[3], uWing[3]; uniform vec2 uMoleAt; vec2 uv0;
 float edge(float d);
 // shadows and lights drawn on the skin itself (uInk): the neck under the chin, the thighs under a skirt, knees, a gleam on each thigh
 vec3 skinInk(vec3 c, vec3 r, vec3 n, float leg) {
@@ -15,7 +15,7 @@ vec3 skinInk(vec3 c, vec3 r, vec3 n, float leg) {
 float stroke(vec3 k[3], vec2 p) { float a = k[0].x, b = k[1].x, c = k[2].x, x = clamp(p.x, a, c), l0 = (x - b) * (x - c) / ((a - b) * (a - c)), l1 = (x - a) * (x - c) / ((b - a) * (b - c)), l2 = (x - a) * (x - b) / ((c - a) * (c - b)); float y = k[0].y * l0 + k[1].y * l1 + k[2].y * l2, w = max(0.0, x < b ? mix(k[0].z, k[1].z, (x - a) / (b - a)) : mix(k[1].z, k[2].z, (x - b) / (c - b))) * 0.5, sl = k[0].y * (2.0 * x - b - c) / ((a - b) * (a - c)) + k[1].y * (2.0 * x - a - c) / ((b - a) * (b - c)) + k[2].y * (2.0 * x - a - b) / ((c - a) * (c - b)); float d = length(vec2(p.x - x, (p.y - y) / sqrt(1.0 + sl * sl))), f = max(fwidth(p.y), 1e-5); return 1.0 - smoothstep(w - f * 0.6, w + f * 0.6, d); }
 // tartan: two crossing sets of dark bands with thin light lines
 vec3 plaid(vec2 p, vec3 a, vec3 b) {
-  vec2 q = fract(p / 0.046); vec2 w = step(abs(q - 0.30), vec2(0.17)); vec3 c = mix(a, b, 0.62 * (w.x + w.y) * 0.5 + 0.30 * w.x * w.y);
+  vec2 q = fract(p / 0.033); vec2 w = step(abs(q - 0.30), vec2(0.21)); vec3 c = mix(a, b, 0.74 * (w.x + w.y) * 0.5 + 0.30 * w.x * w.y);
   vec2 t = step(abs(q - 0.76), vec2(0.014, 0.012)) + step(abs(q - 0.30), vec2(0.010, 0.008)); return mix(c, vec3(0.93, 0.84, 0.66), 0.50 * min(1.0, t.x + t.y)); }
 float edge(float d) { float w = clamp(fwidth(d) * 0.7, 0.0002, 0.004); return 1.0 - smoothstep(-w, w, d); }      // 1 inside
 float dash(float v, float n) { return step(0.32, fract(v * n)); }
@@ -40,7 +40,7 @@ vec3 castTop(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
     float ribs = f * (1.0 - step(0.0105, k)) * step(1.24, y) * (1.0 - open), hem = 1.0 - step(0.034, up);
     line = max(0.55 * hem * step(0.66, fract(uv.x * 100.0)), band(up, 0.034, 0.0355)); line = max(line, ribs * step(0.66, fract(y * 190.0)) * 0.5); line = max(line, f * band(k, 0.0105, 0.0118) * step(1.24, y));
     line = max(line, 0.45 * tor * (1.0 - hem) * (1.0 - ribs) * band(abs(fract(ax / 0.030) - 0.5) * 0.030, 0.0000, 0.0006) * step(ax, 0.10));      // the knit's long ribs
-    col = mix(mix(col, d, line), ink, 0.75 * f * (1.0 - open) * (1.0 - smoothstep(0.0009, 0.0014, k)) * step(1.255, y)); col = mix(col, mix(s, sd, step(ax, 0.0012) + band(ax, 0.0105, 0.0116)), open);
+    col = mix(mix(col, d, line), ink, 0.75 * f * (1.0 - open) * (1.0 - smoothstep(0.0009, 0.0014, k)) * step(1.255, y)); col = mix(col, mix(s, sd, step(ax, 0.0012) + band(ax, 0.0105, 0.0116)), open); { float bare = open * edge(ax * 1.05 - max(0.0, y - 1.295) * 0.62); col = mix(col, toS(cSkin) * mix(vec3(1.0), vec3(0.93, 0.80, 0.76), 0.5 * uNeck), bare); }      // the top buttons are open
     return toL(mix(col, ink, 1.0 - smoothstep(0.0012, 0.0018, up))); }
   if (uStyle == 7) {                             // short boxy T-shirt with a V-neck
     float v = r.z < 0.0 ? 9.0 : (ax - max(0.0, y - 1.252) * 0.66) * 0.83 / 0.058 + max(0.0, 1.252 - y) * 0.55 / 0.058, ne = min(length(vec2(ax / 0.0763, min(0.0, y - 1.376) / 0.024)) - 1.0, v) * 0.0615, h = lk.x > 0.5 ? (uEnd - armT(r)) * 0.4393 : neck > 0.5 ? ne : up; { float t = armT(r); line = lk.x > 0.5 ? band(t, 0.150, 0.158) * step(0.0, r.z + 0.03) : 0.0; }      // dropped shoulder seam
@@ -130,12 +130,13 @@ float folds(vec3 r, vec3 n, float arm, vec2 lk) {
   return s; }
 // skin of the neck and chest: the jaw's shadow falls to one side, collar bones as two short lines
 vec3 neckline(vec3 c, vec3 r, vec3 n) {
-  if (r.y < 1.20 || r.z < -0.03) return c; vec2 p = vec2(abs(r.x), r.y); float s = edge(1.372 + 0.62 * r.x + 0.010 * sin(r.x * 60.0) - r.y) * step(1.320, r.y); s = max(s, edge(1.400 + 0.10 * abs(r.x) - r.y)) * step(-0.030, r.z);
+  if (r.y < 1.20 || r.z < -0.03) return c; vec2 p = vec2(abs(r.x), r.y); float s = edge(1.372 + 0.62 * r.x + 0.010 * sin(r.x * 60.0) - r.y) * step(1.320, r.y); s = max(s, edge(1.400 - 0.075 * uNeck + 0.10 * abs(r.x) - r.y)) * step(-0.030, r.z);
   float bone = max(wedge(p, vec2(0.012, 1.3390), vec2(0.082, 1.3560), 0.0016, -0.0050), 0.7 * wedge(p, vec2(0.010, 1.3400), vec2(0.022, 1.3720), 0.0012, 0.003));
   return c * mix(vec3(1.0), vec3(0.72, 0.40, 0.33), max(0.95 * s, 0.85 * bone) * uTone) * mix(vec3(1.0), mix(vec3(0.86, 0.70, 0.64), vec3(1.0), smoothstep(-0.30, 0.45, dot(n, vec3(-0.10, 0.45, 0.80)))), uTone); }
 vec3 folded(vec3 c, vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {      // c is linear
   bool cami = uKind == 0 && uTop == 5 && r.y > 0.95 && arm < 0.5 && topMask(r, arm, 5) > 0.5; if (!(uKind == 11 || uKind == 10 || uKind == 14 && lk.x < 1.5 || cami)) return uTone > 0.0 && uKind == 0 && arm < 0.5 ? neckline(c, r, n) : c;
   uv0 = uv; c *= mix(vec3(1.0), mix(mix(vec3(0.50, 0.48, 0.47), vec3(0.74, 0.72, 0.71), smoothstep(0.55, 0.80, dot(c, LUM))), vec3(1.10), smoothstep(-0.50, 0.75, dot(n, vec3(-0.10, 0.60, 0.72)))), uTone);      // painted, not flat: a wash from light to shade
+  if (uKind == 11 && uStyle == 6 && lk.x < 1.5) c *= mix(vec3(1.0), mix(vec3(0.42, 0.55, 0.36), vec3(1.12, 1.06, 1.0), smoothstep(1.03, 1.27, r.y)), uTone);
   if (uKind == 11 && uStyle == 4 && lk.x < 1.5) return c * mix(vec3(1.0), mix(vec3(0.54, 0.47, 0.64), vec3(0.42, 0.47, 0.60), smoothstep(0.35, 0.75, dot(c, LUM))), folds(r, n, arm, lk));
   if (uKind == 11 && uStyle == 7) return c * mix(vec3(1.0), vec3(0.60, 0.58, 0.58), folds(r, n, arm, lk)); if (uKind == 10 && uPattern == 1) return c * mix(vec3(1.0), vec3(0.42, 0.50, 0.60), folds(r, n, arm, lk));
   return c * mix(vec3(1.0), tint(mix(vec3(0.54, 0.47, 0.64), vec3(0.64, 0.62, 0.77), smoothstep(0.35, 0.75, dot(c, LUM)))), folds(r, n, arm, lk)); }

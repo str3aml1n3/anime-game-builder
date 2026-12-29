@@ -1,6 +1,6 @@
 // Hairstyles of the dating game's girls, traced from their drawings. Same units and helpers as hair.js (rest space of the head, +Z = front, + = her left).
 // k = { V, over, skull, lock, fall, curve, tie, rnd, C } from hair.js. Each entry adds locks and ties.
-import { vivFront, vivBack, petyaFront, petyaBack, yuzuFront, yuzuBack, donaFront } from './castHair2.js';
+import { sonyaFront, sonyaSides, vivFront, vivBack, petyaFront, petyaBack, yuzuFront, yuzuBack, donaFront } from './castHair2.js';
 export const CAST_FRINGES = { sidepart: 'Side part', tucked: 'Swept, one ear free', puff: 'Full, swept', messy: 'Messy parting', centre: 'Lock between the eyes', open: 'Open parting' };
 export const CAST_BACKS = { lowbun: 'Low side bun', updo: 'Loose low knot', ringlets: 'Ringlets', topknot: 'Long with topknot', straight: 'Long straight, braid' };
 export const CAST_UP = Object.keys(CAST_BACKS);
@@ -15,11 +15,7 @@ export function castFringe(style, k, out, L = 1) {
   const { V, over, skull, lock, curve, rnd } = k, add = (stops, w, o = {}) => out.push(lock(over(stops, o.n || 18), w, o.h || 0.0065, 0, { seed: o.seed || out.length }));
   if (style === 'sidepart') return vivFront(k, out, L);
   if (style === 'tucked') return petyaFront(k, out, L);
-  if (style === 'puff') {                                     // Sonya: a round, full top; bangs sweep over her right eye; flicks at the sides
-    for (let i = 0; i < 9; i++) { const t = i / 8; add([[34 - 8 * t, 87, 0.004], [28 - 34 * t, 58 + 4 * t, 0.014], [16 - 50 * t, 29 + 5 * t, 0.025], [-7 - 50 * t, 1 - 5 * t, 0.020], [-20 - 52 * t, -12 - 7 * t, 0.017]], 0.0195, { seed: i, h: 0.008 }); }
-    for (let i = 0; i < 4; i++) add([[34 + i * 5, 87, 0.004], [42 + i * 9, 56, 0.014], [48 + i * 11, 26, 0.024], [58 + i * 11, 0 - i * 3, 0.022], [66 + i * 10, -16 - i * 3, 0.023]], 0.0180, { seed: i + 10, h: 0.008 });
-    for (const s of [-1, 1]) for (let i = 0; i < 2; i++) { const r = skull(s * (72 + i * 16), 8 - i * 8, 0.020); out.push(lock(curve([skull(s * (62 + i * 14), 34, 0.022), r, V(s * (0.158 + 0.006 * i), 1.505 - i * 0.022, 0.030 - i * 0.03), V(s * (0.186 + 0.004 * i), 1.512 - i * 0.020, 0.030 - i * 0.03)], 14), 0.0105, 0.006, 0, { seed: i + 20 + s })); }
-  }
+  if (style === 'puff') return sonyaFront(k, out, L);
   if (style === 'messy') return donaFront(k, out, L);
   if (style === 'centre') return yuzuFront(k, out, L);
   if (style === 'open') {                                     // Minie: parted a little to her left, forehead free, long hair in front of both shoulders
@@ -46,10 +42,10 @@ export function castBack(style, k, out, ties, L = 1, vol = 1) {
     for (let i = 0; i < 8; i++) { const t = i / 7 * 2 - 1, x = 0.098 * t; out.push(lock(curve([skull(180 - t * 66, 12, -0.014), V(x, 1.43, -0.064), V(x * 1.1, 1.30, -0.090), V(x * 1.2, 1.05, -0.108), V(x * 1.2, end + 0.06, -0.114)], 18), 0.026 * vol, 0.010, 4, { seed: i + 60, dull: true })); } };
   if (style === 'lowbun') return vivBack(k, out, ties, L, vol);
   if (style === 'updo') return petyaBack(k, out, ties, L, vol);
-  if (style === 'ringlets') {                                 // Sonya: a full bob that ends in big rolled curls all round
+  if (style === 'ringlets') { sonyaSides(k, out);                                 // Sonya: a full bob that ends in big rolled curls all round
     for (let i = 0; i < 15; i++) { const az = 62 + i * 16.9; out.push(lock([...over([[az, 87, 0.004], [az, 58, 0.014 * vol], [az, 28, 0.026 * vol], [az, 0, 0.016 * vol], [az, -20, 0.006 * vol]], 15)], 0.0265 * vol, 0.012, 0, { seed: i, even: true })); }
     // the ends swing out from the cheeks and shoulders and roll up inwards: an outer row of big rolls, a shorter one under it, wisps that turn the other way
-    for (let row = 0; row < 2; row++) for (let i = 0, m = row ? 12 : 15; i < m; i++) { const az = (row ? 72 : 60) + i * (row ? 19.6 : 17.2), s0 = i % 2 ? 1 : -1, o = skull(az, 0).sub(k.C).setY(0).normalize(), u = V(o.z, 0, -o.x), side = Math.sin(az * Math.PI / 180), out1 = (row ? 0.016 : 0.022 + 0.004 * Math.abs(side) + 0.006 * s0) * vol, r1 = (row ? 0.021 : 0.0275 + 0.003 * rnd(i)) * vol, root = skull(az, row ? -14 : 4, (row ? 0.014 : 0.030) * vol), y1 = root.y - (row ? 0.066 : 0.100 + 0.016 * rnd(i + 2)) * L, tw = 0.55 * s0;
+    for (let row = 0; row < 2; row++) for (let i = 0, m = row ? 12 : 15; i < m; i++) { const az = (row ? 72 : 60) + i * (row ? 19.6 : 17.2); if (!row && Math.cos(az * Math.PI / 180) > 0.05) continue; const s0 = i % 2 ? 1 : -1, o = skull(az, 0).sub(k.C).setY(0).normalize(), u = V(o.z, 0, -o.x), side = Math.sin(az * Math.PI / 180), out1 = (row ? 0.016 : 0.022 + 0.004 * Math.abs(side) + 0.006 * s0) * vol, r1 = (row ? 0.021 : 0.0275 + 0.003 * rnd(i)) * vol, root = skull(az, row ? -14 : 4, (row ? 0.014 : 0.030) * vol), y1 = root.y - (row ? 0.066 : 0.100 + 0.016 * rnd(i + 2)) * L, tw = 0.55 * s0;
       const c = root.clone().addScaledVector(o, out1 - r1 * 0.9).setY(y1), up = k.curve([skull(az, row ? 14 : 50, (row ? 0.002 : 0.015) * vol), skull(az, row ? 0 : 28, (row ? 0.008 : 0.0265) * vol), root.clone().addScaledVector(o, 0.002), root.clone().addScaledVector(o, out1 * 0.42).addScaledVector(u, 0.012 * s0).add(V(0, (y1 - root.y) * 0.42, 0)), root.clone().addScaledVector(o, out1 * 0.98).addScaledVector(u, 0.004 * s0).add(V(0, (y1 - root.y) * 0.84, 0)), c.clone().addScaledVector(o, r1)], 22), core = up.map((p, j) => p.clone().addScaledVector(o, -0.05)), pts = [...up];
       for (let j = 1; j <= 26; j++) { const t = j / 26, a = -t * Math.PI * 2 * 1.35, r = r1 * (1 - 0.62 * t), q = c.clone().addScaledVector(o, Math.cos(a) * r).addScaledVector(u, tw * t * 0.030 * vol).add(V(0, Math.sin(a) * r * 1.12, 0)); pts.push(q); core.push(c.clone().addScaledVector(u, tw * t * 0.030 * vol)); }
       out.push(lock(pts, (row ? 0.0200 : 0.0245) * vol, 0.0062, 2, { seed: i + row * 20, core, widths: (t) => (0.25 + 0.75 * Math.min(1, t * 5)) * (t < 0.72 ? 1 : 1 - 0.45 * (t - 0.72) / 0.28) })); }
