@@ -817,9 +817,9 @@ def fringe():
     lay([(424, 92, 334), (450, 118, 344), (460, 142, 354), (464, 160, 370), (466, 168, 390), (468, 182, 408), (467, 215, 416)], 14, tip=.45, thick=.24)
     lay([(440, 104, 344), (457, 132, 352), (462, 158, 360), (464, 178, 365), (464, 196, 367)], 7.5, tip=.5, thick=.3)
     lay([(434, 92, 368), (458, 122, 386), (466, 160, 402), (465, 202, 401), (457, 232, 382), (445, 251, 360), (425, 260, 340)], 11, tip=.5)
-    lay([(434, 90, 384), (460, 122, 400), (470, 160, 413), (470, 215, 416), (467, 256, 396), (454, 283, 358), (424, 295, 322)], 16, tip=.5, thick=.32)
-    lay([(434, 88, 398), (461, 122, 412), (468, 170, 422), (473, 222, 422), (476, 268, 402), (470, 296, 376), (452, 312, 350)], 15, tip=.5, thick=.32)
-    lay([(316, 104), (297, 138, 362), (280, 180, 374), (273, 215, 378), (278, 246, 374), (291, 263, 368)], 3.2, thick=.8, tip=.4)
+    lay([(434, 90, 384), (460, 122, 400), (468, 160, 413), (464, 215, 416), (463, 256, 396), (454, 283, 358), (424, 295, 322)], 16, tip=.5, thick=.32)
+    lay([(434, 88, 398), (461, 122, 412), (466, 170, 422), (466, 222, 422), (470, 268, 402), (470, 296, 376), (452, 312, 350)], 15, tip=.5, thick=.32)
+    lay([(316, 104), (297, 138, 362), (280, 180, 374), (271, 215, 378), (274, 243, 374), (291, 263, 368)], 3.2, thick=.8, tip=.4)
     return L.part()
 BX = {k: keys(q) for k, q in dict(env={60: 60, 120: 80, 230: 94, 300: 118, 360: 146, 420: 176, 480: 200, 540: 216, 600: 220, 650: 206, 700: 178, 760: 146}, gap={240: 0, 290: 3, 340: 20, 390: 46, 440: 64, 490: 78, 540: 90, 580: 92, 630: 80, 690: 54, 760: 36},
       bulge={100: -3, 160: -11, 220: -17, 290: -16, 340: -11, 400: 6, 480: 22, 600: 36, 670: 22, 760: 0}, front={100: 400, 290: 440, 430: 452, 560: 458, 640: 494, 700: 512, 757: 520}).items()}
@@ -828,7 +828,7 @@ def tail():
     L = Locks(); k = np.arange(H); at = lambda q, r: np.interp(r, k, q); L.dark = []
     def z_(x, r, dep):
         back_, fr = at(hb, r) - 5 + at(BX['bulge'], r), at(BX['front'], r); e = np.clip(np.abs(x) / at(BX['env'], r), 0, 1.35); col = back_ + (fr - back_) * np.clip(dep + (1 - dep) * 0.42 * e ** 2.2, 0, 1); an = np.clip(e, 0, 1); hd = ZC - (0.55 * hairB[int(min(r, 310))] + 0.45 * hairF[int(min(r, 310))])
-        cap_z = hd + (ZC - hairB[int(min(r, 310))] - hd) * float(dome(np.array(x / (hairW[int(min(r, 311))] + 2)), 2.4)) + 3 - 7 * min(1, abs(x) / hairW[int(min(r, 311))]) ** 2 - 5 * (r < 76) + 14 * dep; q = float(ramp(r, 215, 330)); return cap_z * (1 - q) + q * (ZC - col)
+        cap_z = hd + (ZC - hairB[int(min(r, 310))] - hd) * float(dome(np.array(x / (hairW[int(min(r, 311))] + 2)), 2.4)) + 3 - 7 * min(1, abs(x) / hairW[int(min(r, 311))]) ** 2 - 5 * (r < 76) + 14 * dep; q = float(ramp(r, 215, 330)); return cap_z * (1 - q) + q * (ZC - col) - 6.5 * (1 - dep) * float(ramp(r, 165, 200) * (1 - ramp(r, 300, 380)))      # as far back at the nape as the side view
     # traced on the back view (left half, mirrored): distance from the middle, row, half width; from the middle outwards, each lies under the one before
     lock = [[(4, 60, 3), (17, 95, 16), (17, 138, 20), (22, 200, 23), (26, 250, 30), (40, 295, 45), (52, 351, 36), (76, 421, 31), (92, 470, 25), (101, 533, 17), (96, 575, 13), (76, 610, 8.5), (51, 631, 4.5), (24, 642, 0)],
             [(12, 62, 3), (40, 95, 16), (45, 140, 20), (54, 200, 22), (66, 250, 23), (82, 295, 22), (109, 400, 23), (133, 487, 20), (140, 540, 18), (136, 596, 16), (119, 645, 11), (94, 677, 5.5), (60, 694, 0)],
@@ -839,14 +839,15 @@ def tail():
     for sg in (-1, 1):
         for i, P in enumerate(lock):
             if sg > 0: P = [(x + (2.5 * np.sin(r / 47 + i) if r > 320 else 0), r + (6 * np.sin(i * 2.1) if r > 500 else 0), w) for x, r, w in P]
+            P = [(x - float(ramp(x, 50, 90)) * (7 * float(ramp(r, 165, 215) * (1 - ramp(r, 300, 360))) if sg > 0 else 5 * float(ramp(r, 235, 252) * (1 - ramp(r, 290, 340)))), r, w) for x, r, w in P]      # beside the jaw as narrow as in the front view
             L.add([(sg * x, r, z_(sg * x, r, 0.07 * i)) for x, r, w in P], 1, 0.28, axis=(0, 85), rise=2.5, nr=14, n=46, ws=[w for *_, w in P])
         for dep, out, stop, top in ((0.27, 4, 665, 375), (0.55, 14, 650, 320), (0.88, 22, 610, 300)):      # what one sees between them from the side: the deeper hair, shorter, in shadow
             for i, P in enumerate(lock[:5]):
                 if i == 0 and dep < 0.6: continue
                 P = [(x + out * float(ramp(r, 230, 420)), r, max(w * 1.5, 14) * float(ramp(r, top - 30, top + 90))) for x, r, w in P if top - 80 < r < stop - 25 * i]; x, r, w = P[-1]; P.append((x - 10, r + 38, 0)); L.dark.append(L.n + 1)
-                L.add([(sg * x, r, z_(sg * x, r, dep)) for x, r, w in P], 1, 0.20, axis=(0, -45), rise=1, n=30, ws=[w for *_, w in P])
+                L.add([(sg * x, r, z_(sg * x, r, dep * float(ramp(r, top - 40, top + 80)))) for x, r, w in P], 1, 0.20, axis=(0, -45), rise=1, n=30, ws=[w for *_, w in P])
     for sg in (-1, 1):      # beside the neck, over the cap's lower edge
-        for q, w in (([(52, 96, 394), (68, 132, 406), (84, 190, 416), (88, 250, 412), (92, 310, 390), (84, 350, 372)], 14), ([(48, 94, 414), (66, 130, 420), (85, 190, 428), (92, 260, 428), (98, 330, 420), (94, 372, 408)], 15)): L.add([(sg * x, r, ZC - c) for x, r, c in q], w, axis=(0, -30), tip=.4)
+        for q, w in (([(52, 96, 394), (68, 132, 406), (84, 190, 416), (88, 250, 414), (90, 300, 412), (84, 335, 414)], 14), ([(48, 94, 414), (66, 130, 420), (85, 190, 428), (92, 260, 428), (98, 330, 430), (94, 372, 436)], 15)): L.add([(sg * (x - (9 if sg > 0 else 6) * float(ramp(r, 160, 215) * (1 - ramp(r, 300, 350)))), r, ZC - c) for x, r, c in q], w, axis=(0, -30), tip=.4)
     v, t, colour, *rest = L.part()
     def quiet(p, n, a):      # between the two rings of shine, as drawn
         r = SOLE - p[:, 1]; calm = ((1 - ramp(r, 250, 340)) * ramp(r, 135, 150))[:, None]; return colour(p, n, a) * (1 - 0.6 * calm) + 0.6 * calm * BASE

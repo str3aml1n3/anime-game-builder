@@ -66,3 +66,4 @@ Asked for by the user. Posts found by web search and read through Apify; what wa
 ## 2026-12-29: hair from one picture
 - [HairDeck](https://huggingface.co/hyz317/HairDeck) (posts on X by [its author](https://x.com/hyz317/status/2116066762513125797) and [Itaru Tomita](https://x.com/itarutomy/status/2116057513183637776)): one picture in, separate hair cards with bone chains out, as GLB or VRM. Weights Apache-2.0 by its page, licence of the code not checked. Needs a CUDA graphics card and two gated models, so it is not run here. Worth a try for the next new hairstyle.
 - Left aside: [hair shadows on the face](https://x.com/Weytant_V/article/2084943393738867029) (page could not be read); ours come from the shadow map.
+- [CHARM](https://arxiv.org/html/2509.21114v1): anime hair as a short list of points with a width each, the same form as the lock tables in `maps_body.py`; found while fitting the hair beside the jaw, nothing copied.

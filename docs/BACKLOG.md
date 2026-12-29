@@ -15,9 +15,11 @@ The next open item is the next thing to do. Requests from the user go in here at
 7. [x] Mira's crown, earrings, shine band, roots of the bangs, back of the ear
 12. [x] The other six as good as Mira: shadows and folds, hair light, lapels, hood, hair of Sonya, Dona, Minie (user, 2026-12-29)
 13. [x] No painted shadows: one real light with cast shadows for everyone (user, 2026-12-29)
-14. [ ] The sides of all seven: hair, sleeves, clothes (user, 2026-12-29)
+14. [x] The sides of all seven: hair, sleeves, clothes (user, 2026-12-29)
 15. [x] Yuzuriha: a thin lock behind her shoulder sticks out like a rod for a moment in a run
 10. [x] Mira's hair from the side: the cap ends in a straight corner above the ear, the drawing has one smooth lock sweeping back over it; locks at the jaw stand up to 8 px off (`head.py`)
+16. [x] Mira's hair beside the jaw, the jaw and the nape: every contour of `head.py` within 3 px (the jaw was right, the check had taken its shaded side for hair)
+17. [ ] The light band on Mira's hair breaks into hard corners at the side of her head; the drawing has soft teeth along the strands
 11. [ ] Mira's iris and lashes lighter, as drawn (after the characters thread is done with the eyes)
 
 ## Characters (worked on separately)
