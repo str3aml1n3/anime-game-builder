@@ -3,6 +3,8 @@
 Newest first. What was looked at, what was taken, what is worth trying.
 
 ## 2026-12-29
+- [Open Shoe Designer](https://sourceforge.net/projects/openshoedesigner/) (read about only, nothing taken): shoes are built round a last, a smooth stand-in for the foot. `shoes.js` makes its last from the outline of all of the foot above each height, which irons out the base mesh's heel and arch.
+- X: [Nyanneco Shoelace Tool](https://x.com/CGWjp/status/1990910952565584023), a Blender add-on for modelled laces. Ours are painted; real ones would be a later step.
 - [GarmentCode](https://arxiv.org/html/2306.03642v2) (sewing patterns as parametric parts that share an edge; read only, no code taken): our shirt collar is likewise a part driven by the neck edge. It is a stand plus a leaf that walks down the measured slope of the shoulders for a set length (`shirtCollar()`).
 - X, web search limited to x.com: nothing concrete on collars beyond commission and course posts.
 - [MakeHuman's MakeClothes](https://static.makehumancommunity.org/assets/creatingassets/makeclothes/clothes.html): clothes are tied to body faces and the body under them is hidden ("delete group"). `tops.js` does both: weights come from the cut skin, `uHide` drops the skin inside.

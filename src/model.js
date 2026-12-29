@@ -6,6 +6,7 @@ import { build, UP } from './hair.js';
 import { MIRA } from './presets.js';
 import { CUTS, cutOf, cutBottoms } from './garment.js';
 import { STYLES, topName, cutTop } from './tops.js';
+import { SHOE, cutShoes } from './shoes.js';
 import { Springs } from './springs.js';
 
 const NO_LINE = /^(eyes|lash|mouth|charms|crown|braces|trim|cuff.)$/, HER_HAIR = ['tail', 'loose'], ARM = /Arm|Hand|Thumb|Index|Middle|Ring|Pinky/;
@@ -58,14 +59,15 @@ class Figure {
   // ---------------------------------------------------------------- everything the panel sets
   apply(o, changed = 'all') {
     if (o.jacket && STYLES[o.top]) o = { ...o, top: 'tee' };      // a jacket goes over a fitted top
-    o = { ...o, loose: !!(o.jacket || STYLES[o.top]) }; this.o = o; const cut = cutOf(o), worn = [cut, STYLES[o.top] && topName(o.top, o), o.jacket && topName('jacket', o)].filter(Boolean); for (const n of worn) this.tailor(n); const col = (u, h) => shared[u].value.set(h);
+    o = { ...o, loose: !!(o.jacket || STYLES[o.top]) }; const sneakers = o.shoes === 'sneakers' && o.legs !== 'boots' && o.legs !== 'knee'; this.o = o; const cut = cutOf(o), worn = [cut, STYLES[o.top] && topName(o.top, o), o.jacket && topName('jacket', o), sneakers && 'sneakers'].filter(Boolean); for (const n of worn) this.tailor(n); const col = (u, h) => shared[u].value.set(h);
     col('cHair', o.hairColor); col('cHairTip', o.hairTip); col('cEye', o.eyeColor); col('cSkin', o.skin); col('cMain', o.main); col('cSecond', o.second); col('cGold', o.gold); col('cTop', o.topColor); col('cJacket', o.jacketColor); col('cLeg', o.legColor); col('cShoe', o.shoeColor); col('cBottom', o.bottomColor);
-    shared.uKeep.value.set(o.hairColor === MIRA.hairColor && o.hairTip === MIRA.hairTip, o.eyeColor === MIRA.eyeColor, o.main === MIRA.main, o.bottomColor === MIRA.bottomColor).multiplyScalar(1); shared.uFringe.value = o.fringe === 'hers' ? 0 : 1; shared.uTop.value = TOPS.indexOf(STYLES[o.top] ? 'tee' : o.top); shared.uLeg.value = LEGS.indexOf(o.legs); shared.uBottom.value = BOTTOMS.indexOf(o.bottom); shared.uGlove.value = o.gloves ? 1 : 0; shared.uCap.value = UP.has(o.back) ? 1 : o.back === 'bob' ? 2 : 0;
+    shared.uKeep.value.set(o.hairColor === MIRA.hairColor && o.hairTip === MIRA.hairTip, o.eyeColor === MIRA.eyeColor, o.main === MIRA.main, o.bottomColor === MIRA.bottomColor).multiplyScalar(1); shared.uFringe.value = o.fringe === 'hers' ? 0 : 1; shared.uTop.value = TOPS.indexOf(STYLES[o.top] ? 'tee' : o.top); shared.uLeg.value = LEGS.indexOf(o.legs); shared.uBottom.value = BOTTOMS.indexOf(o.bottom); shared.uGlove.value = o.gloves ? 1 : 0; shared.uShoe.value = sneakers ? 1 : 0; shared.uCap.value = UP.has(o.back) ? 1 : o.back === 'bob' ? 2 : 0;
     const skirt = o.bottom === 'skirt' || o.bottom === 'long', hers = o.top === 'hers', boots = o.legs === 'boots', trousers = o.bottom === 'trousers';
     const show = { skirt, tulle: o.bottom === 'skirt' && o.frill, bow: o.bow, trim: hers, braces: hers && o.braces && skirt, crown: o.crown, cuffL: boots && !trousers, cuffR: boots && !trousers, ...Object.fromEntries(Object.keys(this.parts).filter((n) => this.parts[n].userData.ownAtlas).map((n) => [n, worn.includes(n)])), fringe: o.fringe === 'hers', tail: o.back === 'hers', loose: o.back === 'hers' };
     for (const n in this.parts) this.parts[n].visible = show[n] ?? true;
     // charms = belt stars, boot stars and earrings in one part: keep the heights that belong to what she wears
     const c = this.parts.charms.material.uniforms.uClip.value; c.set(skirt ? (boots ? -9 : 0.8) : 1.2, 9, 0, 0); if (boots && trousers) c.x = 1.2;
+    for (const n of ['legL', 'legR']) this.parts[n].material.uniforms.uClip.value.x = sneakers ? SHOE.hide : -9;
     for (const n of ['legL', 'legR']) this.parts[n].material.uniforms.uClip.value.y = cut ? CUTS[cut].hide : o.bottom === 'long' ? 0.52 : 9;      // thighs would push through a long skirt mid-stride
     this.parts.body.material.uniforms.uClip.value.x = cut ? 0.940 : -9; if (cut) { const h = STYLES[o.top]?.hem[0]; this.parts[cut].material.uniforms.uClip.value.set(-9, h ? h + 0.022 : 9, h ? h - 0.02 : 0, h ? 0.04 : 0); }      // hips and thighs are inside the cloth
     { const j = o.jacket && STYLES.jacket, t = STYLES[o.top], sleeve = Math.max(j ? j.sleeve : -9, t ? t.sleeve : -9); this.parts.body.material.uniforms.uHide.value.set(sleeve - 0.03, t ? t.hem[skirt ? 1 : 0] + 0.03 : j && hers ? 1.12 : 9, t ? 1.27 : j && hers ? 1.36 : -9, t ? 0 : 0.064);
@@ -75,9 +77,9 @@ class Figure {
     this.group.scale.setScalar(o.height / 166);
   }
 
-  // shorts and trousers: made the first time they are worn, then kept
+  // shorts, trousers, loose tops and sneakers: made the first time they are worn, then kept
   tailor(cut) {
-    if (this.parts[cut]) return; const from = this.parts.body, b = this.shapes.find((x) => x.geos.includes(from.geometry)), top = STYLES[cut.split('-')[0]], g = top ? cutTop(b, this.smooth(b), from.geometry.index.array, cut) : cutBottoms(b, cut), kind = top ? KIND.top : KIND.pants, n = g.attributes.position.count, A = (k) => g.attributes[k];
+    if (this.parts[cut]) return; const from = this.parts.body, b = this.shapes.find((x) => x.geos.includes(from.geometry)), top = STYLES[cut.split('-')[0]], shoes = cut === 'sneakers', g = shoes ? cutShoes(b) : top ? cutTop(b, this.smooth(b), from.geometry.index.array, cut) : cutBottoms(b, cut), kind = shoes ? KIND.shoe : top ? KIND.top : KIND.pants, n = g.attributes.position.count, A = (k) => g.attributes[k];
     const s = { pos: A('position'), nor: A('normal'), p0: A('position').array.slice(), n0: A('normal').array.slice(), joints: b.joints, si: A('skinIndex'), sw: A('skinWeight'), part: new Array(n).fill(cut), morph: [], geos: [g], arm: g.userData.arm || new Float32Array(n) };
     s.aRest = new THREE.BufferAttribute(s.p0.slice(), 3); s.aRestN = new THREE.BufferAttribute(s.n0.slice(), 3); g.setAttribute('aRest', s.aRest); g.setAttribute('aRestN', s.aRestN); g.setAttribute('aArm', new THREE.BufferAttribute(s.arm, 1)); this.shapes.push(s);
     const m = new THREE.SkinnedMesh(g, toonMaterial(this.map, kind)); m.name = cut; if (top) m.material.uniforms.uStyle = { value: top.id }; if (top) m.material.uniforms.uEnd = { value: top.sleeve }; if (top) m.material.uniforms.uHemY = { value: top.hem[cut.endsWith('belt') ? 1 : 0] }; m.frustumCulled = false; m.userData.ownAtlas = true; from.parent.add(m); m.bind(from.skeleton, from.bindMatrix); this.parts[cut] = m; this.outline(m, kind); this.shapeKey = null;

@@ -25,6 +25,7 @@ python3 -m http.server 8130      # then open http://localhost:8130/
 - `src/paint.js`: one shader. It keeps the drawn texture, swaps colours by what a pixel is (violet cloth, white cloth, gold, skin)
   and paints other garments by rule in rest-pose coordinates.
 - `src/garment.js`, `src/tops.js`: cut shorts, trousers and loose tops from the body as their own meshes.
+- `src/shoes.js`: sneakers, built round the outline of the foot.
 - `src/hair.js`, `src/springs.js`: hair locks swept over the skull, each on its own chain of spring bones.
 - `src/motion.js`, `src/face.js`: movements as functions of time, legs solved from the feet up; expressions, blinks, lip flap.
 - `src/exporter.js`: bakes the paint and samples the movements into a GLB.
