@@ -843,16 +843,20 @@ def tail():
             [(28, 74, 3), (72, 104, 13), (80, 150, 13), (86, 210, 13), (98, 262, 13), (116, 310, 15), (148, 400, 17), (181, 487, 15), (193, 540, 12.5), (190, 610, 10), (173, 662, 6), (141, 697, 0)],
             [(30, 86, 3), (76, 116, 10), (85, 160, 10), (92, 215, 10), (110, 270, 11), (137, 351, 14), (172, 400, 16), (195, 442, 17), (216, 487, 17), (239, 540, 16.5), (245, 585, 16), (234, 627, 10), (213, 648, 4), (188, 654, 0)],
             [(78, 170, 7), (88, 225, 8), (108, 285, 9), (138, 345, 10), (155, 365, 10), (197, 417, 10), (232, 452, 9), (260, 480, 8), (279, 515, 6), (282, 540, 5), (280, 568, 3.6), (272, 592, 1.6), (262, 603, 0)]]
+    # column, row, half width on the side view, from the front to the back
+    side = [[(430, 205, 4), (436, 270, 13), (441, 350, 18), (447, 430, 20), (456, 500, 19), (469, 570, 15), (487, 625, 8), (503, 662, 0)],
+            [(438, 205, 4), (452, 270, 15), (465, 350, 20), (479, 430, 22), (496, 510, 21), (513, 590, 17), (520, 650, 10), (513, 703, 4), (503, 731, 0)],
+            [(445, 205, 4), (462, 270, 15), (484, 350, 20), (507, 430, 22), (534, 510, 22), (552, 590, 19), (554, 650, 13), (543, 700, 6), (524, 737, 0)],
+            [(452, 210, 4), (468, 280, 12), (495, 350, 16), (530, 430, 18), (566, 510, 19), (592, 580, 17), (599, 640, 13), (588, 690, 7), (567, 714, 0)],
+            [(458, 220, 3), (478, 300, 8), (514, 380, 9), (558, 450, 11), (595, 520, 12), (619, 590, 12), (623, 640, 9), (610, 685, 5), (590, 705, 0)]]
     for sg in (-1, 1):
         for i, P in enumerate(lock):
             if sg > 0: P = [(x + (2.5 * np.sin(r / 47 + i) if r > 320 else 0), r + (6 * np.sin(i * 2.1) if r > 500 else 0), w) for x, r, w in P]
             P = [(x - float(ramp(x, 50, 90)) * (7 * float(ramp(r, 165, 215) * (1 - ramp(r, 300, 360))) if sg > 0 else 5 * float(ramp(r, 235, 252) * (1 - ramp(r, 290, 340)))), r, w) for x, r, w in P]      # beside the jaw as narrow as in the front view
             L.add([(sg * x, r, z_(sg * x, r, 0.07 * i)) for x, r, w in P], 1, 0.28, axis=(0, 85), rise=2.5, nr=14, n=46, ws=[w for *_, w in P])
-        for dep, out, stop, top in ((0.27, 4, 665, 375), (0.55, 14, 650, 320), (0.88, 22, 610, 300)):      # what one sees between them from the side: the deeper hair, shorter, in shadow
-            for i, P in enumerate(lock[:5]):
-                if i == 0 and dep < 0.6: continue
-                P = [(x + out * float(ramp(r, 230, 420)), r, max(w * 1.5, 14) * float(ramp(r, top - 30, top + 90))) for x, r, w in P if top - 80 < r < stop - 25 * i]; x, r, w = P[-1]; P.append((x - 10, r + 38, 0)); L.dark.append(L.n + 1)
-                L.add([(sg * x, r, z_(sg * x, r, dep * float(ramp(r, top - 40, top + 80)))) for x, r, w in P], 1, 0.20, axis=(0, -45), rise=1, n=30, ws=[w for *_, w in P])
+        for i, P in enumerate(side):      # what one sees between them from the side: five long locks traced on the side view, facing sideways
+            P = [(np.interp(r, [190, 270, 350, 430, 510, 600, 740], [56, 74, 94, 112, 122, 114, 88]) + 3.5 * i, r, c, w) for c, r, w in P]; L.dark.append(L.n + 1)
+            L.add([(sg * x, r, ZC - c) for x, r, c, w in P], 1, 0.16, axis=(-sg * 900, 0), rise=1, n=40, ws=[w for *_, w in P])
     for sg in (-1, 1):      # beside the neck, over the cap's lower edge
         for q, w in (([(52, 96, 394), (68, 132, 406), (84, 190, 416), (88, 250, 414), (90, 300, 412), (84, 335, 414)], 14), ([(48, 94, 414), (66, 130, 420), (85, 190, 428), (92, 260, 428), (98, 330, 430), (94, 372, 436)], 15)): L.add([(sg * (x - (9 if sg > 0 else 6) * float(ramp(r, 160, 215) * (1 - ramp(r, 300, 350)))), r, ZC - c) for x, r, c in q], w, axis=(0, -30), tip=.4)
     v, t, colour, *rest = L.part()
