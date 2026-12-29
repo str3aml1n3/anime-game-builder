@@ -53,6 +53,11 @@ Yuzuriha's hands loosely closed, long hair spreading behind the sleeves; Minie's
 Minie after her second round: hair traced lock by lock, hoodie with grey lining, thick black cords, wide blush, clips on the hair. Still different: a narrow gap under each arm, the braid is blockier than drawn, thin strands at the crown lie too parallel, the long hair is browner towards the ends.
 
 ## Mizuha (new, not from the game), 2026-12-29
-Compared by eye and by proportions at equal height with her approved drawing (kept in the project's files), not yet with the traced outline.
-✓ short open haori with waves and crest, kimono top, sash with bow, knee-length pleated skirt longer behind, tabi, platform sandals · ✓ straight fringe, golden flower · ✓ necklace, heavier than drawn on request
-~ head still about 10 % smaller than drawn · ~ sleeve corners more pointed, drawn rounder and deeper · ~ hair at the back rounder and shorter than drawn · ~ bow plainer
+Traced outline against her approved drawing (kept in the project's files). The drawn jacket is knee-long; it was shortened on request, so the area below the hip hem is left out of the count.
+
+| | whole outline | hair | skin | top | bottom | jacket |
+|---|---|---|---|---|---|---|
+| first version | 0.89 | 0.63 | 0.68 | 0.53 | 0.63 | 0.70 |
+| now | 0.93 | 0.80 | 0.75 | 0.62 | 0.78 | 0.82 |
+
+~ sash sits about 4 cm lower than drawn (higher would cut into the bust), which is most of the loss in `top` · ~ sleeve corners slightly less deep than drawn · ~ hair at the back one even round shape · necklace heavier than drawn on request

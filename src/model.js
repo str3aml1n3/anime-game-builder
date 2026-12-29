@@ -109,7 +109,7 @@ class Figure {
       this.parts.stage.material.uniforms.uHide.value.copy(this.parts.body.material.uniforms.uHide.value);
       this.parts.charms.material.uniforms.uHide.value.set(-9, t ? 0.9 : 9, t ? 1.1 : -9, 0); }
     this.parts.skirt.material.uniforms.uClip.value.y = t0 ? (t0.cross ? 0.944 : hemOf(topName(o.top, o)) + 0.006 - (o.shape?.high || 0)) : 9;      // the waistband under a loose top
-    if (t0) { const u = this.parts[topName(o.top, o)].material.uniforms; u.uClip.value.x = topName(o.top, o).endsWith('tuck') ? 0.966 : -9; u.uClip.value.w = o.jacket ? -0.024 : 0; if (o.jacket) u.uHide.value.set((STYLES[J].hide || STYLES[J].sleeve) - 0.03, 0.9, 1.315, J === 'haori' ? 0.118 : 0.066); else u.uHide.value.set(-9, 9, -9, 0); }
+    if (t0) { const u = this.parts[topName(o.top, o)].material.uniforms; u.uClip.value.x = topName(o.top, o).endsWith('tuck') ? 0.966 : -9; u.uClip.value.w = o.jacket ? -0.024 : 0; if (o.jacket) u.uHide.value.set((STYLES[J].hide || STYLES[J].sleeve) - 0.03, 0.9, 1.315, J === 'haori' ? 0.140 : 0.066); else u.uHide.value.set(-9, 9, -9, 0); }
     for (const l of this.lines) { const m = l.userData.of; l.visible = m.visible && o.outline; for (const u of ['uClip', 'uHide']) l.material.uniforms[u].value.copy(m.material.uniforms[u].value); }
     if (changed !== 'color') { this.reshape(); this.hull.measure(); this.restyle(); }
     this.group.scale.setScalar(o.height / 166);
