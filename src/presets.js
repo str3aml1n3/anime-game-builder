@@ -1,7 +1,7 @@
 // A character is a flat list of settings; presets only name what differs from Mira.
 export const MIRA = {
   name: 'Mira', height: 166, head: 1, neck: 1, shoulders: 1, torso: 1, bust: 1, waist: 1, hips: 1, arms: 1, armWidth: 1, hands: 1, legs_: 1, thighs: 1, calves: 1, feet: 1, eyes: 1, jaw: 1,
-  back: 'hers', fringe: 'hers', hairLength: 1, hairVolume: 1, hairExtra: 'none', hairColor: '#7f50b3', hairTip: '#7f50b3', eyeColor: '#9e66bd', skin: '#fee6dd',
+  back: 'hers', fringe: 'hers', hairLength: 1, hairVolume: 1, hairExtra: 'none', hairColor: '#7f50b3', hairTip: '#7f50b3', eyeColor: '#8352b0', skin: '#fee6dd',
   top: 'hers', topColor: '#f6f6fb', tuck: true, jacket: false, jacketColor: '#3d4a6b', bottom: 'skirt', bottomColor: '#5c2ea6', belt: false, beltColor: '#6b4630', skirtLength: 1, skirtFlare: 1, frill: true, legs: 'boots', shoes: 'heels', legColor: '#2c2546', shoeColor: '#52248f', gloves: true, bow: true, braces: true, crown: true, main: '#52248f', second: '#ffffff', gold: '#d9a63d',
 };
 export const PRESETS = {
