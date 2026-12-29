@@ -724,13 +724,13 @@ def strands(u, t, seed, p, n, inside):
     """Cel-painted hair: flat tone, one shaded side, a few tapering lines along the lock, the shine ring round the head."""
     r = SOLE - p[:, 1]; w = lambda a, b: 0.5 + 0.5 * np.sin(a + seed * b); mix = lambda c, k, d: c * (1 - k[:, None]) + d * k[:, None]
     c = np.tile(BASE, (len(u), 1)); side_ = np.where(w(0, 9.7) > 0.5, 1, -1)
-    lim = 0.38 + 0.45 * w(1, 3.3); c = mix(c, ramp(u * side_ + 0.22 * np.sin(t * 5 + seed * 3), lim, lim + 0.08), SHADE)
+    lim = 0.58 + 0.5 * w(1, 3.3); c = mix(c, ramp(u * side_ + 0.22 * np.sin(t * 5 + seed * 3), lim, lim + 0.08), SHADE)
     ring = 112 + 5 * np.sin(u * 5 + seed * 7) + 3 * np.sin(u * 17 + seed * 5); h = ramp(r, ring - 9, ring - 6) * (1 - ramp(r, ring + 4 + 5 * w(u * 9, 4), ring + 9 + 8 * w(u * 9, 4)))
     low = 335 + 25 * w(0, 5.1) + 16 * np.sin(u * 6 + seed); h = np.maximum(h, 0.6 * ramp(r, low - 16, low - 10) * (1 - ramp(r, low + 3, low + 18)) * (p[:, 2] < 0) * (np.abs(u) < 0.62))
     c = mix(c, h * (np.abs(u) < 0.8), SHINE)
-    for k in range(2):
-        u0 = -0.45 + 0.7 * k + 0.25 * (w(k, 13.1 + k) - 0.5); lo = 0.05 + 0.5 * w(k * 2, 5.3); width = 0.075 * np.clip(np.minimum(t - lo, lo + 0.42 - t) * 6, 0, 1); c = mix(c, (1 - ramp(np.abs(u - u0), width * 0.6, width + 0.05)) * np.clip(width * 40, 0, 1) * 0.7, DEEP)
-    c = mix(c, ramp(np.abs(u), 0.86, 0.95) * 0.75, LINE); return mix(c, inside * 0.85, DEEP)
+    for k in range(1):
+        u0 = -0.25 + 0.7 * k + 0.25 * (w(k, 13.1 + k) - 0.5); lo = 0.05 + 0.5 * w(k * 2, 5.3); width = 0.075 * np.clip(np.minimum(t - lo, lo + 0.42 - t) * 6, 0, 1); c = mix(c, (1 - ramp(np.abs(u - u0), width * 0.6, width + 0.05)) * np.clip(width * 40, 0, 1) * 0.7, DEEP)
+    c = mix(c, ramp(np.abs(u), 0.90, 0.97) * 0.55, LINE); return mix(c, inside * 0.85, DEEP)
 def cap():
     a, b = CX - hairW, CX + hairW; m = (C >= a[:, None]) & (C <= b[:, None]) & (R > 57) & (R < 300); u = X / hairW[:, None]; zf, zb = ZC - hairF[:, None] - 3, ZC - hairB[:, None] + 3; mid = 0.45 * zf + 0.55 * zb
     g = Grid(52, 304, 288, 480, -96, 104, 1.8); f = g.slab(m, mid + (zf - mid) * dome(u, 2.3), mid + (zb - mid) * dome(u, 2.4))
@@ -738,7 +738,7 @@ def cap():
     line = keys({56: 280, 90: 296, 104: 322, 120: 334, 145: 344, 162: 354, 172: 362, 179: 378, 185: 396, 215: 404, 250: 420, 304: 428}); rr, zz = np.meshgrid(g.r, ZC - g.z, indexing='ij')
     f = -smin(-f, (zz - np.interp(rr, np.arange(H), line))[:, None, :], 9.0); v, t = surface(g, f, 9000, 8)
     def colour(p, n):
-        an = np.arctan2(p[:, 0], -(p[:, 2] + 5)); r = SOLE - p[:, 1]; q = an * 24 / (2 * np.pi) + 0.35 * np.sin(an * 3) + 0.25 * np.sin(r / 30); i = np.floor(q); u = (q - i) * 2 - 1; near_ = np.hypot(p[:, 0], p[:, 2] + 5); fine = np.clip((near_ - 14) / 40, 0, 1)
+        an = np.arctan2(p[:, 0], -(p[:, 2] + 5)); r = SOLE - p[:, 1]; q = an * 15 / (2 * np.pi) + 0.35 * np.sin(an * 3) + 0.25 * np.sin(r / 30); i = np.floor(q); u = (q - i) * 2 - 1; near_ = np.hypot(p[:, 0], p[:, 2] + 5); fine = np.clip((near_ - 14) / 40, 0, 1)
         c = strands(u * (0.55 + 0.45 * fine), np.clip((r - 57) / 190, 0, 1), np.round((i * 0.618) % 1 * 10, 3), p, n, ramp(r, 215, 245)); k = np.maximum(1 - ramp(near_, 10, 30), np.maximum(ramp(-n[:, 1], -0.05, 0.2), ramp(n[:, 2], 0.45, 0.7) * ramp(r, 104, 150)))[:, None] * 0.9; return c * (1 - k) + k * (BASE * 0.6 + SHADE * 0.4 if False else BASE + (SHADE - BASE) * 0.5 * ramp(r, 104, 150)[:, None])
     return v, t, colour, lambda p: chain(p, ['Head', 'Hair1'], [(262, 34)])
 def on_cap(x, r, off=2.0):
@@ -776,17 +776,17 @@ def fringe():
     lay([(352, 86), (322, 108), (308, 142), (306, 170, 362), (310, 196, 351), (319, 217, 337), (337, 234, 321)], 11, 4, tip=.45)
     lay([(362, 82), (334, 104), (321, 142), (317, 172, 341), (322, 194, 333), (330, 210, 325), (345, 223, 316)], 10.5, 4.5, tip=.45)
     # bangs: full down to the brow, then single hairs over the open eye, one broad lock beside the parting
-    for q, w in (([(372, 79), (350, 104), (337, 132), (330, 163)], 8), ([(378, 78), (360, 104), (348, 130), (341, 162)], 7.5), ([(384, 78), (369, 104), (358, 130), (351, 158)], 7), ([(389, 78), (379, 106), (370, 132), (363, 160)], 7)): lay(q, w, 4.6, tip=.42, thick=.4)
+    for q, w in (([(372, 79), (350, 104), (337, 132), (330, 163)], 8), ([(378, 78), (360, 104), (348, 130), (341, 162)], 7.5), ([(384, 78), (369, 104), (358, 130), (351, 158)], 7), ([(389, 78), (379, 106), (370, 132), (363, 160)], 7)): lay(q, w, 3.6, tip=.42, thick=.28)
     for q in ([(352, 128), (345, 150), (340, 172)], [(357, 126), (353, 150), (347, 174)], [(362, 126), (357, 150), (354, 170)], [(368, 126), (363, 152), (358, 172)], [(373, 126), (370, 152), (365, 176)]): lay(q, 1.3, 4.8, tip=.7, thick=.6)
-    lay([(393, 77), (389, 106), (380, 140), (373, 164), (367, 186)], 6, 5.2, tip=.6, thick=.4)
-    lay([(398, 77), (396, 106), (392, 140), (385, 168), (373, 191)], 11.5, 5.4, tip=.62, thick=.4)
+    lay([(393, 77), (389, 106), (380, 140), (373, 164), (367, 186)], 6, 4.2, tip=.6, thick=.3)
+    lay([(398, 77), (396, 106), (392, 140), (385, 168), (373, 191)], 11.5, 4.4, tip=.62, thick=.28)
     for q in ([(378, 78), (354, 102), (342, 126), (337, 146)], [(384, 78), (372, 104), (364, 126), (359, 146)], [(394, 78), (386, 104), (380, 126), (375, 146)]): lay(q, 12, 2.6, tip=.3, thick=.35)      # closes the gaps between them
     # her left side: the lock along the face, the temple in front of the ear, then the locks behind the ear
     lay([(402, 78), (424, 100, 331), (441, 130, 344), (448, 158, 348), (447, 180, 348), (442, 200, 343), (432, 214, 335), (419, 223, 325)], 9.5, 4, tip=.5)
     lay([(406, 82), (438, 102, 346), (456, 130, 356), (463, 158, 364), (464, 184, 368)], 12, 3, tip=.5)
     lay([(446, 92, 368), (458, 122, 382), (464, 160, 394), (466, 204, 402), (460, 236, 386), (447, 253, 362), (425, 260, 342)], 9.5, tip=.5)
-    lay([(446, 90, 382), (460, 122, 394), (466, 165, 404), (468, 215, 408), (467, 256, 392), (454, 283, 358), (424, 295, 322)], 11.5, tip=.5)
-    lay([(446, 88, 396), (461, 122, 406), (468, 170, 414), (473, 222, 416), (476, 268, 402), (470, 292, 376), (456, 304, 356)], 10.5, tip=.5)
+    lay([(446, 90, 382), (460, 122, 394), (466, 165, 404), (468, 215, 408), (467, 256, 392), (454, 283, 358), (424, 295, 322)], 16, tip=.5, thick=.32)
+    lay([(446, 88, 396), (461, 122, 406), (468, 170, 414), (473, 222, 416), (476, 268, 402), (470, 296, 376), (452, 312, 350)], 15, tip=.5, thick=.32)
     lay([(316, 104), (297, 138, 362), (280, 180, 374), (273, 215, 378), (278, 246, 374), (291, 263, 368)], 3.2, thick=.8, tip=.4)
     return L.part()
 BX = {k: keys(q) for k, q in dict(env={60: 60, 120: 80, 230: 94, 300: 118, 360: 146, 420: 176, 480: 200, 540: 216, 600: 220, 650: 206, 700: 178, 760: 146}, gap={240: 0, 290: 3, 340: 20, 390: 46, 440: 64, 490: 78, 540: 90, 580: 92, 630: 80, 690: 54, 760: 36},
@@ -805,7 +805,7 @@ def tail():
                     e, g_ = at(BX['env'], r), at(BX['gap'], r); q = float(ramp(r, 235, 330)); x = at(hairW, r) * np.sin(min(f, 0.7 + 0.1 * dep) * np.pi / 2) * (1 + 0.05 * f) * (1 - q) + q * (g_ + (e - g_ - 6) * f); x += q * (7 * np.sin(r / 62 + curl * 3) + (22 * curl - 26 * f) * ramp(r, 570, end + 20) ** 1.5); x *= 1 - 0.16 * (r0 > 100) * (1 - ramp(r, r0 + 10, r0 + 90)); pts.append((sg * x, r, z_(x, r, dep)))
                 L.add(pts, w * rng.uniform(.75, 1.2), 0.26, axis=(0, -20 if r0 < 200 else 40), tip=.42, root=.12, rise=2.5, n=34, wave=2.5)
     for sg in (-1, 1):      # beside the neck, over the cap's lower edge
-        for q, w in (([(62, 88, 392), (78, 130, 398), (84, 190, 402), (88, 250, 400), (92, 310, 390), (84, 350, 372)], 14), ([(60, 84, 412), (78, 126, 418), (86, 190, 422), (92, 260, 424), (98, 330, 420), (94, 372, 408)], 15)): L.add([(sg * x, r, ZC - c) for x, r, c in q], w, axis=(0, -30), tip=.4)
+        for q, w in (([(58, 96, 394), (74, 132, 398), (84, 190, 402), (88, 250, 400), (92, 310, 390), (84, 350, 372)], 14), ([(56, 94, 414), (74, 130, 418), (86, 190, 422), (92, 260, 424), (98, 330, 420), (94, 372, 408)], 15)): L.add([(sg * x, r, ZC - c) for x, r, c in q], w, axis=(0, -30), tip=.4)
     return L.part()
 
 def loose():
