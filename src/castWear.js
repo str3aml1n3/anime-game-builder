@@ -5,13 +5,13 @@ export const CAST_EXTRAS = { pin: 'One clip', pins: 'Three clips', comb: 'Golden
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // one closed tube round hips and both thighs, spanned from leg to leg. s = the figure's arrays that hold body and legs
-export const PENCIL = { top: 0.972, hem: 0.640, hide: 0.665 };
+export const PENCIL = { top: 1.066, hem: 0.785, hide: 0.808 };
 export function cutPencil(s) {
-  const ZC = 0.022, M = 56, R = 30, src = []; for (let i = 0; i < s.part.length; i++) { const n = s.part[i], y = s.p0[i * 3 + 1]; if (y < PENCIL.hem - 0.03 || y > 1.0) continue; if (n === 'body' && s.arm[i] < 0.5 || (n === 'legL' || n === 'legR') && y < 0.885) src.push([s.p0[i * 3], y, s.p0[i * 3 + 2]]); }
+  const ZC = 0.022, M = 56, R = 30, src = []; for (let i = 0; i < s.part.length; i++) { const n = s.part[i], y = s.p0[i * 3 + 1]; if (y < PENCIL.hem - 0.03 || y > 1.09) continue; if (n === 'body' && s.arm[i] < 0.5 || (n === 'legL' || n === 'legR') && y < 0.885) src.push([s.p0[i * 3], y, s.p0[i * 3 + 2]]); }
   const ys = Array.from({ length: R + 1 }, (_, r) => PENCIL.top + (PENCIL.hem - PENCIL.top) * r / R), rows = ys.map((y) => reach(src.filter((p) => Math.abs(p[1] - y) < 0.012).map((p) => [p[0], p[2]]), 0, ZC)); blur(rows, 3);
   const pos = [], nor = [], uv = [], lk = [], si = [], sw = [], idx = [], J = (n) => s.joints.indexOf(n), jh = J('Hips'), jl = J('UpperLegL'), jr = J('UpperLegR'), P = (r, i) => { const a = i / M * 2 * Math.PI, d = at(rows[clamp(r, 0, R)], a) + 0.0050 + 0.005 * sm(0.94, 0.86, ys[clamp(r, 0, R)]); return V(Math.sin(a) * d, ys[clamp(r, 0, R)], ZC + Math.cos(a) * d); };
   for (let r = 0; r <= R; r++) for (let i = 0; i <= M; i++) { const p = P(r, i), t = P(r, i + 1).sub(P(r, i - 1)), u = P(Math.max(0, r - 1), i).sub(P(Math.min(R, r + 1), i)), n = t.cross(u).normalize(), leg = sm(0.905, 0.760, p.y), l = sm(-0.075, 0.075, p.x);
-    pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); uv.push(0.01 + 0.98 * i / M, 0.02 + 0.96 * r / R); lk.push(Math.min(i, M - i) / (M / 2), p.y - PENCIL.hem); si.push(jh, jl, jr, 0); sw.push(1 - leg, leg * l, leg * (1 - l), 0); }
+    pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); uv.push(0.01 + 0.98 * i / M, 0.02 + 0.96 * r / R); lk.push(Math.min(i, M - i) / (M / 2), p.y - PENCIL.hem); si.push(jh, jl, jr, J('Spine')); const sp = sm(0.98, 1.09, p.y); sw.push((1 - leg) * (1 - sp), leg * l, leg * (1 - l), sp); }
   for (let r = 0; r < R; r++) for (let i = 0; i < M; i++) { const a = r * (M + 1) + i, b = a + M + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
   const g = new THREE.BufferGeometry(), set = (n, A, k) => g.setAttribute(n, new THREE.BufferAttribute(A, k)); set('position', new Float32Array(pos), 3); set('normal', new Float32Array(nor), 3); set('uv', new Float32Array(uv), 2); set('aLock', new Float32Array(lk), 2); set('skinIndex', new Uint16Array(si), 4); set('skinWeight', new Float32Array(sw), 4); g.setIndex(idx); return g;
 }

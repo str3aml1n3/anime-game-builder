@@ -11,7 +11,7 @@ vec3 castTop(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
   vec3 b = toS(uStyle == 8 ? cJacket : cTop), ac = toS(cMain), wh = toS(cSecond), ink = b * vec3(0.20, 0.17, 0.26), d = b * vec3(0.66, 0.62, 0.74); float f = step(0.0, r.z), ax = abs(r.x), tor = step(lk.x, 0.5), y = r.y, e = lk.y, neck = tor * step(1.22, y), up = y - uHemY;
   vec3 col = cel(b, n, 0.42); float line = 0.0;
   if (uStyle == 5) {                             // the trims follow the cut itself, not distances stored per corner
-    { float v = r.z < 0.0 ? 9.0 : (ax - max(0.0, y - 1.292) * 0.66) * 0.83 / 0.058 + max(0.0, 1.292 - y) * 0.55 / 0.058; e = max(0.0, min(e, min(length(vec2(ax / 0.0734, min(0.0, y - 1.376) / 0.024)) - 1.0, v) * 0.059)); }
+    { float v = r.z < 0.0 ? 9.0 : (ax - max(0.0, y - 1.264) * 0.66) * 0.83 / 0.058 + max(0.0, 1.264 - y) * 0.55 / 0.058; e = max(0.0, min(e, min(length(vec2(ax / 0.0792, min(0.0, y - 1.376) / 0.024)) - 1.0, v) * 0.059)); }
                                // basketball shirt: her left shoulder black, white side panels, red trim
     float left = smoothstep(-0.0006, 0.0006, r.x - 0.030 - max(0.0, 1.315 - y) * 1.5) * step(1.20, y); col = mix(col, cel(vec3(0.17, 0.16, 0.19), n, 0.42), left);
     float g = abs(atan(r.z - 0.030, ax)) * 0.13, w = 0.050 + 0.022 * cos((y - 0.90) * 15.0) - 1.3 * max(0.0, y - 1.232), low = step(y, 1.300) * step(0.0, w); d = mix(d, vec3(0.10, 0.09, 0.12), left); vec3 trim = mix(ac, vec3(0.96), left);
