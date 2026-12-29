@@ -8,7 +8,9 @@ The next open item is the next thing to do. Requests from the user go in here at
 2b. [x] Long strands caught near an arm splay out sideways in a run or a cheer (Dona, Minie; styles sidepony, straight)
 3. [x] Neural cloth: light enough for slow phones, every loose garment, no crumpling or stutter, measured speed under the switch
 4. [x] Other clothes on slim and large figures (`tools/check/fit.js`), shorts sinking in when running
-5. [ ] Mira's open points in `likeness-checklist.md`: boots as their own part, skirt pleats and frill, long hair from behind
+5. [x] Mira's open points in `likeness-checklist.md`: boots as their own part, skirt pleats and frill, long hair from behind
+6. [x] Randomizer: clearly different breast sizes and figures (user, 2026-12-29)
+7. [ ] The points still marked ~ in `likeness-checklist.md`: iris and lashes, bangs, shine band, crown and earrings, back of the ear
 
 ## Characters (worked on separately)
 1. [ ] Yuzuriha's likeness: merged 2026-12-29, open points in `likeness-cast.md`

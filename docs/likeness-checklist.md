@@ -35,7 +35,7 @@ The front drawing wins where the drawings disagree. New character: copy the tabl
 | | **Body** | | |
 | 15 | Shoulders, chest, waist, hips: width at each height | `match.py` sheets | ✓ |
 | 16 | Arms and hands: thickness, length, pose of the fingers | front and side | ~ fingers tapered and curved since 2026-12-29; arms slimmer from the side |
-| 17 | Legs, knees, calves and feet | all sides | ~ boots end in a heel and gold sole the drawing shows differently from the back |
+| 17 | Legs, knees, calves and feet | all sides | ~ clean sole and heel as their own part since 2026-12-29; the drawings disagree on the sole (gold in front, violet from the side), the arch line over the heel at the back is missing |
 | 18 | Body depth from the side: chest, belly, back, seat | side | ✓ |
 | | **Clothes** | | |
 | 19 | Every piece is there: collar, bow, star, buttons, frill, trim, straps, belt, stars, cuffs, boots | tick off against each drawing | ✓ straps with rivets, three five-pointed stars behind, trim up to the bow since 2026-12-29; hem lower than drawn on purpose, so the chest is covered |
