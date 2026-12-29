@@ -53,3 +53,7 @@ Asked for by the user. Posts found by web search and read through Apify; what wa
 ## 2026-12-29: eyes, from the moritsu repository
 - Same owner, private: technique only. `tools/characters/handmade/paint.py` (`eye()`) paints from the back: white, plum rim (not black), iris as flat pools of light lying lower and lower, soft pupil, the lid's shade as one clear curve over white and iris alike, then one large and two small lights. Its method notes come from github.com/andrewtdiz/anime-pilot (no code taken).
 - Here the same layers are drawn in the shader (`eyeball()` in paint.js) from the one eye colour, so every character gets them; rays roughen the bands' edges. Open: the fringe's shadow on the forehead, as moritsu has it.
+
+## 2026-12-29: natural gaze
+- ["Eyes Alive"](https://www.cis.upenn.edu/~badler/papers/EyesAlive.pdf) (Lee, Badler, Badler 2002): jump sizes fall off exponentially (mean about 7 degrees), a jump lasts 25 ms + 2.4 ms per degree; talking people hold a gaze about 3.1 s and look away about 0.9 s, listeners hold it longer. `gaze.js` uses the duration formula, exponential sizes and irregular stays; the shares of looking at you, ahead and aside are our own choice.
+- Surveys found, not read in full: [Look me in the Eyes](https://diglib.eg.org/items/0f9611f6-094f-414e-adbd-f193bdde7895/full). Head following only the larger glances, and more slowly, is set by eye here.

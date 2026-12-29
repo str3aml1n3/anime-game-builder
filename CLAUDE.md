@@ -69,6 +69,8 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - Every hair ornament needs an indexed geometry, or the export fails (`put()` in castWear.js adds one).
 - `lids` rests the eyelids and `eyeTall`/`chin` change the eye height and face length; the morph deltas follow `eyeTall`.
 - Eyes are drawn by `eyeball()` in paint.js from rest coordinates (no texture): colour, iris size (`uIris`), gaze (`uLook`, metres in rest space). `gaze.js` decides where they look; the exporter sets `uLook` to 0 first.
+- Gaze (`gaze.js`): `turn()` before the pose (head), `update()` after it (eyes, turned back under the head). `HABIT` = shares of at you / ahead / aside per movement; a new movement needs a line or falls back to `idle`. Still pictures always look at the camera. Check: `node tools/check/eyes.js out.jpg idle '{"preset":"Petya"}'` prints the shares over 5 minutes.
+- Loading note (`busy()` in main.js): goes up 3 frames before `apply()` because that blocks the page for 1 to 4 s. A new slow control passes a text as second argument of `app.change()`; sliders do not (about 100 ms). `step()` skips the wait for checks.
 - Settings that may be 0 or negative (`eyeTilt`, `bustSway`) need their own range in `clean()` (main.js), or a reload silently resets them.
 - Chest sway: `soften()` in model.js, `SOFT` in paint.js, the same offset for skin, cloth and tops, so nothing comes through. Keep it slight (about 5 mm walking, 11 mm running at normal size). Not in the export. `bustSway: 0` for Sonya and Minie.
 - Colour: no pieces of the full drawing on skin or cloth (they carry shadows of neighbours). One tone, rules, and soft masks for brows, nose and ear (`painted()` in maps_body.py).

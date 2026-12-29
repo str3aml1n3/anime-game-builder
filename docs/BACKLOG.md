@@ -10,6 +10,8 @@ The next open item is the next thing to do. Requests from the user go in here at
 4. [x] Other clothes on slim and large figures (`tools/check/fit.js`), shorts sinking in when running
 5. [x] Mira's open points in `likeness-checklist.md`: boots as their own part, skirt pleats and frill, long hair from behind
 6. [x] Randomizer: clearly different breast sizes and figures (user, 2026-12-29)
+8. [x] Natural eyes: at you, ahead, aside, small jumps, blinks, head follows (user, 2026-12-29)
+9. [x] Loading note when the character changes (user, 2026-12-29)
 7. [ ] The points still marked ~ in `likeness-checklist.md`: iris and lashes, bangs, shine band, crown and earrings, back of the ear
 
 ## Characters (worked on separately)

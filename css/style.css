@@ -24,3 +24,7 @@ input[type=text], textarea { width: 100%; font: inherit; padding: 10px 12px; bor
   #tabs { flex-wrap: nowrap; overflow-x: auto; padding: 8px; scrollbar-width: none; } #tabs button { flex: none; } #controls { padding: 12px 16px 24px; }
 }
 @media (orientation: landscape) and (max-height: 500px) { body { grid-template-columns: minmax(0, 1fr) 320px; } #tabs { flex-wrap: nowrap; overflow-x: auto; padding: 6px; scrollbar-width: none; } #tabs button { flex: none; } h1 { font-size: 17px; } }
+#busy { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; padding: 12px 20px 12px 14px; display: flex; align-items: center; gap: 11px; border-radius: 99px; background: rgba(255, 255, 255, .94); color: #2b2350; font-weight: 600; white-space: nowrap; box-shadow: 0 6px 24px rgba(20, 40, 80, .22); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .22s, visibility 0s .22s; }
+#busy.on { opacity: 1; visibility: visible; transition: none; }
+#busy i { width: 20px; height: 20px; border-radius: 50%; border: 3px solid #d9cff2; border-top-color: #6a3fc0; animation: busy .8s linear infinite; will-change: transform; }
+@keyframes busy { to { transform: rotate(1turn); } }

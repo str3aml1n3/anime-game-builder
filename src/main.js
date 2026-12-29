@@ -21,22 +21,25 @@ const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshBasi
 const sh = document.createElement('canvas'); sh.width = sh.height = 128; { const x = sh.getContext('2d'), g = x.createRadialGradient(64, 64, 4, 64, 64, 62); g.addColorStop(0, 'rgba(20,50,80,.55)'); g.addColorStop(0.5, 'rgba(20,50,80,.28)'); g.addColorStop(1, 'rgba(20,50,80,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); }
 const shadow = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.72), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sh), transparent: true, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.001; scene.add(shadow);
 
-let fig = null, panel = null, view = 'body', still = null, bones = null; const face = new Face();
+let fig = null, panel = null, view = 'body', still = null, bones = null; const face = new Face(), gaze = new Gaze();
 const app = window.app = {
   o: { ...MIRA, outline: true }, preset: 'Mira', live: { move: 'idle', mood: 'neutral', talk: false, custom: {}, joints: {}, joint: 'Head', speed: 1, stride: 1, sway: 1, soft: 1, wind: 0.15 },
-  change(what) { this.dirty = this.dirty === 'shape' ? 'shape' : what; this.preset = ''; this.keep(); },
-  load(n) { this.o = { ...preset(n), outline: true }; this.preset = n; this.dirty = 'shape'; this.keep(); }, surprise() { this.o = { ...surprise(), outline: true }; this.preset = ''; this.dirty = 'shape'; this.keep(); },
-  paste(text) { this.o = clean(JSON.parse(text)); this.preset = ''; this.dirty = 'shape'; this.keep(); }, keep() { try { localStorage.setItem(KEY, JSON.stringify(this.o)); } catch { /* private mode: not kept */ } },
+  change(what, wait) { if (wait) busy(wait); this.dirty = this.dirty === 'shape' ? 'shape' : what; this.preset = ''; this.keep(); },
+  load(n) { busy(`Loading ${n}…`); this.o = { ...preset(n), outline: true }; this.preset = n; this.dirty = 'shape'; this.keep(); }, surprise() { busy('Making a new character…'); this.o = { ...surprise(), outline: true }; this.preset = ''; this.dirty = 'shape'; this.keep(); },
+  paste(text) { this.o = clean(JSON.parse(text)); busy('Loading…'); this.preset = ''; this.dirty = 'shape'; this.keep(); }, keep() { try { localStorage.setItem(KEY, JSON.stringify(this.o)); } catch { /* private mode: not kept */ } },
   move(m) { if (m === this.live.move) return; from = pose; fade = 0; this.live.move = m; t0 = clock; },
   onTab(n) { free = false; setView(n === 'Face' || n === 'Hair' ? 'face' : 'body'); if (bones) bones.visible = n === 'Rig'; },
   neural: new NeuralCloth((text, off) => { app.neuralNote = text; const n = $('neural-note'), t = $('t-neural'); if (n) n.textContent = text; if (off && t) t.checked = false; }), neuralNote: '',
   async exportGLB() { const { exportGLB } = await import('./exporter.js'); const buf = await this.neural.without(() => exportGLB(fig, r, { ...this.live, name: this.o.name })); await give(this.o.name, 'glb', new Blob([buf], { type: 'model/gltf-binary' })); return `Saved ${(buf.byteLength / 1048576).toFixed(1)} MB with bones, nine face shapes and four movements.`; },
   async savePNG() { r.render(scene, cam); const b = await new Promise((ok) => r.domElement.toBlob(ok, 'image/png')); await give(this.o.name, 'png', b); return 'Picture saved.'; },
-  get fig() { return fig; }, cam, ctl, face, springs: () => fig.springs, set still(t) { still = t; }, get ready() { return !!fig; }, get pose() { return pose; }, r, scene,
+  get fig() { return fig; }, cam, ctl, face, gaze, springs: () => fig.springs, set still(t) { still = t; }, get ready() { return !!fig; }, get pose() { return pose; }, r, scene,
   // checks: one exact frame, whatever the machine's speed
   tick(ms = 1000 / 60) { frame(last + ms); },
-  step({ yaw = 0.3, face: close = false, y = 0, d = 0 } = {}) { r.setAnimationLoop(null); view = ''; frame(last + 16); setView(close ? 'face' : 'body'); goal.on = 0; if (y) goal.t.y = y; ctl.target.copy(goal.t); const k = d * FAR || goal.d; cam.position.set(Math.sin(yaw) * k, goal.t.y + 0.05 * k, Math.cos(yaw) * k); for (let i = 0; i < 3; i++) frame(last + 16); },
+  step({ yaw = 0.3, face: close = false, y = 0, d = 0 } = {}) { wait = 0;  r.setAnimationLoop(null); view = ''; frame(last + 16); setView(close ? 'face' : 'body'); goal.on = 0; if (y) goal.t.y = y; ctl.target.copy(goal.t); const k = d * FAR || goal.d; cam.position.set(Math.sin(yaw) * k, goal.t.y + 0.05 * k, Math.cos(yaw) * k); for (let i = 0; i < 3; i++) frame(last + 16); },
 };
+// A new character is built in one go, and the page stands still for that long. So the note goes up first, is given a few frames to reach the screen, and only then
+// the work starts; it goes away once the new character has been drawn.
+let wait = 0; function busy(text) { if (!fig) return; const n = $('busy'); n.lastChild.textContent = text; n.classList.add('on'); wait = 3; }
 function clean(x) { if (!x || typeof x !== 'object') throw new Error('These settings could not be read.'); const o = { ...MIRA, outline: true }; for (const k in MIRA) if (typeof x[k] === typeof MIRA[k] && (typeof x[k] !== 'number' || (Number.isFinite(x[k]) && (k === 'height' ? x[k] >= 150 && x[k] <= 185 : k === 'eyeTilt' || k === 'bustSway' ? Math.abs(x[k]) <= 2 : MIRA[k] === 0 ? x[k] >= 0 && x[k] <= 1 : x[k] >= 0.4 && x[k] <= 2.5))) && (!/^#/.test(MIRA[k]) || /^#[0-9a-f]{6}$/i.test(x[k]))) o[k] = x[k]; return o; }
 async function give(name, ext, blob) { const filename = (name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'character') + '.' + ext, d = await window.claude?.use?.('downloads'); if (d) return d.save({ filename, data: blob }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 
@@ -49,19 +52,19 @@ let free = false; ctl.addEventListener('start', () => { goal.on = 0; free = true
 let clock = 0, last = 0, t0 = 0, pose = null, from = null, fade = 1, blushNow = 0; const dir = new THREE.Vector3();
 function frame(now) {
   const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now; clock += dt; if (!fig) return;
-  if (app.dirty) { app.neural.stop(); fig.apply(app.o, app.dirty === 'color' ? 'color' : 'all'); app.dirty = null; if (!free) { const v = view; view = ''; setView(v); } }
+  if (wait > 0) wait--; else if (wait === 0 && !app.dirty) { wait = -1; $('busy').classList.remove('on'); }
+  if (app.dirty && wait <= 0) { app.neural.stop(); fig.apply(app.o, app.dirty === 'color' ? 'color' : 'all'); app.dirty = null; if (!free) { const v = view; view = ''; setView(v); } }
   const o = { ...app.live, leg: fig.leg.thigh + fig.leg.shin }, t = still ?? clock - t0; pose = sample(app.live.move, t, o); if (from && fade < 1 && still === null) { fade = Math.min(1, fade + dt / 0.38); pose = blend(from, pose, fade * fade * (3 - 2 * fade)); }
-  // her face turns a little toward you
-  dir.copy(cam.position).sub(fig.group.position); const yaw = Math.atan2(dir.x, dir.z) * 180 / Math.PI, g = Math.abs(yaw) > 105 ? 0 : Math.max(-22, Math.min(22, yaw * 0.5)); look += (g - look) * (still === null ? 1 - Math.exp(-dt * 4) : 1); const x = { ...app.live.joints }; for (const [n, k] of [['Neck', 0.35], ['Head', 0.65]]) x[n] = [(x[n]?.[0] || 0), (x[n]?.[1] || 0) + look * k, (x[n]?.[2] || 0)];
+  // her head follows her eyes a little (gaze.js); turning it further tips it slightly
+  const eyeDt = still === null ? dt : null, turn = gaze.turn(fig, cam, clock, eyeDt, app.live), x = { ...app.live.joints }; for (const [n, k] of [['Neck', 0.35], ['Head', 0.65]]) x[n] = [(x[n]?.[0] || 0) - turn[1] * k, (x[n]?.[1] || 0) + turn[0] * k, (x[n]?.[2] || 0) - (eyeDt === null ? 0 : turn[0] * 0.06)];
   applyPose(fig, pose, x); if (still === null || app.settle) for (let i = 0; i < (app.settle || 1); i++) fig.swing(still === null ? dt : 0.02, clock, { soft: app.live.soft, wind: app.live.wind * 3, flow: pose.flow });
   if (still === null) app.neural.frame(fig, scene, dt, { flow: pose.flow, wind: app.live.wind });
-  const eye = gaze.update(fig, cam, clock, still === null ? dt : null); shared.uLook.value.set(eye.x, eye.y);
+  const eye = gaze.update(fig, eyeDt); shared.uLook.value.set(eye.x, eye.y);
   blushNow = face.update(fig, clock, still === null ? dt : null, { lid: eye.lid, wink: eye.blink, mood: app.live.mood, talk: app.live.talk, custom: app.live.custom, lids: app.o.lids, extra: app.live.mood === 'neutral' ? pose.mood : null }); shared.uBlush.value = blushNow;
   if (pose.flow && still === null) path.offset.y = (path.offset.y - pose.flow * dt * (app.o.height / 166)) % 1; const lift = Math.min(pose.feet.L[1], pose.feet.R[1]); shadow.position.x = pose.root[0]; shadow.material.opacity = 1 - Math.min(0.6, lift * 4);
   if (goal.on) { const k = still === null ? 1 - Math.exp(-dt * 6) : 1; dir.copy(cam.position).sub(ctl.target); const d = dir.length() + (goal.d - dir.length()) * k; ctl.target.lerp(goal.t, k); cam.position.copy(ctl.target).add(dir.setLength(d)); if (Math.abs(d - goal.d) < 0.01 && ctl.target.distanceTo(goal.t) < 0.002) goal.on = 0; }
   ctl.update(); const away = cam.position.distanceTo(ctl.target); scene.fog.near = away + 1.6; scene.fog.far = away + 8.6; r.render(scene, cam);
 }
-let look = 0; const gaze = new Gaze();
 try { const s = localStorage.getItem(KEY); if (s && !q.has('fresh')) { app.o = clean(JSON.parse(s)); app.preset = ''; } } catch { /* unreadable: start from Mira */ }
 if (q.has('preset') && PRESETS[q.get('preset')]) app.load(q.get('preset')); app.dirty = 'shape';
 size(); cam.position.set(1.4, 1.15, 4.2); ctl.target.copy(goal.t); panel = new Panel(app);
