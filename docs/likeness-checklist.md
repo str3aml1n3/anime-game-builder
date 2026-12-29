@@ -4,6 +4,8 @@ For Mira and every later character (user, 2026-12-29: "Her head shape is differe
 Go through all of it after every change to a character's shape or paint, and before saying that something matches.
 Each hourly run takes the first item marked ✗ or ~, fixes it, and updates the marks. A mark needs a check made that day, not a memory of one.
 
+Building or changing a part: [workflows/](workflows/README.md) first, this list afterwards.
+
 **How to look.** `node tools/check/match.js /tmp/mt 4 '{"outline":true}'` renders front, side and back without perspective on the drawing's own pixel grid.
 Put each beside its drawing at 4x. Then look at the page itself (`tools/check/shots.js`), because its camera can change a shape that measures right.
 `python3 tools/check/match.py /tmp/mt /tmp/mo` gives the overlap of the whole outline, `python3 tools/check/head.py /tmp/mt` the head row by row.
@@ -24,7 +26,7 @@ The front drawing wins where the drawings disagree. New character: copy the tabl
 | 7 | Eyes: size, height, distance, tilt; iris colour, highlight, lashes | front at 4x | ~ iris darker and lashes heavier than drawn |
 | 8 | Brows, nose, mouth: place, length, thickness | front at 4x | ✓ |
 | 9 | Ears: size, height, how far they stand out | front, side, three quarters | ~ size right, back rim has no line |
-| 10 | Blush and shade: no patches or hard edges | front and three quarters | ~ pale wedge under the jaw from the side |
+| 10 | Blush and shade: no patches or hard edges | front and three quarters | ✓ clean skin since 2026-12-29 |
 | | **Hair** | | |
 | 11 | Hairline, parting and bangs: which eye they cover, where they end | front at 4x | ~ bangs end a little higher over her right eye |
 | 12 | Side locks: number, place, curl of the tips | front and side | ~ tips curl less |
@@ -32,11 +34,11 @@ The front drawing wins where the drawings disagree. New character: copy the tabl
 | 14 | Colour, shine band, few clean lines | all sides | ~ shine band more ragged than drawn |
 | | **Body** | | |
 | 15 | Shoulders, chest, waist, hips: width at each height | `match.py` sheets | ✓ |
-| 16 | Arms and hands: thickness, length, pose of the fingers | front and side | ~ arms slimmer from the side |
+| 16 | Arms and hands: thickness, length, pose of the fingers | front and side | ~ fingers tapered and curved since 2026-12-29; arms slimmer from the side |
 | 17 | Legs, knees, calves and feet | all sides | ~ boots end in a heel and gold sole the drawing shows differently from the back |
 | 18 | Body depth from the side: chest, belly, back, seat | side | ✓ |
 | | **Clothes** | | |
-| 19 | Every piece is there: collar, bow, star, buttons, frill, trim, straps, belt, stars, cuffs, boots | tick off against each drawing | ✗ straps and side stars missing on the back |
+| 19 | Every piece is there: collar, bow, star, buttons, frill, trim, straps, belt, stars, cuffs, boots | tick off against each drawing | ✗ straps and side stars missing on the back; gold trim ends short of the bow; hem lower than drawn on purpose, so the chest is covered |
 | 20 | Skirt: length, width, number and shade of the pleats, frill | all sides | ✗ pleats too dark and regular, frill without its pattern |
 | 21 | Crown and earrings: size, height, tilt | front and side | ~ crown a little wide, earrings a little far out |
 | 22 | Colours of each piece beside the drawing | all sides | ✓ |

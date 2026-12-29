@@ -31,7 +31,7 @@ python3 -m http.server 8130      # then open http://localhost:8130/
 - `src/exporter.js`: bakes the paint and samples the movements into a GLB.
 - `tools/mira-source/`: the drawings and the script Mira herself is built from. `tools/check/`: the checks.
 
-Next steps: [docs/roadmap.md](docs/roadmap.md). Research log: [docs/research.md](docs/research.md). Notes on Mira's mesh:
+Next steps: [docs/roadmap.md](docs/roadmap.md). How each part is built and checked: [docs/workflows](docs/workflows/README.md). Research log: [docs/research.md](docs/research.md). Notes on Mira's mesh:
 [docs/mira-3d-notes.md](docs/mira-3d-notes.md).
 
 This repository started as a fork of [anime-game-builder](https://github.com/amirmushichge/anime-game-builder), a skill for building

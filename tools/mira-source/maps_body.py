@@ -463,48 +463,49 @@ def glove():
         c = put(c, (ax_ > -9) * (1 - ramp(np.abs(ax_ - 3.0), 4.2, 4.9)), [88, 38, 146]); c = put(c, (1 - ramp(np.abs(ax_ - 8.0), 0.5, 1.0)), [40, 18, 66])
         out = -pin > 0.2; l = np.sqrt(((col - 399) / 10.5) ** 2 + ((ax_ - 8) / 9.5) ** 2); ring = (1 - ramp(np.abs(l - 0.8), 0.17, 0.24)) * out * (ax_ > 5); c = put(c, ring, [88, 38, 146]); c = put(c, (1 - ramp(np.abs(np.abs(l - 0.8) - 0.22), 0.03, 0.08)) * out * (ax_ > 8.5) * (l > 0.8), [40, 18, 66]); return c
     v2 = np.concatenate([v, v * [-1, 1, 1]]); return v2, np.concatenate([t, t[:, ::-1] + len(v)]), colour, lambda p: W2[tree.query(p)[1]].astype(float), np.concatenate([at_, at_])
+HEM = lambda z: np.interp(z, [-50, 0, 50], [452, 449, 445.0])      # the lower edge of her top: all round over the ribs
+def armhole(ax, z):
+    """Row where her top begins, along the gold trim: by |x| in the middle, by depth from the side of the bust round to the back (by |x| there, the fullest part of the side would count as bare)."""
+    a = np.interp(ax, [0, 36, 40, 47, 52, 60, 70, 78, 84, 88, 92], [282, 290, 300, 316, 319.5, 326, 332, 341, 352, 362, 366]); b = np.interp(z, [-50, -48, -42, -30, -12, 4, 14, 24, 31, 38, 43, 46, 49, 52], [428, 427, 423, 415, 405, 397, 390, 381, 370, 358, 346, 335, 326, 318])
+    return a + np.maximum(ramp(ax, 46, 60), ramp(-z, -26, -6)) * np.maximum(0, b - a)
 def top_art():
-    """Her top from the front as clean line art (one half, mirrored) at 8x, with its mask."""
+    """The front of her top as clean line art (one half, mirrored) at 8x: placket, buttons, ruffles down to the hem, one shade under the bust."""
     from PIL import ImageDraw
-    s, x0, y0 = 8, 274, 296; size = (220 * s, 140 * s); im = Image.new('RGB', size, (248, 249, 253)); ma = Image.new('L', size); d, e = ImageDraw.Draw(im), ImageDraw.Draw(ma); S_, G_, V_, K_ = (203, 209, 229), (150, 156, 184), (86, 36, 150), (38, 16, 66)
+    s, x0, y0 = 8, 274, 280; im = Image.new('RGB', (220 * s, 180 * s), (248, 249, 253)); d = ImageDraw.Draw(im); S_, G_, K_, V_ = (206, 212, 231), (110, 112, 140), (38, 16, 66), (86, 36, 150)
     for m in (False, True):
         q = lambda P: [(((768 - x if m else x) - x0) * s, (y - y0) * s) for x, y in P]
-        def spline(P, k=1.2): P = np.array(P, float); n = np.linspace(0, len(P) - 1, 80); return np.stack([nd.gaussian_filter1d(np.interp(n, np.arange(len(P)), P[:, i]), 80 / len(P) * 0.45 * k, mode='nearest') for i in (0, 1)], 1)
-        def ink(P, w, c, taper=True):      # a pen stroke, thick in the middle
-            P = spline(P); T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); N_ = np.stack([-T[:, 1], T[:, 0]], 1); k = np.linspace(0, 1, len(P)); h = (w / 2 * (np.sin(np.pi * k) ** 0.6 if taper else 1 + 0 * k))[:, None]; d.polygon(q(np.concatenate([P + N_ * h, (P - N_ * h)[::-1]])), fill=c)
-        e.polygon(q([(384, 296), (437, 296), (450, 322), (472, 350), (486, 378), (494, 404), (494, 430), (484, 430), (468, 419), (452, 413), (430, 409.5), (404, 408.5), (394, 383.5), (384, 383.5)]), fill=255)
-        d.polygon(q(np.concatenate([spline([(476, 362), (484, 380), (490, 402), (492, 424)]), spline([(478, 420), (481, 402), (478, 384), (470, 362)])])), fill=S_)
-        d.polygon(q(spline([(421, 398), (440, 391), (458, 392), (474, 402), (482, 412), (470, 409), (452, 403), (436, 400)])), fill=(226, 230, 243))
-        d.polygon(q(np.concatenate([spline([(436, 332), (445, 345), (455, 362)]), spline([(455, 362), (442, 347), (436, 332)])])), fill=S_); ink([(454, 370), (458, 381), (458.5, 394)], 0.9, S_)
-        ruf = [(394, 340), (408, 342), (409.5, 352), (409, 360), (412.5, 362), (411.5, 369), (410.5, 374), (414, 377), (414, 384), (411.5, 390), (411, 398.5), (404, 408.5), (394, 384)]
-        d.polygon(q([(a + 2.4 * (a > 400), b + 1.5) for a, b in ruf[:-2]] + ruf[-2:]), fill=S_); d.polygon(q(ruf), fill=(252, 252, 255)); d.polygon(q([(394, 384), (411.5, 395), (411, 398.5), (404, 408.5)]), fill=S_)
-        for y in (349, 361, 373.5): d.polygon(q([(394, y + 1), (406, y), (394, y + 6)]), fill=S_)
-        for P in ([(394, 350), (402, 348), (409, 349)], [(394, 363), (403, 360.5), (412, 362)], [(394, 375.5), (404, 373), (413.5, 376.5)]): ink(P, 1.1, (110, 112, 140))
-        d.line(q(ruf[1:-2]), fill=(92, 92, 118), width=int(0.9 * s), joint='curve')
-        up, lo = spline([(411, 398.5), (430, 398.8), (452, 402.5), (470, 409), (485, 417), (494, 424)]), spline([(404, 408.5), (430, 409.5), (452, 413), (468, 419), (484, 430), (494, 440)]); d.polygon(q(np.concatenate([up, lo[::-1]])), fill=V_); d.line(q(up), fill=K_, width=int(0.9 * s)); d.line(q(lo), fill=K_, width=int(2.0 * s)); d.line(q([(411, 398.5), (404, 408.5), (394, 384)]), fill=(70, 58, 88), width=int(1.3 * s))
-        d.rectangle([*q([(374.5 if not m else 393.5, 296)])[0], *q([(393.5 if not m else 374.5, 383.5)])[0]], fill=(253, 253, 255)) if not m else None
-    q = lambda P: [((x - x0) * s, (y - y0) * s) for x, y in P]
-    for x in (374, 394): d.line(q([(x, 296), (x, 383.5)]), fill=(120, 122, 148), width=int(0.9 * s))
-    d.line(q([(374, 383.3), (394, 383.3)]), fill=(70, 58, 88), width=int(1.4 * s))
-    for y in (324.5, 344.5, 366): d.ellipse(q([(379.6, y - 4.2), (388.4, y + 4.6)]), fill=K_); d.ellipse(q([(380.4, y - 3.6), (387.6, y + 3.6)]), fill=V_); d.ellipse(q([(381.4, y - 2.8), (384.2, y - 0.8)]), fill=(140, 92, 206))
-    im = np.asarray(im, np.float32); return np.stack([nd.gaussian_filter(im[..., i], 1.8) for i in range(3)] + [nd.gaussian_filter(np.asarray(ma, np.float32) / 255, 3)], -1)
-def tidy(p, n, r, t):
-    """Wipe what the drawings leave on the top where a part of its own lies now: the painted gold trim, smudges past it, straps' stubs, the smear under the ruffle."""
-    ax = np.abs(p[:, 0]); L = TRIMLINE; q = np.stack([ax, p[:, 1], p[:, 2]], 1); d, i = FACE['tree'](L).query(q); T = np.gradient(L, axis=0)[i]; o = np.stack([L[i, 0], 0 * ax, L[i, 2] - 5], 1); B = np.cross(T, o); B /= np.linalg.norm(B, axis=1, keepdims=True); s_ = ((q - L[i]) * B).sum(1) * SIDE_IN     # > 0 on the cloth's side
-    near = ramp(-d, -34, -24) * (r > 312) * (r < 440); gold = near * ramp(t[:, 1] - t[:, 2], 12, 20); band = near * ramp(-np.abs(s_), -13, -8); cloth = np.where((r > 372)[:, None], [212, 217, 236.], [244, 245, 250.]); k = np.maximum(gold, band)[:, None]
-    t = t * (1 - k) + k * np.where((s_ > 0)[:, None], cloth, SKIN); k = (near * ramp(-s_, 2, 5) * (ax > 40) * (d < 52) * (n[:, 2] > -0.6))[:, None]; t = t * (1 - k) + k * SKIN
-    # the side of the top by rule: white with one clean shaded step under the arm
-    z = p[:, 2]; edge = np.interp(z, [-40, 5, 40, 80], [366, 372, 386, 396]) + 3 * np.sin(z / 8.5) + 1.5 * np.sin(z / 4.1 + 1); side_c = np.where((r > edge)[:, None], [206, 212, 231.], [246, 247, 252.]); f = ramp(r - edge, -0.6, 0.6)[:, None]; side_c = np.array([246, 247, 252.]) * (1 - f) + f * np.array([206, 212, 231.])
-    k = (ramp(ax, 56, 66) * (1 - ramp(n[:, 2], 0.3, 0.45)) * (s_ > 2) * (r > 316) * (r < 450) * ramp(z, -44, -34) * ramp(t.min(1), 105, 135) * ramp(t[:, 2] - t[:, 0], -14, -6))[:, None]; t = t * (1 - k) + k * side_c
-    k = ((ax > 58) * (n[:, 2] > 0) * (s_ > 2) * (d < 60) * (r > 312) * (r < 392) * np.maximum(ramp(t[:, 0] - t[:, 2], -3, 2), ramp(-t.min(1), -205, -190)))[:, None]; t = t * (1 - k) + k * [246, 247, 252.]
-    e = r - np.interp(z, [-45, -20, 0, 10, 40, 70, 90], [450.6, 450, 447.5, 443.6, 432, 421.8, 417.7]); w = ramp(ax, 56, 66) * (1 - ramp(n[:, 2], 0.3, 0.45)) * (ax < 99) * ramp(z, -44, -34)      # its hem runs on to the back's
-    k = (w * ramp(e, 3, 5) * (e < 26) * ramp(-t.sum(1), -640, -600))[:, None]; t = t * (1 - k) + k * SKIN * [0.95, 0.88, 0.88]; k = (w * ramp(-np.abs(e), -5.4, -4.6))[:, None]; t = t * (1 - k) + k * np.where((np.abs(e) > 3.9)[:, None], [48, 16, 88.], np.where((e > 1)[:, None], [70, 24, 134.], [84, 32, 152.]))
-    k = ((n[:, 2] > 0) * ramp(r, 545, 551) * (ax < 90))[:, None]; t = t * (1 - k) + k * SKIN
-    k = (ramp(-ax, -30, -22) * ramp(r, 386, 392) * (r < 416) * ramp(0.62 - n[:, 2], 0, 0.2) * ramp(-t.sum(1), -500, -400))[:, None]; t = t * (1 - k) + k * [222, 176, 168.]
-    fr = n[:, 2] > 0; k = ((np.abs(ax - 50) < 11) * ramp(r, 405, 407) * (r < 430) * fr * ramp(t[:, 2], 224, 230))[:, None]; t = t * (1 - k) + k * np.array([240, 206, 195.])
-    k = (fr & (r > 425) & (r < 556))[:, None]; t = np.where(k, np.minimum(t, [253, 232, 223]), t)
-    k = (fr * (ax < 82) * (ax > 38) * ramp(r, 284, 288) * ramp(-r, -319, -315))[:, None]; t = t * (1 - k) + k * np.where((ax < 54)[:, None], [236, 238, 247.], SKIN)     # beside the bow: the halter's edge, then skin
-    k = (fr * ramp(-ax, -19, -15) * ramp(r, 267, 269) * ramp(-r, -291, -288))[:, None]; return t * (1 - k) + k * np.array([196, 207, 228.])
+        def spline(P): P = np.array(P, float); n = np.linspace(0, len(P) - 1, 90); return np.stack([nd.gaussian_filter1d(np.interp(n, np.arange(len(P)), P[:, i]), 90 / len(P) * 0.5, mode='nearest') for i in (0, 1)], 1)
+        def ink(P, w, c):      # a pen stroke, thick in the middle
+            P = spline(P); T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); N_ = np.stack([-T[:, 1], T[:, 0]], 1); h = (w / 2 * np.sin(np.pi * np.linspace(0.02, 0.98, len(P))) ** 0.6)[:, None]; d.polygon(q(np.concatenate([P + N_ * h, (P - N_ * h)[::-1]])), fill=c)
+        d.polygon(q(np.concatenate([spline([(394, 412), (420, 417), (446, 416), (466, 407), (479, 391), (486, 372), (489, 352)]), [(500, 352), (500, 460), (394, 460)]])), fill=S_)
+        ink([(428, 330), (437, 346), (448, 360)], 0.8, S_); ink([(436, 326), (448, 342), (462, 354)], 1.0, S_); ink([(456, 380), (460, 398), (458, 418), (452, 438)], 0.6, G_)
+        for i, y in enumerate(np.arange(312, 446, 16.5)):      # one ruffle: a flounce that opens downwards, its fold shaded
+            w = 1.6 * np.sin(i * 2.3); P = [(394, y - 2), (403, y - 2.5), (409.5 + w, y - 1), (408 + w, y + 5), (411 + w, y + 10), (409 + w, y + 14.5), (402, y + 16), (394, y + 15.5)]
+            d.polygon(q([(a + 2.2 * (a > 400), b + 1.6) for a, b in P]), fill=S_); d.polygon(q(P), fill=(252, 252, 255) if y < 402 else (228, 232, 244)); d.polygon(q([(394, y + 1), (405 + w, y), (400, y + 3.5), (394, y + 6)]), fill=S_); ink([(395, y + 9), (401, y + 8), (406 + w, y + 11)], 0.8, S_); ink([(394, y - 2), (403, y - 2.5), (409.5 + w, y - 1)], 0.9, G_)
+            ink([(409.5 + w, y - 1.5), (408 + w, y + 5), (411 + w, y + 10), (409 + w, y + 15)], 1.1, (84, 80, 112))
+    q = lambda P: [((x - x0) * s, (y - y0) * s) for x, y in P]; d.rectangle([*q([(374, 280)])[0], *q([(394, 412)])[0]], fill=(253, 253, 255)); d.rectangle([*q([(374, 412)])[0], *q([(394, 460)])[0]], fill=(222, 227, 241))
+    for x in (374, 394): d.line(q([(x, 280), (x, 460)]), fill=(120, 122, 148), width=int(0.9 * s))
+    for y in (324.5, 345, 366, 387, 408, 428): d.ellipse(q([(379.6, y - 4.4), (388.4, y + 4.4)]), fill=K_); d.ellipse(q([(380.4, y - 3.6), (387.6, y + 3.6)]), fill=V_); d.ellipse(q([(381.4, y - 2.8), (384.2, y - 0.8)]), fill=(140, 92, 206))
+    im = np.asarray(im, np.float32); return np.stack([nd.gaussian_filter(im[..., i], 1.8) for i in range(3)], -1)
+BODY = {}
+def stage():
+    """Her top as a garment of its own: cloth over the torso, cut along the trim and the hem. It falls straight from the bust to the ribs."""
+    g, m, zF, zB, weights = (BODY[k] for k in ('g', 'm', 'zF', 'zB', 'weights')); m2 = nd.binary_dilation(m, iterations=2); far = nd.distance_transform_edt(~m, return_distances=False, return_indices=True); a, b = zF[tuple(far)], zB[tuple(far)]
+    z = nd.gaussian_filter1d(nd.grey_closing(a, (1, 61)), 5, axis=1); z = np.maximum(a, z * 0.75 + a * 0.25); 
+    for i in range(393, 470): z[i] = np.maximum(z[i], z[i - 1] - 0.42)
+    z = np.maximum(a, nd.gaussian_filter(z, 2)); BODY['cloth'] = z; fs = np.minimum(BODY['fT'] - 2.6, g.slab(m2, (z + 2.6).astype(np.float32), (b - 2.4).astype(np.float32)))
+    fs = np.minimum(fs, np.maximum(BODY['f'] - 2.6, np.abs(g.c - CX)[None, :, None] - 101))      # where shoulder and chest flow together the cloth lies on both
+    r_, x_, z_ = g.r[:, None, None], np.abs(g.c - CX)[None, :, None], g.z[None, None, :]; f = np.maximum(np.maximum(fs, (armhole(x_, z_) - r_) * 0.8), r_ - HEM(z_)).astype(np.float32)
+    v, t = surface(g, f, 16000, 3); tr = BODY['v']; FACE['trunk'] = np.concatenate([v[SOLE - v[:, 1] < HEM(v[:, 2]) - 4], tr[SOLE - tr[:, 1] < armhole(np.abs(tr[:, 0]), tr[:, 2]) + 1]]); art = top_art()
+    def colour(p, n):
+        r, ax, z = SOLE - p[:, 1], np.abs(p[:, 0]), p[:, 2]; put = lambda c, k, q: c * (1 - np.clip(k, 0, 1)[:, None]) + np.clip(k, 0, 1)[:, None] * np.array(q, float)
+        edge = np.interp(z, [-50, -20, 10, 40, 80], [447, 440, 414, 386, 380]) + 2.5 * np.sin(z / 8.5) + 1.2 * np.sin(z / 4.1 + 1); c = put(np.tile([247., 248, 252], (len(p), 1)), ramp(r - edge, -0.6, 0.6), [206, 212, 231])      # side and back: white, one clean shaded step
+        q = np.stack([nd.map_coordinates(art[..., i], [(r - 280) * 8, (p[:, 0] + CX - 274) * 8], order=1, mode='nearest') for i in range(3)], 1); k = (ramp(n[:, 2], 0.1, 0.3) * (1 - ramp(ax, 90, 98)))[:, None]; c = c * (1 - k) + k * q
+        k = ((1 - ramp(at8b(BSD, p[:, 0], r), 1.5, 4)) * (n[:, 2] > 0) * (ax < 62))[:, None]; c = c * (1 - k) + k * [206, 211, 232.]      # the bow's shadow
+        e = HEM(z) - r; c = put(c, 1 - ramp(e, 9.2, 9.8), [40, 18, 80]); c = put(c, 1 - ramp(e, 7.8, 8.4), [86, 36, 150]); c = put(c, 1 - ramp(e, 0.9, 1.5), [40, 18, 80]); return put(c, ramp(-n[:, 1], 0.75, 0.85) * (e < 1.5), [40, 18, 80])
+    def sewn(p):      # below the armpit the cloth stays with the ribs when the arm goes up
+        w = weights(p); arm = [BN.index(k + s_) for k in ('UpperArm', 'LowerArm', 'Hand') for s_ in 'LR']; q = ramp(SOLE - p[:, 1], 345, 372)[:, None]; off = w[:, arm] * q; w[:, arm] -= off; w[:, BN.index('Chest')] += off.sum(1); return w
+    return v, t, colour, sewn
 def body():
     # outline of the torso, with what the bow, locks and skirt hide drawn on
     a, b = runs(F['torso'] & (np.abs(X) < 130), 345, 556); r = np.arange(H)
@@ -516,10 +517,10 @@ def body():
     loft = mid + (zf[:, None] - mid) * dome(u, 2.2)
     # chest and belly from the depth map (0..255 → side view column measured on the drawings), rounded off to the outline
     seen = F['torso'] & (R > 312) & (R < 556); far = nd.distance_transform_edt(~seen, return_distances=False, return_indices=True)
-    dep = nd.gaussian_filter(ZC - (243 + 1.36 * (254 - DF))[tuple(far)], 2.5); w = ramp(R, 305, 335) * (1 - ramp(R, 424, 452))      # below the bust the depth map holds the straps (two sharp ridges down the belly): the side profile, rounded off, instead
+    dep = nd.gaussian_filter(ZC - (243 + 1.36 * (254 - DF))[tuple(far)], 5); w = ramp(R, 305, 335) * (1 - ramp(R, 424, 452))      # below the bust the depth map holds the straps (two sharp ridges down the belly): the side profile, rounded off, instead
     z0 = loft * (1 - w) + w * (mid + (np.maximum(dep, mid) - mid) * dome(u, 5.0))
     bust = np.maximum(np.exp(-((X - 52) / 40) ** 2), np.exp(-((X + 52) / 40) ** 2)) * np.exp(-((R - 392) / 40) ** 2)
-    zF = relief(m, z0.astype(np.float32), np.where(((seen & (R < 440)) | (R < 312))[..., None], NF, [0, 0, 1]), 0.05, 0.8)
+    zF = relief(m, z0.astype(np.float32), np.where((R < 312)[..., None], NF, [0, 0, 1]), 0.05, 0.8)
     zF = nd.gaussian_filter(zF, 1.0); zB = mid + (zb[:, None] - mid) * dome(u, np.where(R > 545, 2.1, 2.5))
     zB = zB + 5 * np.exp(-(X / 7) ** 2) * ramp(R, 320, 350) * (1 - ramp(R, 545, 600))    # the hollow of the spine
     g = Grid(210, 740, 62, 708, -72, 150, 1.8); f = g.slab(m, zF, zB) + 5 * ramp(g.r, 568, 578)[:, None, None].astype(np.float32); fT = f; fA = np.full_like(f, 99); arms = {}
@@ -532,36 +533,27 @@ def body():
         box = np.stack(np.meshgrid(SOLE - g.r, g.c - CX, g.z, indexing='ij'), -1)[..., [1, 0, 2]].astype(np.float32); fa = smin(fa, caps(box, np.array([[q[0, 0], SOLE - 520, armZ[520]], [q[1, 0], SOLE - 566, armZ[566]], [sg * 234, SOLE - 604, ZC - 396], [sg * 242, SOLE - 630, ZC - 392]]), [q[0, 1] - 2, q[1, 1] - 1, 12.5, 10]).astype(np.float32), 5.0)
         fA = np.minimum(fA, fa); f = smin(f, fa, np.where(g.r[:, None, None] < 400, 7.0, 0.01))
     v, t = surface(g, f, 34000, 4); FACE['neck'] = v[(np.abs(v[:, 0]) < 75) & (v[:, 1] < SOLE - 246) & (v[:, 1] > SOLE - 306)]; FACE['chest'], FACE['trunk'] = zF, v[(np.abs(v[:, 0]) < 112) & (v[:, 1] > SOLE - 470) & (v[:, 1] < SOLE - 300)]
-    tart = top_art(); global TRIMLINE, SIDE_IN; from scipy.spatial import cKDTree; FACE['tree'] = cKDTree; TRIMLINE, o_, _, B_, _ = trim_line(); SIDE_IN = np.sign((np.cross(np.gradient(TRIMLINE, axis=0)[30], o_[30]) @ np.array([-0.5, -0.5, 0.4])))
-    r4 = f4[..., :3].astype(np.float32); sharp = nd.gaussian_filter(nd.binary_erosion((ok0 := fgF & F['torso'] & ~F['hair'] & (np.abs(X) < 112)) & (R > 300) & (R < 556), iterations=2).astype(np.float32), 0.8)
-    strap = nd.binary_dilation((np.abs(np.abs(X) - 50) < 9) & (R > 415) & (R < 566)); hem = 409 + 0.0 * R
+    from scipy.spatial import cKDTree; FACE['tree'] = cKDTree; BODY.update(g=g, m=m, zF=zF, zB=zB, fT=fT, f=f, v=v)
+    strap = nd.binary_dilation((np.abs(np.abs(X) - 50) < 9) & (R > 415) & (R < 566))
     skin = np.array([253, 229, 218.]); ok = fgF & (F['torso'] | F['armL'] | F['armR'] | (F['face'] & (R > 262) & (np.abs(X) < 24))) & ~F['hair']
     dark = nd.binary_dilation(F['hair'] | F['skirt'], iterations=2)
     arm = arms['armL'] | arms['armR']; tor = ok & ~arm & ~dark & (R < 562) & ~(strap & (front4[..., 0] < 215))
-    imT = fill(front4, tor | (ok & ~dark & (R < 352) & (np.abs(X) < 112)), 2, 3.0); imA = soft(front4, arm & fgF & ~dark, 3); low = ramp(R, 455, 470)[..., None]; imT = imT * (1 - low) + low * soft(front4, tor & (R > 440) & (np.abs(X) < 84), 3)
-    # the side of the top from the side view; behind her arm its lines run on to where the back view has them
-    beh = np.clip((C - 370) / 55, 0, 1.2); sr_ = R - beh * np.interp(R, [380, 400, 425, 445, 462, 480], [0, 22, 22, 13, 11, 0]); imS = np.stack([nd.map_coordinates(side[..., i], [sr_, np.minimum(C, 371)], order=1) for i in range(3)], -1)
-    q = (np.abs(R - 344) < 2) & (np.abs(X) > 60) & (front4[..., 0] - front4[..., 2] > 60) & F['torso']; TRIM = 342 - float(np.median(ZC - zF[q])); print('trim shift', TRIM, X[q].min(), X[q].max())     # the gold trim: side view column minus where the front view puts it
-    imS = np.where((R > 474)[..., None], soft(side, S['torso'] & (C > 276) & (C < 372) & (R > 470) & (R < 552) & (side.sum(-1) > 560), 3), imS); imS = np.where((R < 300)[..., None], SKIN, imS); pit = (C > 340) & (R < 418) & (imS[..., 0] - imS[..., 2] > 12) & (imS[..., 0] - imS[..., 2] < 75) & (imS.sum(-1) > 480); pit = nd.gaussian_filter(nd.binary_opening(pit).astype(np.float32), 1)[..., None]; imS = imS * (1 - pit) + pit * SKIN
+    imT = soft(front4, tor & (R > 440) & (np.abs(X) < 84), 3); imA = soft(front4, arm & fgF & ~dark, 3)
     gl = S['armL'] & (C > 326) & (C < 440) & ~((R > 612) & (side.sum(-1) < 560)); imG = soft(side, gl & (R > 300), 1)
     nskin = np.median(front4[(R > 250) & (R < 262) & (np.abs(X) < 14)], 0)
-    gap = BM['torso'] & ~nd.binary_dilation(BM['hair'], iterations=2) & (np.abs(X) < 74) & (R > 330) & (R < 552)
-    bk = backM.copy(); stp = (np.abs(np.abs(X) - 52) < 12) & (R > 462); gap &= ~stp
-    imK = np.where(((R > 474) | (R < 412))[..., None], soft(bk, gap, 3), fill(bk, gap, 2, 6.0)); nk = R < 330; imK = np.where(nk[..., None], skin * [0.99, 0.96, 0.96], imK)
-    collar = (R > 262) & (R < 284); imK = np.where(collar[..., None], [226, 230, 243], imK)
     def colour(p, n):
         r, c = SOLE - p[:, 1], p[:, 0] + CX; q = [(g.r[0] - r) / g.s, (c - g.c[0]) / g.s, (p[:, 2] - g.z[0]) / g.s]
         isarm = (nd.map_coordinates(fA, q, order=1, mode='nearest') < nd.map_coordinates(fT, q, order=1, mode='nearest')) & (np.abs(p[:, 0]) > 62)
-        col = ZC - p[:, 2]; nx = np.abs(n[:, 0]); t = blend(p, n, [(np.maximum(n[:, 2] + 0.15, 0), imT, r, c), (np.maximum(-n[:, 2] - 0.1, 0), imK, r, c), (np.maximum(nx - 0.12, 0) * ramp(r, 336, 346) * ramp(col, 298, 326) * ramp(np.abs(p[:, 0]), 46, 60), imS, r, col + np.interp(r, [345, 396], [TRIM, 0]))], 5)
-        k = (np.clip(nd.map_coordinates(sharp, [r, c], order=1) * 3 - 2, 0, 1) * ramp(n[:, 2], 0.4, 0.62) * ~((np.abs(np.abs(p[:, 0]) - 50) < 8) & (r > 404)))[:, None]; rr, cc = x4(r, c); t = t * (1 - k) + k * np.stack([nd.map_coordinates(r4[..., i], [rr, cc], order=1) for i in range(3)], 1)
-        q_ = np.stack([nd.map_coordinates(tart[..., i], [(r - 296) * 8, (c - 274) * 8], order=1) for i in range(4)], 1); k = q_[:, 3] * ramp(n[:, 2], 0.12, 0.3) * (r > 300) * (r < 434) * (p[:, 2] > 0) * (1 - ramp(np.abs(p[:, 0]), 90, 98)); k = (k * ~isarm)[:, None]; t = t * (1 - k) + k * q_[:, :3]
-        k = ((1 - ramp(at8b(BSD, p[:, 0], r), 1.5, 4)) * (n[:, 2] > 0) * (p[:, 2] > 10) * (np.abs(p[:, 0]) < 62))[:, None]; t = t * (1 - k) + k * np.where((t[:, 0] - t[:, 2] > 14)[:, None], [226, 184, 178.], [206, 211, 232.])     # the bow is a part of its own: its shadow
+        col = ZC - p[:, 2]; nx = np.abs(n[:, 0]); ax = np.abs(p[:, 0]); t = np.tile(SKIN * 1.0, (len(p), 1))      # clean skin; what is drawn on it is painted here, nothing is pasted from the pictures but the navel
+        k = (ramp(-ax, -16, -9) * ramp(r, 482, 490) * (1 - ramp(r, 526, 534)) * (n[:, 2] > 0.5))[:, None]; t = t * (1 - k) + k * np.stack([nd.map_coordinates(imT[..., i], [r, c], order=1) for i in range(3)], 1)
+        k = ((p[:, 2] < -20) * (1 - ramp(ax, 1.0, 2.6)) * ramp(r, 462, 480) * (1 - ramp(r, 540, 556)) * 0.55)[:, None]; t = t * (1 - k) + k * [226, 176, 168.]      # the spine
+        e = r - HEM(p[:, 2]); k = (ramp(e, -2, 0) * (1 - ramp(e, 6.5, 7.5)))[:, None]; t = t * (1 - k) + k * [232, 190, 186.]      # the shadow her top throws
+        k = (ramp(r - armhole(ax, p[:, 2]), 3, 4) * (e < -4))[:, None]; t = t * (1 - k) + k * [214, 219, 236.]      # and under it a plain vest
         # neck, collar and what lies behind the bow, painted
         r_ = r; r = r - 11 * (1 - ramp(np.abs(p[:, 0]), 6, 24)) * (n[:, 2] > 0); nk = np.where((r < 264)[:, None], nskin, np.where((r < 286)[:, None], [188, 201, 222.], SKIN)); nk = np.where((np.abs(r - 264) < 1.1)[:, None], [84, 74, 110.], nk); nk = np.where((np.abs(r - 286) < 1.0)[:, None], [120, 110, 150.], nk); r = r_
         k = np.maximum(ramp(col, 336, 346), (np.abs(p[:, 0]) > 17) * ramp(-n[:, 2], -0.72, -0.6) * (r < 280)) * (1 - ramp(r, 306, 316)); t = t * (1 - k[:, None]) + nk * k[:, None]
-        sg = np.sign(p[:, 0]); inner = n[:, 0] * sg < 0; sh = np.where(inner, 24 * (1 - ramp(r, 620, 650)), 0); arm_ = blend(p, n, [(np.abs(n[:, 2]) * (1 - 0.6 * ramp(r, 625, 650)) + 0.02, imA, r, c), (np.maximum(nx - 0.15, 0) * ramp(r, 562, 574), imG, r - sh, col)], 7)
-        k = ramp(r, 400, 440)[:, None]; arm_ = arm_ * (1 - k) + k * SKIN * (1 - 0.05 * ramp(-n[:, 0] * np.sign(p[:, 0]), 0.55, 0.75)[:, None] * [0.3, 1, 1]) * (1 - 0.1 * ramp(r, 590, 598)[:, None] * [0.7, 1.2, 1.1])
-        t = tidy(p, n, r, t); out = np.where(isarm[:, None], arm_, t); k = ((SOLE - p[:, 1] > 318) & (r < 404) & isarm & (np.abs(p[:, 0]) < 126) & (n[:, 2] > -0.5))[:, None] * ramp(128 - np.abs(p[:, 0]), 0, 8)[:, None]; out = out * (1 - k) + k * SKIN; low = ramp(r, 566, 574)[:, None]     # under the skirt: plain shorts
+        arm_ = SKIN * (1 - 0.05 * ramp(-n[:, 0] * np.sign(p[:, 0]), 0.55, 0.75)[:, None] * [0.3, 1, 1]) * (1 - 0.1 * ramp(r, 590, 598)[:, None] * [0.7, 1.2, 1.1])
+        out = np.where(isarm[:, None], arm_, t); k = ((SOLE - p[:, 1] > 318) & (r < 404) & isarm & (np.abs(p[:, 0]) < 126) & (n[:, 2] > -0.5))[:, None] * ramp(128 - np.abs(p[:, 0]), 0, 8)[:, None]; out = out * (1 - k) + k * SKIN; low = ramp(r, 566, 574)[:, None]     # under the skirt: plain shorts
         return np.where((np.abs(p[:, 0]) < 122)[:, None] & (r > 560)[:, None], out * (1 - low) + low * np.array([74, 34, 140.]), out)
     def weights(p):
         r = SOLE - p[:, 1]; w = chain(p, ['Head', 'Neck', 'Chest', 'Spine', 'Hips'], [(246, 8), (286, 14), (478, 45), (575, 35)])
@@ -571,7 +563,7 @@ def body():
             ax2 = (h - e) / np.linalg.norm(h - e); lo = ramp((p - e) @ ((ax + ax2) / np.linalg.norm(ax + ax2)), -20, 20); ha = ramp((p - h) @ ax2, -10, 10)
             w *= (1 - a)[:, None]; w += W_(p, **{'UpperArm' + n: a * (1 - lo), 'LowerArm' + n: a * lo * (1 - ha), 'Hand' + n: a * lo * ha})
         return w
-    return v, t, colour, weights
+    BODY['weights'] = weights; return v, t, colour, weights
 
 # ------------------------------------------------------------ head
 # ------------------------------------------------------------ face that moves: lids, lashes, eyes behind them, mouth (movements: gnm_face.py)
@@ -674,15 +666,19 @@ def head():
         brow = p[:, 0] < -12; mr, mc = x4(r, CX - p[:, 0]); mk = (ramp(r, 146, 149) * (1 - ramp(r, 176, 179)) * brow * ramp(-p[:, 0], 13, 17) * (n[:, 2] > 0.1))[:, None]     # her other brow is behind the bangs: the open one, mirrored
         a = a * (1 - mk) + mk * np.stack([nd.map_coordinates(r4[..., i], [mr, mc], order=1) for i in range(3)], 1); col = ZC - p[:, 2]; b = np.maximum(ramp(col, 334, 340), ramp(p[:, 0], -20.5, -18.5) * (1 - ramp(p[:, 0], 15, 17)) * ramp(r, 144, 148) * (1 - ramp(r, 194, 199)))[:, None]; a = a * (1 - b) + b * pick(plain, r, c)
         e = (ramp(ZC - p[:, 2], 367, 370) * np.maximum(ramp(np.abs(n[:, 0]), 0.4, 0.6), np.abs(p[:, 0]) > 57.5) * ramp(r, 176, 179) * (r < 240))[:, None]; return a * (1 - e) + e * pick(ear, r, ZC - p[:, 2])
+    emS = nd.gaussian_filter(nd.binary_erosion(em, iterations=1).astype(np.float32), 1.2)
     cheek = pick(plain, np.full(9, 216.), CX + np.linspace(-14, 14, 9)).mean(0)
     def painted(p, n):
         """The lashes, the eyes and the lip line are parts of their own: only skin here."""
-        ax, r = np.abs(p[:, 0]), SOLE - p[:, 1]; k = (np.maximum(1 - ramp(at8(LSD, ax, r), 1.2, 2.4), 1 - ramp(at8(EYE, ax, r), -0.2, 0.5)) * (n[:, 2] > 0.05) * (p[:, 2] > 5))[:, None]; a = colour(p, n) * (1 - k) + k * pick(plain, r, p[:, 0] + CX)
-        k = ((ax > 40) * (ax < 52) * ramp(r, 190, 191.5) * (1 - ramp(r, 199, 202)) * (p[:, 2] > 5) * (n[:, 2] > 0.05))[:, None]; a = a * (1 - k) + k * pick(plain, r, p[:, 0] + CX)
+        # skin is one clean tone; only the brows, the nose and the ear come from the drawings, each inside a soft mask
+        ax, r = np.abs(p[:, 0]), SOLE - p[:, 1]; h = ZC - p[:, 2]; on = (n[:, 2] > 0.1) * (p[:, 2] > 5); keep = np.maximum(ramp(ax, 8, 12) * (1 - ramp(ax, 50, 54)) * ramp(r, 149, 152) * (1 - ramp(r, 162, 166)), (1 - ramp(ax, 5, 8)) * ramp(r, 196, 200) * (1 - ramp(r, 209.5, 211))) * on
+        lids = ramp(ax, 9, 12) * (1 - ramp(ax, 53, 57)) * ramp(r, 164, 168) * (1 - ramp(r, 196, 200)) * on; e_ = np.clip(nd.map_coordinates(emS, [r, h], order=1) * 2.4 - 1.0, 0, 1) * (np.maximum(ramp(np.abs(n[:, 0]), 0.3, 0.5), ax > 57.5)) * (ax > 50); keep = np.maximum(np.maximum(keep, lids), e_)[:, None]; raw = colour; clean = lambda q, m_: np.where(keep > 0, raw(q, m_), 0) * keep + (1 - keep) * cheek
+        k = (np.maximum(1 - ramp(at8(LSD, ax, r), 1.2, 2.4), 1 - ramp(at8(EYE, ax, r), -0.2, 0.5)) * (n[:, 2] > 0.05) * (p[:, 2] > 5))[:, None]; a = clean(p, n) * (1 - k) + k * cheek
+        k = ((ax > 40) * (ax < 52) * ramp(r, 190, 191.5) * (1 - ramp(r, 199, 202)) * (p[:, 2] > 5) * (n[:, 2] > 0.05))[:, None]; a = a * (1 - k) + k * cheek
         # cheeks by rule: the drawn blush ends in hair tips and hard edges
         k = (ramp(ax, 14, 26) * (1 - ramp(ax, 55, 58.5)) * ramp(r, 196.5, 199.5) * (1 - ramp(r, 224, 238)) * (n[:, 2] > 0.02) * (p[:, 2] > 0))[:, None]; red = (0.62 * np.exp(-((ax - 39) / 11) ** 2 - ((r - 206) / 7.5) ** 2))[:, None]; a = a * (1 - k) + k * (cheek * (1 - red) + red * np.array([247, 196, 196.]))
-        h = ZC - p[:, 2]; k = (ramp(ax, 30, 36) * ramp(h, 334, 346) * np.maximum(ramp(r, 205, 216), ramp(h, 393, 397)))[:, None]; a = a * (1 - k) + k * (SKIN - ramp(r - 217 - 1.06 * np.maximum(370 - h, 0), 0, 1.5)[:, None] * [26, 50, 48])
-        q = r - lipline(p[:, 0]); k = ((1 - ramp(np.abs(q), 2.6, 4)) * (1 - ramp(np.abs(p[:, 0]), 15.5, 17.5)) * (p[:, 2] > 5))[:, None]; f = np.clip(q / 9 + 0.5, 0, 1)[:, None]; lip = pick(plain, r - q - 4.5, p[:, 0] + CX) * (1 - f) + f * pick(plain, r - q + 4.5, p[:, 0] + CX); return a * (1 - k) + k * lip
+        k = (ramp(r - 217 - 1.06 * np.maximum(370 - h, 0), 0, 1.5) * ramp(ZC - p[:, 2], 324, 328))[:, None] * (1 - e_[:, None]); a = a * (1 - k) + k * (SKIN - np.array([26, 50, 48]))      # under the jaw
+        q = r - lipline(p[:, 0]); k = ((1 - ramp(np.abs(q), 2.6, 4)) * (1 - ramp(np.abs(p[:, 0]), 15.5, 17.5)) * (p[:, 2] > 5))[:, None]; f = np.clip(q / 9 + 0.5, 0, 1)[:, None]; lip = cheek; return a * (1 - k) + k * lip
     return v, t, painted, lambda p: W_(p, Head=1.0)
 
 def patch(x0, x1, r0, r1, s, dz):
@@ -892,9 +888,9 @@ def crown():
     for f in (1, -1): B_.charm([(0, 6.2), (3, 1.8), (6, 0), (3, -1.8), (0, -6), (-3, -1.8), (-6, 0), (-3, 1.8)], at([(384, 36.8)], 0.3 * f)[0], (0, 0, f), 2.4, 'Head', rim=0.5); B_.charm([(0, 3), (3, 6), (7, 6.5), (5.5, 0), (0, -9.5), (-5.5, 0), (-7, 6.5), (-3, 6)], at([(384, 59.5)], 0.5 * f)[0], (0, 0, f), 3, 'Head', rim=0.6)
     return B_.part()
 def braces():
-    P = []; 
+    P = []
     for sg in (-1, 1):
-        r = np.linspace(404, 566, 30); x = np.interp(r, [404, 566], [51, 48]) * sg; zf = ZC - np.interp(r, [404, 412, 440, 540, 566], [254, 248, 253, 270, 275]); hw = 4.6
+        r = np.linspace(437, 566, 26); x = np.interp(r, [404, 566], [51, 48]) * sg; hw = 4.6; at = lambda a, r, c: nd.map_coordinates(a, [r, c + CX], order=1); skin_ = np.maximum(at(BODY['zF'], r, x - 5), at(BODY['zF'], r, x + 5)) + 1.5; zf = np.maximum(np.interp(r, [437, 540, 566], [float(at(BODY['cloth'], [440.], x[:1])[0]) - 1, ZC - 270, ZC - 275]), nd.gaussian_filter1d(skin_, 1.5, mode='nearest'))      # they hang from the hem of the top
         rows = np.stack([np.stack([x + a, SOLE - r, zf + b], 1) for a, b in ((-hw, -1), (hw, -1), (hw, 1.2), (-hw, 1.2))], 1); n = len(r); q = []
         for i in range(n - 1):
             for k in range(4): a, b = i * 4 + k, i * 4 + (k + 1) % 4; q += [(a, a + 4, b), (b, a + 4, b + 4)]
@@ -903,7 +899,7 @@ def braces():
     if np.einsum('ij,ij->i', normals(v, t), v - np.repeat([P[0][0].mean(0), P[1][0].mean(0)], len(P[0][0]), 0)).mean() < 0: t = t[:, ::-1]
     return v, t, lambda p, n: np.where(np.abs(np.abs(p[:, 0]) - 49.5)[:, None] > 3.7, [58, 24, 118], [98, 60, 178]).astype(float), lambda p: chain(p, ['Chest', 'Spine', 'Hips'], [(478, 45), (575, 35)])
 
-part('body', body); part('glove', glove); part('bow', lambda: (lambda v, *q: (v + [0, 0, 2.5], *q))(*bow())); part('trim', ribbon); part('head', head); part('eyes', eyes); part('lash', lash); part('mouth', mouth); part('legR', lambda: leg(-1)); part('legL', lambda: leg(1)); part('cuffR', lambda: cuff(-1)); part('cuffL', lambda: cuff(1)); part('skirt', skirt); part('tulle', lambda: skirt('tulle')); part('charms', charms)
+part('body', body); part('stage', stage); part('glove', glove); part('bow', lambda: (lambda v, *q: (v + [0, 0, 2.5], *q))(*bow())); part('trim', ribbon); part('head', head); part('eyes', eyes); part('lash', lash); part('mouth', mouth); part('legR', lambda: leg(-1)); part('legL', lambda: leg(1)); part('cuffR', lambda: cuff(-1)); part('cuffL', lambda: cuff(1)); part('skirt', skirt); part('tulle', lambda: skirt('tulle')); part('charms', charms)
 part('cap', cap); part('fringe', fringe); part('tail', tail); part('loose', loose); part('crown', crown); part('braces', braces)
 
 TURN = 0.62

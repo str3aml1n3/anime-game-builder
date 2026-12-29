@@ -2,18 +2,19 @@
 
 One item per run, finished and checked. Move done items to the bottom with the date.
 
-0. **Shape against the drawings (user, 2026-12-29: "ensure pixel by pixel match on all sides, faces shapes etc"), before anything else.** Work through [likeness-checklist.md](likeness-checklist.md): first item marked ✗ or ~, then update its marks.
+0. **Shape against the drawings (user, 2026-12-29: "ensure pixel by pixel match on all sides, faces shapes etc"), before anything else.** Work through [likeness-checklist.md](likeness-checklist.md): first item marked ✗ or ~, then update its marks. Work on a part follows its page in [workflows/](workflows/README.md). Next parts: boots of their own, straps and side stars on the back, skirt pleats and frill, long hair from behind, gold trim up to the bow.
 1. Movement: sit, turn on the spot, jump, start and stop of a walk, look at the pointer with the eyes.
 2. Face: more eye shapes and brows, glasses, freckles, make-up; tears and sweat marks.
 3. VRM export (humanoid map, spring bones, expressions), so models open in VTuber apps.
-4. Lighter base mesh for phones (259 k triangles, 15 MB now) with levels of detail.
+4. Twist bones for forearm and upper arm. Lighter base mesh for phones (285 k triangles, 16 MB now) with levels of detail.
 5. The other girls of the dating game as presets, matched against their drawings.
 6. More clothes: ankle socks, a dress, modelled laces, a hat; a tie or ribbon as its own choice.
 7. More hair: high side ponytail, long straight, a sleeker parting for the curtain fringe, flowers and hats as accessories.
 
-Known flaws: in an exported model trousers can still show at a loose hem at the peak of a run; Mira's own top without her long hair shows the hair's drawn shadow as a box on her back; the exported model has no outline, and there her long hair still passes through an arm swung far back; its hair and skirt swing only inside the saved movements.
+Known flaws: in an exported model trousers can still show at a loose hem at the peak of a run; the exported model has no outline, and there her long hair still passes through an arm swung far back; its hair and skirt swing only inside the saved movements.
 
 ## Done
+- 2026-12-29: built from parts: Mira's stage top is a garment of its own (closed hem, clean back), face and arm skin without patches; tapered hands whose fingers close one after another; a workflow per area; `parts.js` and `hands.js`.
 - 2026-12-29: head shape measured row by row (`tools/check/head.py`): slimmer jaw, pointed chin, wider skull; long camera lens (10 degrees) so the page shows the drawn proportions; folded collar, ear at its drawn size, bangs as deep as drawn from the side, dark hair behind the neck; likeness checklist.
 - 2026-12-29: hair painted in broad flat areas as drawn (fewer lines), flatter bangs, broad side lock behind the ear.
 - 2026-12-29: bangs, side locks and crown traced lock by lock from the front drawing (her right eye shows, single hairs over it), irises back to the drawn violet, outlines 40 % thinner.

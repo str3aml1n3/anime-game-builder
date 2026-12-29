@@ -9,6 +9,8 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - This repository is **public**. The dating game's repository is private: bring over only what the user asked for. Wholesome content only here:
   every character is an adult and always dressed (there is deliberately no "nothing" option for tops or bottoms).
 - New setting = a default in `MIRA` (`src/presets.js`), a control in `TABS` (`src/ui.js`), its use in `model.js` / `paint.js`; if it moves vertices, add it to `key` in `reshape()`.
+- **Build in parts (user, 2026-12-29)**: every part has its own reference, mesh and check before it goes on the character. Follow `docs/workflows/README.md` and the page of the area (hair, eyes, body, clothes, hands, rigging, animation).
+  `node tools/check/parts.js out.jpg stage,body+stage+trim` shows parts alone or together, `node tools/check/hands.js out.jpg` the hands in 8 moments. Hands must never look stiff or like toy blocks.
 - Log research in `docs/research.md`, plans in `docs/roadmap.md`.
 
 ## Matching Mira to her drawings
@@ -25,7 +27,6 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - Spring chains: each link feeds the next, so drag must stay near 2·√stiffness or hair whips itself apart at the tips.
 - Garment rules use rest-pose coordinates (`aRest`). When the body is smoothed for another top, `aRest` must be the smoothed copy or hems turn ragged.
 - Cloth offsets fade in over 1 cm from a hem; a hard step shows the mesh's triangles as teeth.
-- Mira's own tops are modelled into the body mesh (frill, seams): `smooth()` removes them under any other top.
 - The model faces +Z; thigh pitch negative = forward, shin positive = back. Feet targets are offsets from the rest ankle.
 - Morph textures are cached per geometry: after changing deltas call `geometry.dispose()`.
 - A hosted artifact blocks `<a download>`: `give()` in main.js uses the `downloads` capability there.
@@ -41,6 +42,11 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - `DRAPE` (paint.js, arm positions from `arms()` in model.js) pushes only Mira's own hair behind the upper arms. Keep the strands' depth order when pushing (one common depth made their outlines flicker through); on the built hairstyles it dragged chest locks round the shoulder.
 - Check anything on springs with `tools/check/motion.js` (running time), shots.js shows settled poses only.
 - Atlas bake: tiny triangles miss every pixel centre, so it is painted several times with small shifts, then grown 14 px. Check with `tools/check/export.js`.
+
+- Colour: no pieces of the full drawing on skin or cloth (they carry shadows of neighbours). One tone, rules, and soft masks for brows, nose and ear (`painted()` in maps_body.py).
+- `armhole()` and `HEM` in maps_body.py are the one edge line for cloth, trim and the vest under it. By depth at the sides and back, by |x| in front: with one of them alone, cloth went missing at the side of the bust or covered the back. The hem is lower than drawn on purpose, so the chest is fully covered.
+- Finger closing axes come from the bones in `fan()` (motion.js); the ones baked with the mesh were 20 degrees off because of the hand's `turn()`.
+- `stage()` is Mira's top; `show.stage` in model.js. Its cloth keeps to the ribs below the armpit (`sewn()`), with the body's arm weights a corner stuck out when she cheered.
 
 ## Paid and shared services
 - Meshy was declined by the user: don't spend its credits. If a Colab runtime is used, always stop it when done or on failure.

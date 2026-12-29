@@ -2,6 +2,12 @@
 
 Newest first. What was looked at, what was taken, what is worth trying.
 
+## 2026-12-29: parts, hands, rigging, movement
+Asked for by the user. Posts found by web search and read through Apify; what was taken is in [workflows/](workflows/README.md), with a link beside each rule. Text only, no code or model copied.
+- Taken now: one reference sheet per part and rough assembly first; garment as its own mesh with the body hidden below it; closing directions and order of the fingers; hand and fingers a moment late.
+- Worth trying: twist bones, a painted shadow map for the face, shading normals for hair from a simple volume, eyes built as flat layers with little depth.
+- Own finding: colour copied from the full drawing always brings shadows of neighbouring parts along. Clean tone plus rules, and small soft masks only where the drawing is needed (brows, ear, nose).
+
 ## 2026-12-29
 - Skirts, X: [a collider moves only bones, so the cloth between two bones still lets a leg through](https://x.com/snow_mil/status/1252984489476669440); [front skirt bones as children of the thigh](https://x.com/SiroinoWorks/status/1947599652980986253); [colliders on the legs are not enough](https://x.com/sig_ic5/status/1694635665215128053). GitHub: [SPCRJointDynamics](https://github.com/SPARK-inc/SPCRJointDynamicsUE4) links neighbouring chains into a net. Nothing copied. Ours: neighbouring chains share speed, and the legs are measured from the skirt's axis outwards, so the cloth is spanned round both legs and cannot be passed.
 - X: [HairMesh, a Blender add-on](https://x.com/maier_ak/status/2130535445867950309) (GPL-3.0, so nothing taken): curves drawn on the head, walls between them become locks. [A side-tail tutorial](https://x.com/vtuberkaibou/status/1763519564296737197) uses the same few steps for any style: curves first, then locks. Ours: `over()` lays a lock along stops given as azimuth and elevation on the skull.
