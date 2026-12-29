@@ -213,7 +213,7 @@ vec3 paint(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
     o = mix(o, sSkin, 0.85 * uTone * step(r.y, 1.505) * smoothstep(0.66, 0.78, dot(o, LUM)));      // nor violet shade along the jaw
     if (r.y < 1.52 && abs(r.x) > 0.055 && r.z < 0.02) o = mix(o, sSkin * mix(vec3(0.90, 0.60, 0.47), vec3(1.0), smoothstep(0.50, 0.76, dot(o, LUM))), uTone);      // the ear
     vec2 b = (vec2(abs(r.x), r.y) - vec2(0.045, 1.468)) / vec2(0.020, 0.010); o = mix(o, o * vec3(1.0, 0.70, 0.72), uBlush * exp(-dot(b, b)) * step(0.0, r.z)); return toL(castFace(o, r)); }
-  vec3 bare = mix(sSkin * flesh(vec3(0.74, 0.68, 0.86)), sSkin, smoothstep(-0.02, 0.05, n.y * 0.62 + n.z * 0.16 + 0.59));
+  vec3 bare = mix(sSkin * flesh(vec3(0.74, 0.68, 0.86)), sSkin, smoothstep(-0.02 - 0.12 * uTone, 0.05 + 0.12 * uTone, n.y * 0.62 + n.z * 0.16 + 0.59));
   o = mix(px, skinPx, skin);
   if (uKind == 9) o = mix(o, swap(px, vec3(0.43, 0.23, 0.76), toS(cBottom)), vio * (1.0 - uKeep.w)); if (uKind == 9 && uPattern == 2) o = castBottom(o, r, n, vec2(0.0)); if (uKind != 9) o = mix(o, swap(px, vec3(0.32, 0.14, 0.56), sMain), vio * (1.0 - uKeep.z)); o = mix(o, px * sSec, white); o = mix(o, swap(px, vec3(0.85, 0.65, 0.24), sGold), gold * (1.0 - uKeep.z * step(length(cGold - vec3(0.694, 0.381, 0.047)), 0.02)));
   if (uKind == 6) { if (uGlove == 0) { o = bare; if (uNails == 1 && lk.x > 0.0) { vec2 q = vec2((lk.x - 0.70) / 0.36, (1.0 - lk.y) / 0.62); float e = length(q); o = mix(o, toS(cNail) * mix(0.62, 1.0, 1.0 - smoothstep(0.72, 0.95, e)), 1.0 - smoothstep(0.94, 1.04, e)); o = mix(o, vec3(1.0, 0.75, 0.72), 0.6 * (1.0 - smoothstep(0.10, 0.18, abs(q.y - 0.25))) * step(abs(q.x + 0.1), 0.45)); } } return toL(o); }
@@ -342,7 +342,7 @@ void main() { if (cut(vRest)) discard; if (uKind == 1 && uBrow[0].z > 0.0 && vRe
     return; }      // through the corner of an eye one looks into the head: more white of the eye
   vec3 n = normalize(vN), col = folded(paint(vUv2, vRest, normalize(vRestN), vArm, vLock), vUv2, vRest, normalize(vRestN), vArm, vLock);
   float amt = uKind == 11 && uStyle == 4 && (vLock.x < 0.5 || vLock.x > 1.5) ? 0.0 : uKind == 7 ? 0.25 : uKind == 2 || uKind == 8 ? 0.0 : 1.0;            // faces stay clean, like drawn ones
-  float lit = smoothstep(-0.34, -0.26, dot(n, uLight)); col *= mix(vec3(1.0), mix(uKind == 11 && uStyle == 4 ? vec3(0.42, 0.47, 0.60) : uInk > 0.5 ? (uKind == 11 ? vec3(0.62, 0.60, 0.60) : uKind == 10 ? vec3(0.50, 0.58, 0.70) : vec3(0.80, 0.62, 0.56)) : mix(tint(vec3(0.66, 0.56, 0.80)), vec3(0.87, 0.56, 0.45), uTone * step(float(uKind), 7.5) * smoothstep(0.45, 0.60, dot(col, LUM)) * smoothstep(0.02, 0.08, col.r - col.b)), vec3(1.0), lit), uShade * amt);
+  float lit = smoothstep(-0.34 - 0.10 * uTone, -0.26 + 0.10 * uTone, dot(n, uLight)); col *= mix(vec3(1.0), mix(uKind == 11 && uStyle == 4 ? vec3(0.42, 0.47, 0.60) : uInk > 0.5 ? (uKind == 11 ? vec3(0.62, 0.60, 0.60) : uKind == 10 ? vec3(0.50, 0.58, 0.70) : vec3(0.80, 0.62, 0.56)) : mix(tint(vec3(0.66, 0.56, 0.80)), vec3(0.87, 0.56, 0.45), uTone * step(float(uKind), 7.5) * smoothstep(0.45, 0.60, dot(col, LUM)) * smoothstep(0.02, 0.08, col.r - col.b)), vec3(1.0), lit), uShade * amt);
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
 }` });
