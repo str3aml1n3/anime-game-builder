@@ -67,7 +67,7 @@ class Figure {
     // charms = belt stars, boot stars and earrings in one part: keep the heights that belong to what she wears
     const c = this.parts.charms.material.uniforms.uClip.value; c.set(skirt ? (boots ? -9 : 0.8) : 1.2, 9, 0, 0); if (boots && trousers) c.x = 1.2;
     for (const n of ['legL', 'legR']) this.parts[n].material.uniforms.uClip.value.y = cut ? CUTS[cut].hide : o.bottom === 'long' ? 0.52 : 9;      // thighs would push through a long skirt mid-stride
-    this.parts.body.material.uniforms.uClip.value.x = cut ? 0.940 : -9; if (cut) this.parts[cut].material.uniforms.uClip.value.y = STYLES[o.top] ? STYLES[o.top].hem[0] + 0.022 : 9;      // hips and thighs are inside the cloth
+    this.parts.body.material.uniforms.uClip.value.x = cut ? 0.940 : -9; if (cut) { const h = STYLES[o.top]?.hem[0]; this.parts[cut].material.uniforms.uClip.value.set(-9, h ? h + 0.022 : 9, h ? h - 0.02 : 0, h ? 0.04 : 0); }      // hips and thighs are inside the cloth
     { const j = o.jacket && STYLES.jacket, t = STYLES[o.top], sleeve = Math.max(j ? j.sleeve : -9, t ? t.sleeve : -9); this.parts.body.material.uniforms.uHide.value.set(sleeve - 0.03, t ? t.hem[skirt ? 1 : 0] + 0.03 : j && hers ? 1.12 : 9, t ? 1.27 : j && hers ? 1.36 : -9, t ? 0 : 0.064);
       this.parts.charms.material.uniforms.uHide.value.set(-9, t ? 0.9 : 9, t ? 1.1 : -9, 0); }
     for (const l of this.lines) { const m = l.userData.of; l.visible = m.visible && o.outline; for (const u of ['uClip', 'uHide']) l.material.uniforms[u].value.copy(m.material.uniforms[u].value); }
@@ -110,6 +110,7 @@ class Figure {
           const sx = Math.sign(x), t = (1.14 - y) / 0.222, ax = sx * (0.218 + 0.094 * t), az = -0.024 + 0.014 * t, d = Math.hypot(x - ax, z - az), r = 0.0225 - 0.012 * Math.min(1, (y - 0.900) / 0.03); if (d > r) { x = ax + (x - ax) * r / d; z = az + (z - az) * r / d; } }
         if (pt === 'cap' && up && y < 1.52) { const k = Math.min(1, (1.52 - y) / 0.08); x *= 1 - 0.20 * k; if (z < 0) z *= 1 - 0.16 * k; }      // hair pulled up: the nape follows the skull
         if ((pt === 'skirt' || pt === 'tulle') && y < skirtTop) { const t = (skirtTop - y); const r = 1 + (flare - 1) * Math.min(1, t / 0.12) + (len - 1) * t * 0.9 * (o.bottom === 'long' ? 0.30 : 1); const e = Math.min(t, 0.095); y = skirtTop - t - e * (len - 1) * 1.28; x *= r; z *= r; }
+        if (pt === 'bow' && o.top === 'shirt') { z += 0.029; y += 0.004; }      // the bow lies on the collar
         const c = clothOffset(pt, x, y, z, arm[i], o); if (c) { x += nx * c; y += ny * c; z += nz * c; }
         if (pt === 'head' || pt === 'eyes' || pt === 'lash') { if (o.eyes !== 1 && z > 0) { const f = pt === 'head' ? fall(x, y) : 1, g = (o.eyes - 1) * f, cx = x < 0 ? -eyeC[0] : eyeC[0]; x += (x - cx) * g; y += (y - eyeC[1]) * g; } if (o.jaw !== 1 && y < 1.475) { const g = (o.jaw - 1) * Math.min(1, (1.475 - y) / 0.05) * Math.min(1, Math.max(0, (z + 0.03) / 0.06)); x *= 1 + g; } }
         let px = 0, py = 0, pz = 0, qx = 0, qy = 0, qz = 0;

@@ -53,12 +53,17 @@ vec3 paint(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
     float s = 0.5 + 0.5 * sin(lk.x * 18.0 + sin(lk.x * 7.0) * 2.0), ring = band(lk.y + 0.02 * sin(lk.x * 31.0), 0.16, 0.24);
     vec3 col = sHair * mix(vec3(0.80, 0.75, 0.90), vec3(1.0), smoothstep(0.35, 0.55, s)); col = mix(col * vec3(0.72, 0.64, 0.86), col, smoothstep(-0.25, -0.15, n.y * 0.4 + n.z * 0.35 + 0.18));
     col = mix(col, vec3(1.0), 0.42 * ring * step(0.35, s)); return toL(col * mix(0.82, 1.0, smoothstep(0.0, 0.12, lk.y))); }
-  if (uKind == 11) {                             // loose tops: 0 T-shirt, 1 hoodie, 2 open jacket
+  if (uKind == 11) {                             // loose tops: 0 T-shirt, 1 hoodie, 2 open jacket, 3 shirt
     vec3 b = toS(uStyle == 2 ? cJacket : cTop), d = b * vec3(0.66, 0.62, 0.74), ac = sMain; float f = step(0.0, r.z), ax = abs(r.x), line = 0.0, neck = step(1.25, r.y) * step(lk.x, 0.5), e = lk.x > 1.5 || neck > 0.5 ? lk.y : lk.x > 0.5 ? (uEnd - armT(r)) * 0.4393 : uStyle == 2 && f > 0.5 ? min(lk.y, r.y - uHemY) : r.y - uHemY; e = max(e, 0.0);
-    if (lk.x > 1.5) { vec3 k = cel(b, n, 0.35); if (uStyle == 2) k = mix(k, d, band(e, 0.36, 0.40)); return toL(k); }
-    float hemBand = uStyle == 0 ? 0.0 : (1.0 - step(0.036, e)) * (1.0 - neck) * (uStyle == 2 ? max(step(0.5, lk.x), 1.0 - step(0.036, r.y - uHemY)) : 1.0);
+    if (lk.x > 1.5) { vec3 k = cel(b, n, 0.35); if (uStyle == 2) k = mix(k, d, band(e, 0.36, 0.40)); if (uStyle == 3) { k = mix(k, d, band(e, 0.500, 0.516)); k = mix(k, b * vec3(0.20, 0.17, 0.26), max(band(e, 0.574, 0.70), band(e, 0.30, 0.66) * (1.0 - step(0.0118, uv.x) * step(uv.x, 0.9782)))); } return toL(k); }
+    float hemBand = uStyle == 0 || uStyle == 3 ? 0.0 : (1.0 - step(0.036, e)) * (1.0 - neck) * (uStyle == 2 ? max(step(0.5, lk.x), 1.0 - step(0.036, r.y - uHemY)) : 1.0);
     vec3 col = cel(uStyle == 2 ? mix(b, ac, hemBand) : b, n, 0.42); d = mix(d, col * 0.74, hemBand);
     if (uStyle == 0) line = band(e, 0.0130, 0.0147) * (1.0 - neck);
+    else if (uStyle == 3) {                      // placket with buttons, cuffs, yoke and one pleat at the back, chest pocket
+      float tor = step(lk.x, 0.5), y = r.y - uHemY; vec2 k = vec2(r.x, mod(r.y - 1.298 + 0.0265, 0.053) - 0.0265); float rad = length(k), on = f * tor * step(uHemY + 0.02, r.y) * step(r.y, 1.31);
+      line = max(band(e, 0.0085, 0.0100) * (1.0 - neck) * tor, band(e, 0.0440, 0.0456) * step(0.5, lk.x)); line = max(line, f * tor * band(ax, 0.0135, 0.0149)); line = max(line, (1.0 - f) * tor * max(band(r.y, 1.2940, 1.2956), band(ax, 0.0075, 0.0088) * step(r.y, 1.294)));
+      vec2 pk = vec2(r.x - 0.068, r.y - 1.222); float box = max(abs(pk.x) - 0.021, max(pk.y - 0.024, -pk.y - 0.020 + abs(pk.x) * 0.35)); line = max(line, f * tor * max(band(box, -0.0008, 0.0008), band(pk.y, 0.0150, 0.0162) * step(box, 0.0)));
+      col = mix(col, d * 0.62, on * (1.0 - smoothstep(0.0050, 0.0056, rad))); col = mix(col, mix(ac, vec3(1.0), 0.12), on * (1.0 - smoothstep(0.0040, 0.0046, rad))); }
     else { line = max(band(e, 0.0360, 0.0380) * (1.0 - neck) * (uStyle == 2 && lk.x < 0.5 ? step(r.y - uHemY, 0.045) : 1.0), hemBand * 0.55 * step(0.62, fract(uv.x * (lk.x > 0.5 ? 62.0 : 95.0)))); }
     if (uStyle == 1) {                           // pouch pocket and strings
       float w = 0.082 - 0.034 * smoothstep(0.045, 0.105, r.y - uHemY), top = uHemY + 0.115, side = f * band(ax, w - 0.0011, w + 0.0011) * band(r.y, uHemY + 0.036, top), lid = f * band(r.y, top - 0.0011, top + 0.0011) * step(ax, w);
@@ -116,7 +121,9 @@ const VERT_PAR = /* glsl */`
 #include <morphtarget_pars_vertex>
 #include <skinning_pars_vertex>
 attribute vec3 aRest, aRestN; attribute float aArm; attribute vec2 aLock;
-varying vec3 vRest, vRestN, vN, vView; varying float vArm; varying vec2 vUv2, vLock;`;
+varying vec3 vRest, vRestN, vN, vView; varying float vArm; varying vec2 vUv2, vLock; uniform vec4 uClip;
+// trousers under a loose top: from height uClip.z up they are sorted uClip.w metres deeper, so the hem wins wherever the two meet
+vec4 place(vec4 mv) { vec4 p = projectionMatrix * mv; float d = uClip.w * smoothstep(uClip.z - 0.02, uClip.z + 0.02, aRest.y); if (d > 0.0) { vec4 q = projectionMatrix * vec4(mv.xy, mv.z - d, 1.0); p.z = q.z / q.w * p.w; } return p; }`;
 const VERT_MAIN = /* glsl */`
   #include <beginnormal_vertex>
   #include <skinbase_vertex>
@@ -134,7 +141,7 @@ const CLIP = /* glsl */`uniform vec4 uClip; uniform vec4 uHide; uniform int uCap
 export function toonMaterial(map, kind, isCap) {
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide, uniforms: { ...shared, uCap: isCap ? shared.uCap : { value: 0 }, map: { value: map }, uKind: { value: kind }, uClip: { value: new THREE.Vector4(-9, 9, 0, 0) }, uHide: { value: new THREE.Vector4(-9, 9, -9, 0) } },
-    vertexShader: `${VERT_PAR}\nvoid main() {${VERT_MAIN}\n gl_Position = projectionMatrix * mv; }`,
+    vertexShader: `${VERT_PAR}\nvoid main() {${VERT_MAIN}\n gl_Position = place(mv); }`,
     fragmentShader: `precision highp float; varying vec3 vRest, vRestN, vN, vView; varying float vArm; varying vec2 vUv2, vLock; uniform vec3 uLight; uniform float uShade;
 ${CLIP}\n${FUNCS}
 void main() { if (cut(vRest)) discard;
@@ -150,7 +157,7 @@ export function lineMaterial(kind, isCap) {
   const hair = kind === 1 || kind === 4;
   return new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { ...shared, uCap: isCap ? shared.uCap : { value: 0 }, uClip: { value: new THREE.Vector4(-9, 9, 0, 0) }, uHide: { value: new THREE.Vector4(-9, 9, -9, 0) }, uHair: { value: hair ? 1 : 0 } },
     vertexShader: `${VERT_PAR}\nvoid main() {${VERT_MAIN}
- mv.xyz += vn * clamp(-mv.z * ${hair ? '0.0013' : '0.0021'}, 0.0003, 0.0060); mv.xyz *= 1.0 + ${hair ? '0.002' : kind === 6 ? '0.0002' : '0.018'} / max(0.1, -mv.z); gl_Position = projectionMatrix * mv; }`,
+ mv.xyz += vn * clamp(-mv.z * ${hair ? '0.0013' : '0.0021'}, 0.0003, 0.0060); mv.xyz *= 1.0 + ${hair ? '0.002' : kind === 6 ? '0.0002' : '0.018'} / max(0.1, -mv.z); gl_Position = place(mv); }`,
     fragmentShader: `precision highp float; varying vec3 vRest; varying float vArm; uniform vec3 cHair; uniform float uHair; ${CLIP}
 void main() { if (cut(vRest)) discard; gl_FragColor = vec4(mix(vec3(0.047, 0.012, 0.065), cHair * vec3(0.16, 0.12, 0.22), uHair), 1.0);
   #include <colorspace_fragment>
