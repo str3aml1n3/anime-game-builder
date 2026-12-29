@@ -1,10 +1,10 @@
 // Spring bones, the way VRM does them: each joint's tail is a verlet point pulled by inertia, its rest direction and
 // gravity (keep drag near 2 * sqrt(stiff): each link feeds the next, so an under-damped chain whips itself apart), kept at its length and pushed out of spheres/capsules; the bone then turns to point at it.
 import * as THREE from 'three';
-const a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), q = new THREE.Quaternion(), pq = new THREE.Quaternion(), hold = new THREE.Vector3(), seg = new THREE.Vector3();
+const a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), q = new THREE.Quaternion(), pq = new THREE.Quaternion(), hold = new THREE.Vector3(), seg = new THREE.Vector3(), hit = new THREE.Vector3(), half = new THREE.Vector3();
 
 export class Springs {
-  constructor() { this.chains = []; this.colliders = []; this.wind = 0; this.softness = 1; }
+  constructor() { this.chains = []; this.colliders = []; this.outline = null; this.scale = 1; this.wind = 0; this.softness = 1; }
   clear(tag) { this.chains = this.chains.filter((c) => c.tag !== tag); }
   // bones: root first; the last one only marks the tip
   add(bones, { stiff = 60, drag = 3.2, gravity = 2.5, radius = 0.014, tag = '', collide = true } = {}) {
@@ -24,7 +24,11 @@ export class Springs {
           l.vel.addScaledVector(d.subVectors(hold, l.tail), c.stiff / this.softness * h); l.vel.y -= c.gravity * h; l.vel.x += this.wind * h * (0.6 + Math.sin(time * 1.7 + a.y * 9) + 0.5 * Math.sin(time * 4.1 + a.x * 7)); l.vel.multiplyScalar(Math.exp(-c.drag * h)); b.copy(l.tail).addScaledVector(l.vel, h);
           d.subVectors(b, a).setLength(len); b.copy(a).add(d);
           if (c.collide) for (const s of world) { let p = s.a; if (s.b) { seg.subVectors(s.b, s.a); const t = Math.max(0, Math.min(1, d.subVectors(b, s.a).dot(seg) / Math.max(1e-9, seg.lengthSq()))); p = seg.multiplyScalar(t).add(s.a); } d.subVectors(b, p); const r = s.r + c.radius * scale, k = d.length(); if (k < r) { b.copy(p).addScaledVector(d.normalize(), r); d.subVectors(b, a).setLength(len); b.copy(a).add(d); } }
-          l.vel.subVectors(b, l.tail).divideScalar(h); if (l.vel.length() > 6) l.vel.setLength(6); l.tail.copy(b);
+          let touch = false; if (c.collide && this.outline) for (let r = 0; r < 3; r++) {      // her outline: the tip, then the middle of the link, back to its length, again
+            hit.copy(b).divideScalar(this.scale); let moved = this.outline.push(hit, c.radius); if (moved) b.copy(hit).multiplyScalar(this.scale); hit.addVectors(a, b).multiplyScalar(0.5 / this.scale); half.copy(hit); if (this.outline.push(hit, c.radius)) { b.addScaledVector(hit.sub(half), 1.4 * this.scale); moved = true; } if (!moved) break; touch = true; d.subVectors(b, a).setLength(len); b.copy(a).add(d); }
+          d.subVectors(b, a).normalize(); seg.subVectors(hold, a).normalize(); const bend = d.dot(seg); if (bend < 0.1) { d.addScaledVector(seg, 0.1 - bend + 1e-3).setLength(len); b.copy(a).add(d); }      // squeezed between arm and side it bends, it does not stand out
+          l.vel.subVectors(b, l.tail).divideScalar(h); if (touch) l.vel.multiplyScalar(0.6);      // lying on her it rubs, and being pushed out must not throw it
+          const top = touch ? 1.6 : 6; if (l.vel.length() > top) l.vel.setLength(top); l.tail.copy(b);
         }
         m.decompose(seg, q, d); pq.copy(q).invert(); d.subVectors(l.tail, a).applyQuaternion(pq).normalize(); l.bone.quaternion.setFromUnitVectors(l.axis, d); l.bone.updateWorldMatrix(false, false);
       }
