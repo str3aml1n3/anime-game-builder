@@ -5,9 +5,9 @@ import * as THREE from 'three';
 
 const HALF = 26, SEAM = 9, ZC = 0.022, TOP = 0.972, CROTCH = 0.803, LEGC = 0.084;
 // hide = the leg below this height is seen, the rest is inside the cloth
-export const CUTS = { shorts: { hem: 0.715, step: 0.011, hide: 0.735 }, trousers: { hem: 0.098, step: 0.018, hide: 0.135 }, tucked: { hem: 0.688, step: 0.012, hide: 0.720 } };
+export const CUTS = { hoops: { hem: 0.575, step: 0.012, hide: 0.60 }, pencil: { hide: 0.665 }, shorts: { hem: 0.715, step: 0.011, hide: 0.735 }, trousers: { hem: 0.098, step: 0.018, hide: 0.135 }, tucked: { hem: 0.688, step: 0.012, hide: 0.720 } };
 CUTS.belt = CUTS.shorts;      // the belt is laid round the waist of the same cut
-export const cutOf = (o) => (o.bottom === 'shorts' ? 'shorts' : o.bottom === 'trousers' ? (o.legs === 'boots' ? 'tucked' : 'trousers') : null);
+export const cutOf = (o) => (['shorts', 'hoops', 'pencil'].includes(o.bottom) ? o.bottom : o.bottom === 'trousers' ? (o.legs === 'boots' ? 'tucked' : 'trousers') : null);
 
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), sm = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 function hull(P) {
@@ -34,9 +34,9 @@ export function cutBottoms(s, cut) {
   if (cut === 'trousers') { const last = mid.findIndex((_, i) => legY[i] < 0.17); for (let i = last; i < mid.length; i++) mid[i] = [...mid[last]]; }      // the foot does not pull the hem forward
   const L = legs.map((P, i) => reach(cut === 'trousers' && legY[i] < 0.17 ? src.filter((p) => p[3] === 'legL' && Math.abs(p[1] - 0.17) < 0.013).map((p) => [p[0], p[2]]) : P, ...mid[i])); blur(L, 2);
   for (let i = 0; i < L.length; i++) for (let k = 0; k < DIR; k++) {
-    const y = legY[i], down = CROTCH - y, drop = (CROTCH - hem) / legN; if (cut === 'trousers' && i) L[i][k] = Math.max(L[i][k], L[i - 1][k] - drop * 0.075);      // cloth hangs: it narrows slower than the leg
+    const y = legY[i], down = CROTCH - y, drop = (CROTCH - hem) / legN; if (cut === 'hoops' && i) L[i][k] = Math.max(L[i][k], L[i - 1][k]); if (cut === 'trousers' && i) L[i][k] = Math.max(L[i][k], L[i - 1][k] - drop * 0.075);      // cloth hangs: it narrows slower than the leg
   }
-  const ease = (y) => cut === 'shorts' ? 0.007 + 0.013 * sm(CROTCH + 0.03, hem, y) : cut === 'tucked' ? 0.008 + 0.006 * sm(0.80, 0.73, y) - 0.0095 * sm(0.725, hem, y) : 0.007 + 0.008 * sm(0.60, 0.25, y);
+  const ease = (y) => cut === 'hoops' ? 0.010 + 0.024 * sm(CROTCH + 0.03, hem, y) : cut === 'shorts' ? 0.007 + 0.013 * sm(CROTCH + 0.03, hem, y) : cut === 'tucked' ? 0.008 + 0.006 * sm(0.80, 0.73, y) - 0.0095 * sm(0.725, hem, y) : 0.007 + 0.008 * sm(0.60, 0.25, y);
   // ---- shared points: waist rings, then two legs that share the crotch seam
   const V = [], key = [], quads = [], add = (x, y, z, k = [0, 0]) => { V.push([x, y, z]); key.push(k); return V.length - 1; }, ring = [], M = HALF * 2;
   for (let r = 0; r < hipY.length; r++) { const row = [], y = hipY[r], low = sm(0.88, CROTCH, y); for (let i = 0; i < M; i++) { const a = i / M * 2 * Math.PI, d = at(hips[r], a) + 0.0045 + 0.004 * sm(0.96, 0.90, y); let x = Math.sin(a) * d, z = ZC + Math.cos(a) * d; const c = Math.exp(-((x / 0.026) ** 2)); z -= Math.sign(z - ZC) * 0.016 * low * c; row.push(add(x, y, z, [Math.min(i, M - i) / HALF])); } ring.push(row); }
