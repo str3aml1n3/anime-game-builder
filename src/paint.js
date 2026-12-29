@@ -297,9 +297,9 @@ uniform sampler2D uTorso; uniform mat4 uFrom[3], uBack[3]; uniform vec4 uCapsA[8
 float outside(float r, float need, float g) { return r < need ? need + g * g / (g + need - r) : r + g * exp((need - r) / 0.030); }
 vec3 clear(vec3 p) {
   for (int i = 0; i < 8; i++) { vec3 a = uCapsA[i].xyz, e = uCapsB[i].xyz - a; float t = clamp(dot(p - a, e) / max(dot(e, e), 1e-6), 0.0, 1.0); vec3 c = a + e * t, d = p - c; float l = max(length(d), 1e-4), R = mix(uCapsA[i].w, uCapsB[i].w, min(1.0, t / 0.45)); if (l < R + 0.06) p = c + d / l * outside(l, R, 0.006); }
-  vec3 q = (uBack[2] * vec4(p, 1.0)).xyz; float w = smoothstep(1.00, 1.12, q.y); vec3 h = mix((uBack[0] * vec4(p, 1.0)).xyz, (uBack[1] * vec4(p, 1.0)).xyz, smoothstep(0.93, 1.01, q.y)); q = mix(h, q, w); if (q.y > 1.445 || q.y < 0.79) return p;
-  vec2 f = q.xz - vec2(0.0, 0.028); float r = max(length(f), 1e-4); vec2 t = texture2D(uTorso, vec2(atan(f.x, f.y) / 6.2831853 + 0.5 / 48.0, (clamp((q.y - 0.80) / 0.645, 0.0, 1.0) * 45.0 + 0.5) / 46.0)).xy; if (r > t.x + 0.09) return p;
-  float k = (outside(r, t.x, 0.009) - r) / (1.0 + t.y * t.y) * (1.0 - smoothstep(1.415, 1.445, q.y)) * smoothstep(0.79, 0.83, q.y); vec3 d = vec3(f.x / r, -t.y, f.y / r) * k; mat3 B = mat3(uFrom[0]) * (1.0 - smoothstep(0.93, 1.01, q.y)) + mat3(uFrom[1]) * smoothstep(0.93, 1.01, q.y); return p + (B * (1.0 - w) + mat3(uFrom[2]) * w) * d;
+  vec3 q = (uBack[2] * vec4(p, 1.0)).xyz; float w = smoothstep(1.00, 1.12, q.y); vec3 h = mix((uBack[0] * vec4(p, 1.0)).xyz, (uBack[1] * vec4(p, 1.0)).xyz, smoothstep(0.93, 1.01, q.y)); q = mix(h, q, w); if (q.y > 1.445 || q.y < 0.59) return p;
+  vec2 f = q.xz - vec2(0.0, 0.028); float r = max(length(f), 1e-4); vec2 t = texture2D(uTorso, vec2(atan(f.x, f.y) / 6.2831853 + 0.5 / 48.0, (clamp((q.y - 0.60) / 0.845, 0.0, 1.0) * 59.0 + 0.5) / 60.0)).xy; if (r > t.x + 0.09) return p;
+  float k = (outside(r, t.x, 0.009) - r) / (1.0 + t.y * t.y) * (1.0 - smoothstep(1.415, 1.445, q.y)) * smoothstep(0.59, 0.63, q.y); vec3 d = vec3(f.x / r, -t.y, f.y / r) * k; mat3 B = mat3(uFrom[0]) * (1.0 - smoothstep(0.93, 1.01, q.y)) + mat3(uFrom[1]) * smoothstep(0.93, 1.01, q.y); return p + (B * (1.0 - w) + mat3(uFrom[2]) * w) * d;
 }`;
 // a big shirt lags behind her: uSway = how far the hem is left behind (metres), uSwirl = the turn it still has to make. Towards the body it only goes as far as there is room
 const SWAY = /* glsl */`
