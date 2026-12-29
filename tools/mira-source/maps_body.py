@@ -769,13 +769,15 @@ def on_cap(x, r, off=2.0):
     k = np.arange(H); hw, a, b = (np.interp(r, k, q) for q in (hairW, hairF, hairB)); mid = ZC - (0.45 * a + 0.55 * b); return mid + (ZC - a - mid) * dome(x / (hw + 1), 2.3) + off
 class Locks:
     def __init__(s): s.v, s.t, s.a, s.uv, s.n = [], [], [], [], 0
-    def add(s, pts, w, thick=0.45, axis=None, rise=0.0, tip=0.55, root=0.55, nr=12, n=26, wave=0.0):
+    def add(s, pts, w, thick=0.45, axis=None, rise=0.0, tip=0.55, root=0.55, nr=12, n=26, wave=0.0, ws=None, calm=0.0):
         """One lock: pts = (x, row, z) down its middle, w = half width; the flat side faces away from `axis` (x, z)."""
         pts = np.array(pts, float); pts[:, 1] = SOLE - pts[:, 1]; d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))]; d /= d[-1]; q = np.linspace(0, 1, n)
-        P = np.stack([nd.gaussian_filter1d(np.interp(np.linspace(0, 1, 8 * n), d, pts[:, k]), 0.45 * n, mode='nearest') for k in range(3)], 1); P[0], P[-1] = pts[0], pts[-1]; P = P[np.round(q * (8 * n - 1)).astype(int)]; s.n += 1; seed = s.n * 0.618 % 1 * 10
+        P = np.stack([nd.gaussian_filter1d(np.interp(np.linspace(0, 1, 8 * n), d, pts[:, k]), (0.45 if ws is None else 0.16) * n, mode='nearest') for k in range(3)], 1); P[0], P[-1] = pts[0], pts[-1]; P = P[np.round(q * (8 * n - 1)).astype(int)]; s.n += 1; seed = s.n * 0.618 % 1 * 10
         T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); o = np.stack([P[:, 0] - axis[0], 0 * q, P[:, 2] - axis[1]], 1) if axis is not None else np.tile([0, 0, -1.], (n, 1))
         N = o - (o * T).sum(1, keepdims=True) * T; N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-6); B = np.cross(T, N)
-        ww = w * np.minimum(root + (1 - root) * np.clip(q / 0.25, 0, 1), 1) * np.clip((1 - q) / tip, 0, 1) ** 0.62 + 0.15; th = thick * np.minimum(ww, w * 0.8); P = P + N * (rise * ramp(q, 0, 0.2) - 2)[:, None] + B * (wave * np.sin(q * 6 + seed) * q)[:, None]
+        ww = w * np.minimum(root + (1 - root) * np.clip(q / 0.25, 0, 1), 1) * np.clip((1 - q) / tip, 0, 1) ** 0.62 + 0.15
+        if ws is not None: ww = np.maximum(nd.gaussian_filter1d(np.interp(q, d, ws), 1.2, mode='nearest') * np.clip((1 - q) / 0.05, 0, 1) ** 0.5, 0.15); w = max(ws)      # traced half widths
+        th = thick * np.minimum(ww, w * 0.8); P = P + N * (rise * ramp(q, 0, 0.2) - 2 - (0 if ws is None else 8 * (1 - ramp(q, 0.0, 0.07))))[:, None] + B * (wave * np.sin(q * 6 + seed) * q)[:, None]
         ph = np.arange(nr) / nr * 2 * np.pi; cu, sn = np.cos(ph), np.sin(ph); sn = np.where(sn < 0, 0.55 * sn, sn)
         V = P[:, None] + B[:, None] * (cu[None] * ww[:, None])[..., None] + N[:, None] * (sn[None] * th[:, None])[..., None]; k0 = sum(map(len, s.v)); i, j = np.meshgrid(np.arange(n - 1), np.arange(nr), indexing='ij'); a, b, c, e = i * nr + j, i * nr + (j + 1) % nr, (i + 1) * nr + j, (i + 1) * nr + (j + 1) % nr
         t = np.concatenate([np.stack([a, b, c], -1).reshape(-1, 3), np.stack([b, e, c], -1).reshape(-1, 3)])
@@ -815,33 +817,44 @@ def fringe():
     lay([(316, 104), (297, 138, 362), (280, 180, 374), (273, 215, 378), (278, 246, 374), (291, 263, 368)], 3.2, thick=.8, tip=.4)
     return L.part()
 BX = {k: keys(q) for k, q in dict(env={60: 60, 120: 80, 230: 94, 300: 118, 360: 146, 420: 176, 480: 200, 540: 216, 600: 220, 650: 206, 700: 178, 760: 146}, gap={240: 0, 290: 3, 340: 20, 390: 46, 440: 64, 490: 78, 540: 90, 580: 92, 630: 80, 690: 54, 760: 36},
-      bulge={100: -3, 160: -11, 220: -17, 290: -16, 340: -11, 400: 4, 480: 13, 600: 15, 670: 5, 760: 0}, front={100: 400, 290: 440, 430: 452, 560: 458, 640: 494, 700: 512, 757: 520}).items()}
+      bulge={100: -3, 160: -11, 220: -17, 290: -16, 340: -11, 400: 6, 480: 22, 600: 36, 670: 22, 760: 0}, front={100: 400, 290: 440, 430: 452, 560: 458, 640: 494, 700: 512, 757: 520}).items()}
 def tail():
     """The long hair down her back: three layers between the front and back edge of the hair in the side view, parted as in the back view."""
-    L = Locks(); k = np.arange(H); at = lambda q, r: np.interp(r, k, q); rng = np.random.default_rng(4)
+    L = Locks(); k = np.arange(H); at = lambda q, r: np.interp(r, k, q); L.dark = []
     def z_(x, r, dep):
-        back_, fr = at(hb, r) - 5 + at(BX['bulge'], r), at(BX['front'], r); e = np.clip(np.abs(x) / at(BX['env'], r), 0, 1.35); col = back_ + (fr - back_) * np.clip(dep + (1 - dep) * 0.62 * e ** 2.2, 0, 1); an = np.clip(e, 0, 1); hd = ZC - (0.55 * hairB[int(min(r, 310))] + 0.45 * hairF[int(min(r, 310))])
+        back_, fr = at(hb, r) - 5 + at(BX['bulge'], r), at(BX['front'], r); e = np.clip(np.abs(x) / at(BX['env'], r), 0, 1.35); col = back_ + (fr - back_) * np.clip(dep + (1 - dep) * 0.42 * e ** 2.2, 0, 1); an = np.clip(e, 0, 1); hd = ZC - (0.55 * hairB[int(min(r, 310))] + 0.45 * hairF[int(min(r, 310))])
         cap_z = hd + (ZC - hairB[int(min(r, 310))] - hd) * float(dome(np.array(x / (hairW[int(min(r, 311))] + 2)), 2.4)) + 3 - 7 * min(1, abs(x) / hairW[int(min(r, 311))]) ** 2 - 5 * (r < 76) + 14 * dep; q = float(ramp(r, 215, 330)); return cap_z * (1 - q) + q * (ZC - col)
-    for dep, fs, w, r0 in ((0.0, np.linspace(.08, .95, 6), 27, 59), (0.42, np.linspace(.14, 1.0, 7), 20, 140), (0.85, np.linspace(.2, .98, 6), 21, 190)):
-        for sg in (-1, 1):
-            for f in fs:
-                end = 716 + rng.uniform(-28, 36) - 50 * f; rows = np.r_[r0, r0 + 5, r0 + 14, np.linspace(r0 + 30, 250, 5), np.linspace(300, end, 7)]; pts = []; curl = rng.uniform(-1, 1)
-                for r in rows:
-                    e, g_ = at(BX['env'], r), at(BX['gap'], r); q = float(ramp(r, 235, 330)); x = at(hairW, r) * np.sin(min(f, 0.7 + 0.1 * dep) * np.pi / 2) * (1 + 0.05 * f) * (1 - q) + q * (g_ + (e - g_ - 6) * f); x += q * (7 * np.sin(r / 62 + curl * 3) + (22 * curl - 26 * f) * ramp(r, 570, end + 20) ** 1.5); x *= 1 - 0.16 * (r0 > 100) * (1 - ramp(r, r0 + 10, r0 + 90)); pts.append((sg * x, r, z_(x, r, dep)))
-                L.add(pts, w * rng.uniform(.75, 1.2), 0.26, axis=(0, -20 if r0 < 200 else 40), tip=.42, root=.12, rise=2.5, n=34, wave=2.5)
+    # traced on the back view (left half, mirrored): distance from the middle, row, half width; from the middle outwards, each lies under the one before
+    lock = [[(4, 60, 3), (17, 95, 16), (17, 138, 20), (22, 200, 23), (26, 250, 30), (40, 295, 45), (52, 351, 36), (76, 421, 31), (92, 470, 25), (101, 533, 17), (96, 575, 13), (76, 610, 8.5), (51, 631, 4.5), (24, 642, 0)],
+            [(12, 62, 3), (40, 95, 16), (45, 140, 20), (54, 200, 22), (66, 250, 23), (82, 295, 22), (109, 400, 23), (133, 487, 20), (140, 540, 18), (136, 596, 16), (119, 645, 11), (94, 677, 5.5), (60, 694, 0)],
+            [(20, 66, 3), (58, 96, 16), (67, 140, 18), (75, 200, 18), (84, 250, 18), (100, 295, 18), (130, 400, 21), (155, 470, 17), (168, 540, 14), (168, 603, 11), (155, 659, 6), (131, 701, 0)],
+            [(28, 74, 3), (72, 104, 13), (80, 150, 13), (86, 210, 13), (98, 262, 13), (116, 310, 15), (148, 400, 17), (181, 487, 15), (193, 540, 12.5), (190, 610, 10), (173, 662, 6), (141, 697, 0)],
+            [(30, 86, 3), (76, 116, 10), (85, 160, 10), (92, 215, 10), (110, 270, 11), (137, 351, 14), (172, 400, 16), (195, 442, 17), (216, 487, 17), (239, 540, 16.5), (245, 585, 16), (234, 627, 10), (213, 648, 4), (188, 654, 0)],
+            [(78, 170, 7), (88, 225, 8), (108, 285, 9), (138, 345, 10), (155, 365, 10), (197, 417, 10), (232, 452, 9), (260, 480, 8), (279, 515, 6), (282, 540, 5), (280, 568, 3.6), (272, 592, 1.6), (262, 603, 0)]]
+    for sg in (-1, 1):
+        for i, P in enumerate(lock):
+            if sg > 0: P = [(x + (2.5 * np.sin(r / 47 + i) if r > 320 else 0), r + (6 * np.sin(i * 2.1) if r > 500 else 0), w) for x, r, w in P]
+            L.add([(sg * x, r, z_(sg * x, r, 0.07 * i)) for x, r, w in P], 1, 0.28, axis=(0, 85), rise=2.5, nr=14, n=46, ws=[w for *_, w in P])
+        for dep, out, stop, top in ((0.27, 4, 665, 375), (0.55, 14, 650, 320), (0.88, 22, 610, 300)):      # what one sees between them from the side: the deeper hair, shorter, in shadow
+            for i, P in enumerate(lock[:5]):
+                if i == 0 and dep < 0.6: continue
+                P = [(x + out * float(ramp(r, 230, 420)), r, max(w * 1.5, 14) * float(ramp(r, top - 30, top + 90))) for x, r, w in P if top - 80 < r < stop - 25 * i]; x, r, w = P[-1]; P.append((x - 10, r + 38, 0)); L.dark.append(L.n + 1)
+                L.add([(sg * x, r, z_(sg * x, r, dep)) for x, r, w in P], 1, 0.20, axis=(0, -45), rise=1, n=30, ws=[w for *_, w in P])
     for sg in (-1, 1):      # beside the neck, over the cap's lower edge
         for q, w in (([(52, 96, 394), (68, 132, 406), (84, 190, 416), (88, 250, 412), (92, 310, 390), (84, 350, 372)], 14), ([(48, 94, 414), (66, 130, 420), (85, 190, 428), (92, 260, 428), (98, 330, 420), (94, 372, 408)], 15)): L.add([(sg * x, r, ZC - c) for x, r, c in q], w, axis=(0, -30), tip=.4)
-    v, t, colour, *rest = L.part()
+    v, t, colour, *rest = L.part(); under = np.round([k * 0.618 % 1 * 10 for k in L.dark], 3)
     def shaded(p, n, a):      # what one sees of it beside the neck, from the front, is in shadow
-        r = SOLE - p[:, 1]; k = (ramp(n[:, 2], 0.0, 0.35) * ramp(r, 200, 222) * (1 - ramp(r, 320, 380)) * (1 - ramp(np.abs(p[:, 0]), 72, 88)))[:, None] * 0.9; return colour(p, n, a) * (1 - k) + k * DEEP
+        r = SOLE - p[:, 1]; k = (ramp(n[:, 2], 0.0, 0.35) * ramp(r, 200, 222) * (1 - ramp(r, 320, 380)) * (1 - ramp(np.abs(p[:, 0]), 72, 88)))[:, None] * 0.9; c = colour(p, n, a); calm = ((1 - ramp(r, 250, 340)) * ramp(r, 135, 150))[:, None]; c = c * (1 - 0.6 * calm) + 0.6 * calm * BASE      # quiet between the two rings of shine, as drawn
+        d = np.isin(np.round(a[:, 2], 3), under)[:, None] * 0.85; c = c * (1 - d) + d * DEEP; return c * (1 - k) + k * DEEP
     return v, t, shaded, *rest
 
 def loose():
     """The free strands beside her: they swing out from the shoulders and hook back in at the tips, as in the front and back views."""
     L = Locks(); r_ = [205, 250, 300, 370, 450, 530, 590, 640, 672, 690]; c_ = [432, 440, 450, 464, 482, 504, 518, 526, 522, 512]
-    for sg in (-1, 1):
-        for x, w, dr, dc in (([80, 92, 118, 168, 224, 266, 280, 262, 230, 196], 14, 0, 0), ([84, 95, 119, 172, 230, 272, 286, 264, 230, 200], 13, 8, 10), ([78, 88, 110, 158, 212, 254, 268, 256, 234, 214], 12, 14, 14), ([82, 96, 122, 176, 222, 242, 236, 218, 200, 186], 12, -34, -10), ([76, 86, 108, 150, 196, 224, 230, 214, 186, 152], 13, 6, 22), ([84, 98, 126, 180, 242, 288, 299, 272, 246, 228], 5, -10, 6)):
-            L.add([(sg * (a + 3 * np.sin(b / 40 + w)), b + dr * ramp(b, 300, 690) + 5 * sg * ramp(b, 500, 690), ZC - c - dc * ramp(b, 260, 500)) for a, b, c in zip(x, r_, c_)], w, 0.55, axis=(0, 20), tip=.62, root=.1, n=44, wave=4)
+    for sg in (-1, 1):      # traced on the back view: distance from the middle, row, half width, depth behind the other hair
+        for P in ([(80, 200, 5, 0), (95, 242, 8, 0), (114, 275, 10, 0), (137, 309, 10, 3), (172, 345, 8, 8), (204, 378, 6.5, 14), (227, 408, 5.5, 20), (240, 435, 6, 24), (243, 460, 6.5, 25), (237, 480, 3.5, 22), (228, 492, 0, 18)],
+                  [(76, 190, 4, 6), (90, 245, 6, 6), (106, 290, 6, 8), (128, 345, 6, 12), (158, 405, 6, 18), (196, 470, 6, 24), (226, 530, 6, 28), (240, 580, 5.5, 28), (238, 620, 4, 24), (222, 652, 2, 16), (204, 668, 0, 10)]):
+            L.add([(sg * (x + 2 * sg * np.sin(r / 40)), r + 6 * sg * ramp(r, 400, 500), ZC - np.interp(r, r_, c_) - dz) for x, r, w, dz in P], 1, 0.45, axis=(0, 20), n=46, ws=[q[2] for q in P])
     v, t, colour, _, *rest = L.part()
     def weights(p):
         r = SOLE - p[:, 1]; out = 0

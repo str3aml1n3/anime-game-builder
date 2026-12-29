@@ -30,7 +30,7 @@ The front drawing wins where the drawings disagree. New character: copy the tabl
 | | **Hair** | | |
 | 11 | Hairline, parting and bangs: which eye they cover, where they end | front at 4x | ~ bangs end a little higher over her right eye |
 | 12 | Side locks: number, place, curl of the tips | front and side | ~ tips curl less |
-| 13 | Outline of the long hair, front, side and back | `match.py` | ✗ back: drawn in few wide waves, modelled as many straight strands |
+| 13 | Outline of the long hair, front, side and back | `match.py` | ~ long hair traced from the back view 2026-12-29: parting, wide locks, curled tips; the locks lie a little narrower at the hips than drawn |
 | 14 | Colour, shine band, few clean lines | all sides | ~ shine band more ragged than drawn |
 | | **Body** | | |
 | 15 | Shoulders, chest, waist, hips: width at each height | `match.py` sheets | ✓ |
