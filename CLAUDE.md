@@ -22,6 +22,7 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - Measure: `node tools/check/match.js /tmp/mt 4 && python3 tools/check/match.py /tmp/mt /tmp/mo`: overlap numbers and red (only drawn) / blue (only modelled) sheets. The drawings disagree among themselves (hands, sway of the hair): the front view wins.
 - Numbers hide faces: always look at the head at 4x from front and side beside the drawing as well, and check that the ear is not covered.
 - Her long hair (`tail()`, `loose()` in maps_body.py) is a table traced on `back_a.png`: distance from the middle, row, half width per lock, mirrored. The visible locks face backwards (`axis` far in front of her), or the outer ones are seen edge-on; the dark ones under them face sideways, start below the shoulders and fill the side view. Roots are sunk into the cap, blunt ones stood up as tufts.
+- `strands()` in maps_body.py paints hair in one flat tone with lines and the shine ring, no shade (its shaded side, dark undersides and the dark patch behind the neck were taken out 2026-12-29). Over her left temple one broad lock ends at the top of the ear (row 178), a small one in a point before it.
 - `fringe` is also worn with every other back style: locks longer than the jaw belong in `tail`. Pull requests here are merged by Claude once the checks pass (user, 2026-12-29).
 - Her hands hang turned 35 degrees inwards (`TURN`); `sample()` in motion.js takes it back when the elbow is bent.
 
