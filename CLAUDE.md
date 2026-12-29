@@ -57,6 +57,10 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - The neural switch never changes what she wears.
 - The dating game's girls: settings in `cast.js`, hair in `castHair.js`, paint in `castPaint.js`, pencil skirt / glasses / hair ornaments in `castWear.js`; marks per girl in `docs/likeness-cast.md`. Check all six after a change to shared hair, tops or paint.
 - `castTop()` returns linear colour already, do not wrap it in `toL()` again (clothes turned too dark). A trim follows a formula of the rest position or the 3D distance to the open edge (`hole` in tops.js); distances mixed per corner come out ragged.
+- Mira's skirt = the belt of the baked `skirt` + `pleats` + `frill` (`pleats.js`, painted as kind 15). Panels fold from the front to the back; normals are set by hand (averaged ones cancel at a fold and the cloth was sorted wrongly there), the tucked side is sorted 2 cm deeper. `tulle` is no longer shown.
+- Pencil skirt (`cutPencil()`): its weights are the mean of the skin weights nearby, over a wider reach between the thighs. Too narrow and the hem gets a notch, too wide and the thighs come through in a run. Mira's boot cuffs are hidden under it.
+- Shorts and trousers go on 7.5 cm above a loose top's hem: a run lifts the hem, and with less the inside of the shirt showed there.
+- Locks that start within 4.5 cm keep together (`gather()` in springs.js) and a link stands off at most `STAND`; without it strands caught by an arm splay out like spikes.
 - Curls: ribbons wound round their own `core`; without it they looked like noodles.
 - Sandals (`sandals.js`): the base mesh has no toes, so the foot is a sum of soft blobs turned into a mesh; `o.drop` = how far the figure is lowered (sneakers and sandals), sole height and strap width are applied in `reshape()`. The lines between the toes are paint.
 - Every hair ornament needs an indexed geometry, or the export fails (`put()` in castWear.js adds one).

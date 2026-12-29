@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { CAST_GLSL } from './castPaint.js';
 
-export const KIND = { skin: 0, hair: 1, eyes: 2, cloth: 3, lock: 4, leg: 5, glove: 6, head: 7, solid: 8, skirt: 9, pants: 10, top: 11, shoe: 12, belt: 13, hakama: 14 };
+export const KIND = { skin: 0, hair: 1, eyes: 2, cloth: 3, lock: 4, leg: 5, glove: 6, head: 7, solid: 8, skirt: 9, pants: 10, top: 11, shoe: 12, belt: 13, hakama: 14, pleat: 15 };
 export const PART_KIND = { body: 0, glove: 6, bow: 3, trim: 3, stage: 3, legR: 5, legL: 5, cuffR: 3, cuffL: 3, skirt: 9, tulle: 9, charms: 3, cap: 1, fringe: 1, tail: 1, loose: 1, crown: 3, braces: 3, head: 7, eyes: 2, lash: 8, mouth: 8 };
 export const TOPS = ['hers', 'crop', 'tee', 'sweater', 'bodysuit', 'cami', 'vest'];      // vest: plain cloth under a short or sleeveless shirt
 export const LEGS = ['boots', 'knee', 'thighsocks', 'kneesocks', 'tights', 'bare'];
@@ -34,6 +34,8 @@ vec3 swap(vec3 px, vec3 was, vec3 want) {
   return l < 1.0 ? dark : mix(want, vec3(1.0), clamp((l - 1.0) * 0.55, 0.0, 0.85)); }
 vec3 cel(vec3 col, vec3 n, float soft) {          // flat colour with one drawn shadow, for painted garments
   float s = smoothstep(-0.02, 0.05, n.y * 0.62 + n.z * 0.16 + 0.24 + soft); return mix(col * vec3(0.74, 0.68, 0.86), col, s); }
+// thin lines of an irregular net, one mesh about 1 wide
+float net(vec2 p) { vec2 g = floor(p); float a = 9.0, b = 9.0; for (int i = -1; i < 2; i++) for (int j = -1; j < 2; j++) { vec2 c = g + vec2(float(i), float(j)), h = fract(sin(vec2(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)))) * 43758.5453); float d = length(c + 0.15 + 0.7 * h - p); if (d < a) { b = a; a = d; } else b = min(b, d); } return 1.0 - smoothstep(0.035, 0.085, b - a); }
 float band(float v, float a, float b) { return smoothstep(a - 0.0012, a + 0.0012, v) * (1.0 - smoothstep(b - 0.0012, b + 0.0012, v)); }
 
 // 0 where the top leaves skin, 1 where it covers; t = how far along the arm (0 shoulder .. 1 wrist)
@@ -158,6 +160,15 @@ vec3 paint(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
     vec3 c = cel(rd, n, 0.20); float down = smoothstep(0.985, 0.90, r.y); c = mix(c, rd * 0.42, step(0.785, lk.y) * step(lk.y, 0.985) * down); c = mix(c, rd * 0.30, band(lk.y, 0.755, 0.785) * smoothstep(0.99, 0.95, r.y));
     float a = abs(atan(r.x, r.z - 0.028)), t = clamp((0.990 - r.y) / 0.195, 0.0, 1.0), w = 0.60 * (1.0 - t * t) , e = abs(a - 1.62); if (uSlit > 0.5 && r.y > 0.795) { c = mix(c, rd * 0.30, step(e, w + 0.030)); c = mix(c, wh, step(e, w)); }
     return toL(c); }
+  if (uKind == 15) {                             // Mira's skirt under its belt
+    vec3 b = mix(min(toS(cBottom) * vec3(1.16, 1.34, 1.06) + 0.02, 1.0), vec3(0.502, 0.318, 0.820), uKeep.w), ink = b * vec3(0.26, 0.22, 0.42);
+    if (lk.x > 4.5) { vec3 c = mix(b, vec3(0.62, 0.40, 0.78), 0.45); c *= 1.0 - 0.13 * smoothstep(0.0, 0.5, sin(atan(r.x, r.z - 0.028) * 23.0 + 0.9)); return toL(mix(c, mix(b, vec3(0.93, 0.68, 0.98), 0.70), net(vec2(atan(r.x, r.z - 0.028) * 0.165, r.y) / 0.026))); }
+    float up = lk.x - 3.0, down = clamp(1.0 - up / 0.150, 0.0, 1.0), u = (lk.y - 0.2) / 0.8, gap = 0.13 * down * down; vec3 c = b;
+    c = mix(c, b * vec3(0.88, 0.83, 0.93), smoothstep(-0.008, 0.008, 0.05 + 0.30 * down * down - u));
+    if (uPattern == 2) c = castBottom(c, r, n, vec2(0.0));
+    c = mix(c, c * vec3(0.60, 0.48, 0.70), 1.0 - smoothstep(0.0125, 0.0133, up)); c = mix(c, mix(b, vec3(0.93, 0.62, 0.95), 0.72), band(up, 0.0128, 0.0146));
+    c = mix(c, c * vec3(0.52, 0.42, 0.62), 1.0 - smoothstep(gap - 0.008, gap + 0.008, u)); c = mix(c, ink, max(1.0 - smoothstep(0.016, 0.030, u), smoothstep(3.1356, 3.1376, abs(atan(r.x, r.z - 0.028)))));
+    return toL(c); }
   if (uKind == 1) return toL(uKeep.x < 0.5 ? swap(px, vec3(0.50, 0.31, 0.70), sHair) : px);
   float gold = smoothstep(0.42, 0.52, h.y) * smoothstep(0.055, 0.075, h.x) * (1.0 - smoothstep(0.16, 0.18, h.x));
   float vio = smoothstep(0.24, 0.34, h.y) * smoothstep(0.62, 0.66, h.x) * (1.0 - smoothstep(0.86, 0.90, h.x));
@@ -280,11 +291,11 @@ const CLIP = /* glsl */`uniform vec4 uClip; uniform vec4 uHide; uniform int uCap
   bool cut(vec3 r) { return worn(r) || r.y < uClip.x || r.y > uClip.y || (uCap == 2 && r.y < 1.405) || (uCap == 1 && r.y < 1.424 + 0.022 * smoothstep(0.02, 0.10, abs(r.x)) + 0.045 * smoothstep(0.070, 0.105, abs(r.x)) * smoothstep(-0.05, -0.02, r.z)); }`;
 
 const SOFT = `#define SOFT\nuniform vec3 uSoft[2];\n`;      // the chest follows her movement a moment late, clothes and all (soften() in model.js)
-const vert = (kind) => (kind === KIND.skin || kind === KIND.cloth || kind === KIND.top ? SOFT : '') + (kind === KIND.top || kind === KIND.skirt || kind === KIND.hakama || kind === KIND.pants ? SHEET : '') + (kind === KIND.hair ? `#define DRAPED\n#define CLEARS\n${VERT_PAR}${DRAPE}${CLEAR}` : kind === KIND.lock ? `#define CLEARS\n${VERT_PAR}${CLEAR}` : kind === KIND.top ? `#define SWAYS\n${VERT_PAR}${SWAY}${HANG}` : VERT_PAR);
+const vert = (kind) => (kind === KIND.skin || kind === KIND.cloth || kind === KIND.top ? SOFT : '') + (kind === KIND.top || kind === KIND.skirt || kind === KIND.pleat || kind === KIND.hakama || kind === KIND.pants ? SHEET : '') + (kind === KIND.hair ? `#define DRAPED\n#define CLEARS\n${VERT_PAR}${DRAPE}${CLEAR}` : kind === KIND.lock ? `#define CLEARS\n${VERT_PAR}${CLEAR}` : kind === KIND.top ? `#define SWAYS\n${VERT_PAR}${SWAY}${HANG}` : VERT_PAR);
 export function toonMaterial(map, kind, isCap) {
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide, uniforms: { ...shared, uCap: isCap ? shared.uCap : { value: 0 }, map: { value: map }, uKind: { value: kind }, uWide: { value: 0 }, uRobe: { value: 0 }, tSheet: { value: NONE }, uSheet: { value: 0 }, uClip: { value: new THREE.Vector4(-9, 9, 0, 0) }, uHide: { value: new THREE.Vector4(-9, 9, -9, 0) } },
-    vertexShader: `${vert(kind)}\nvoid main() {${VERT_MAIN}\n ${kind === KIND.skirt ? 'vec4 at = place(mv); if (dot(aRestN.xz, aRest.xz) < 0.0) { vec4 far = projectionMatrix * vec4(mv.xy, mv.z - 0.05, 1.0); at.z = far.z / far.w * at.w; } gl_Position = at; // the lining is sorted behind the cloth, bent pleats let it through' : 'gl_Position = place(mv);'}\n }`,
+    vertexShader: `${vert(kind)}\nvoid main() {${VERT_MAIN}\n ${kind === KIND.pleat ? 'vec4 at = place(mv); if (aLock.y < 0.1 && aLock.x < 4.5) { vec4 far = projectionMatrix * vec4(mv.xy, mv.z - 0.02, 1.0); at.z = far.z / far.w * at.w; } gl_Position = at; // the tucked side of a pleat stays behind its neighbour' : kind === KIND.skirt ? 'vec4 at = place(mv); if (dot(aRestN.xz, aRest.xz) < 0.0) { vec4 far = projectionMatrix * vec4(mv.xy, mv.z - 0.05, 1.0); at.z = far.z / far.w * at.w; } gl_Position = at; // the lining is sorted behind the cloth, bent pleats let it through' : 'gl_Position = place(mv);'}\n }`,
     fragmentShader: `precision highp float; varying vec3 vRest, vRestN, vN, vView; varying float vArm; varying vec2 vUv2, vLock; uniform vec3 uLight; uniform float uShade;
 ${CLIP}\n${FUNCS}
 void main() { if (cut(vRest)) discard;
