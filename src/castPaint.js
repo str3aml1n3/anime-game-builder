@@ -1,13 +1,14 @@
 // Paint rules for what the dating game's girls wear (GLSL, joined into paint.js). Same conventions: rest-pose coordinates in metres, sRGB colours,
 // lk.x = 0 torso, 1 sleeve, 2 collar; lk.y = distance from the garment's nearest edge.
 export const CAST_GLSL = /* glsl */`
-uniform int uPattern, uMole; uniform vec3 cLips; uniform float uLips, uRosy, uNose, uTeeth; uniform vec3 uBrow[3], uCrease[3], uWing[3]; uniform vec2 uMoleAt;
+uniform int uPattern, uMole; uniform vec3 cLips; uniform float uLips, uRosy, uUnder, uNose, uTeeth; uniform vec3 uBrow[3], uCrease[3], uWing[3]; uniform vec2 uMoleAt; vec2 uv0;
 // a stroke through three points, given as a curve over x; thick at each
 float stroke(vec3 k[3], vec2 p) { float a = k[0].x, b = k[1].x, c = k[2].x, x = clamp(p.x, a, c), l0 = (x - b) * (x - c) / ((a - b) * (a - c)), l1 = (x - a) * (x - c) / ((b - a) * (b - c)), l2 = (x - a) * (x - b) / ((c - a) * (c - b)); float y = k[0].y * l0 + k[1].y * l1 + k[2].y * l2, w = max(0.0, x < b ? mix(k[0].z, k[1].z, (x - a) / (b - a)) : mix(k[1].z, k[2].z, (x - b) / (c - b))) * 0.5, sl = k[0].y * (2.0 * x - b - c) / ((a - b) * (a - c)) + k[1].y * (2.0 * x - a - c) / ((b - a) * (b - c)) + k[2].y * (2.0 * x - a - b) / ((c - a) * (c - b)); float d = length(vec2(p.x - x, (p.y - y) / sqrt(1.0 + sl * sl))), f = max(fwidth(p.y), 1e-5); return 1.0 - smoothstep(w - f * 0.6, w + f * 0.6, d); }
 // tartan: two crossing sets of dark bands with thin light lines
 vec3 plaid(vec2 p, vec3 a, vec3 b) {
   vec2 q = fract(p / 0.046); vec2 w = step(abs(q - 0.30), vec2(0.17)); vec3 c = mix(a, b, 0.62 * (w.x + w.y) * 0.5 + 0.30 * w.x * w.y);
-  vec2 t = step(abs(q - 0.76), vec2(0.022)) + step(abs(q - 0.30), vec2(0.018)); return mix(c, mix(vec3(0.95, 0.86, 0.55), a, 0.35), 0.60 * min(1.0, t.x + t.y)); }
+  vec2 t = step(abs(q - 0.76), vec2(0.014, 0.012)) + step(abs(q - 0.30), vec2(0.010, 0.008)); return mix(c, vec3(0.93, 0.84, 0.66), 0.50 * min(1.0, t.x + t.y)); }
+float edge(float d) { float w = clamp(fwidth(d) * 0.7, 0.0002, 0.004); return 1.0 - smoothstep(-w, w, d); }      // 1 inside
 float dash(float v, float n) { return step(0.32, fract(v * n)); }
 vec3 castTop(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
   vec3 b = toS(uStyle == 8 ? cJacket : cTop), ac = toS(cMain), wh = toS(cSecond), ink = b * vec3(0.20, 0.17, 0.26), d = b * vec3(0.66, 0.62, 0.74); float f = step(0.0, r.z), ax = abs(r.x), tor = step(lk.x, 0.5), y = r.y, e = lk.y, neck = tor * step(1.22, y), up = y - uHemY;
@@ -18,6 +19,8 @@ vec3 castTop(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
     float left = smoothstep(-0.0006, 0.0006, r.x - 0.030 - max(0.0, 1.315 - y) * 1.5) * step(1.20, y); col = mix(col, cel(vec3(0.17, 0.16, 0.19), n, 0.42), left);
     float g = abs(atan(r.z - 0.030, ax)) * 0.13, w = 0.050 + 0.022 * cos((y - 0.90) * 15.0) - 1.3 * max(0.0, y - 1.232), low = step(y, 1.300) * step(0.0, w); d = mix(d, vec3(0.10, 0.09, 0.12), left); vec3 trim = mix(ac, vec3(0.96), left);
     col = mix(col, cel(vec3(0.97, 0.96, 0.97), n, 0.42), low * step(g, w)); col = mix(col, ac, low * band(g, w, w + 0.0060)); col = mix(col, vec3(0.16, 0.14, 0.18), low * band(g, w - 0.0110, w - 0.0045));
+    vec2 q = (r.xy - vec2(-0.004, 1.128)) / 0.082; float P = 9.0; { vec2 g2 = q; float stem = max(abs(g2.x + 0.22) - 0.115, abs(g2.y - 0.5) - 0.5), foot = max(abs(g2.x + 0.22) - 0.21, abs(g2.y - 0.055) - 0.055), cap = max(abs(g2.x + 0.26) - 0.17, abs(g2.y - 0.945) - 0.055), bowl = abs(length(max(abs(vec2(g2.x - 0.02, g2.y - 0.70)) - vec2(0.12, 0.09), 0.0)) - 0.155) - 0.062; if (g2.x < -0.15) bowl = 9.0; P = min(min(stem, foot), min(cap, bowl)); }      // the letter on her chest
+    if (r.z > 0.03) { col = mix(col, vec3(0.16, 0.14, 0.18), edge((P - 0.075) * 0.082)); col = mix(col, vec3(0.97, 0.96, 0.95), edge((P - 0.018) * 0.082)); }
     col = mix(col, trim, (1.0 - step(0.0095, e)) * step(1.20, y)); line = band(e, 0.0095, 0.0109) * step(1.20, y); line = max(line, band(up, 0.013, 0.0144));
     return toL(mix(mix(col, d, line), ink, 1.0 - smoothstep(0.0012, 0.0018, y > 1.20 ? e : up))); }
   if (uStyle == 6) {                             // knitted V-neck over a white shirt
@@ -31,8 +34,9 @@ vec3 castTop(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
     col = mix(mix(col, d, line), ink, 0.75 * f * (1.0 - open) * (1.0 - smoothstep(0.0009, 0.0014, k)) * step(1.255, y)); col = mix(col, mix(s, sd, step(ax, 0.0012) + band(ax, 0.0105, 0.0116)), open);
     return toL(mix(col, ink, 1.0 - smoothstep(0.0012, 0.0018, up))); }
   if (uStyle == 7) {                             // short boxy T-shirt with a V-neck
-    float h = lk.x > 0.5 ? (uEnd - armT(r)) * 0.4393 : neck > 0.5 ? e : up; line = band(h, 0.0130, 0.0145);
-    return toL(mix(mix(col, mix(d, ink, 0.4), line), ink, 1.0 - smoothstep(0.0012, 0.0018, h))); }
+    float v = r.z < 0.0 ? 9.0 : (ax - max(0.0, y - 1.268) * 0.66) * 0.83 / 0.058 + max(0.0, 1.268 - y) * 0.55 / 0.058, ne = min(length(vec2(ax / 0.0763, min(0.0, y - 1.376) / 0.024)) - 1.0, v) * 0.0615, h = lk.x > 0.5 ? (uEnd - armT(r)) * 0.4393 : neck > 0.5 ? ne : up; line = band(h, 0.0130, 0.0145);
+    return toL(mix(mix(col, mix(d, ink, 0.4), line), ink, 1.0 - smoothstep(0.0012, 0.0018, abs(h)))); }
+  if (uStyle == 8 && lk.x > 1.5) { float k = lk.y * 12.0; vec3 c2 = cel(mix(b, vec3(1.0), 0.13), n, 0.45); return toL(mix(c2, ink, max(band(k, 3.86, 5.9), 0.0))); }      // collar and lapels, laid on in tops.js
   // blazer: lapels along the open front, collar, pockets, seams, cuff buttons
   float h = lk.x > 0.5 ? (uEnd - armT(r)) * 0.4393 : e, lw = 0.046 * smoothstep(1.075, 1.265, y) * (1.0 - 0.45 * smoothstep(1.305, 1.34, y)), lap = f * tor * step(e, lw), back = (1.0 - f) * tor * step(1.27, y) * step(e, 0.026);
   col = mix(col, cel(mix(b, vec3(1.0), 0.10), n, 0.55), max(lap, back)); line = max(f * tor * band(e, lw, lw + 0.0015) * step(1.080, y), (1.0 - f) * tor * step(1.27, y) * band(e, 0.026, 0.0275));
@@ -66,4 +70,42 @@ vec3 castFace(vec3 o, vec3 r) {
   if (uTeeth > 0.0) { float u = r.x / 0.0100, v = 0.0023 * (1.0 - u * u), g = step(abs(u), 1.0), yy = r.y - 1.4409; o = mix(o, vec3(0.30, 0.05, 0.07), g * step(abs(yy), v + 0.0004)); o = mix(o, vec3(0.985, 0.97, 0.97), g * step(abs(yy), v - 0.0002)); }
   vec2 m = uMole > 0 ? uMoleAt : vec2(9.0); o = mix(o, vec3(0.24, 0.13, 0.12), 1.0 - smoothstep(0.0009, 0.0014, length(r.xy - m)));
   vec2 b = (vec2(abs(r.x), r.y) - vec2(0.040, 1.4640)) / vec2(0.024, 0.0105); return mix(o, o * vec3(1.0, 0.66, 0.67), uRosy * exp(-dot(b, b))); }
+
+// --- drawn folds: flat shadows with one clear edge, laid out by hand in rest coordinates like the shadows in the drawings ---
+float wedge(vec2 p, vec2 a, vec2 b, float w, float bend) {      // a fold: wide at a, running out in a point at b
+  vec2 d = b - a; float l = length(d), t = dot(p - a, d) / (l * l), o = (d.x * (p.y - a.y) - d.y * (p.x - a.x)) / l - bend * 4.0 * t * (1.0 - t); float h = w * (1.0 - t) * (0.75 + 0.25 * sin(t * 9.0));
+  return t < 0.0 || t > 1.0 ? 0.0 : edge(abs(o + 0.3 * h) - h); }
+float folds(vec3 r, vec3 n, float arm, vec2 lk) {
+  float s = 0.0, ax = abs(r.x), y = r.y, f = step(0.0, r.z), side = r.x < 0.0 ? -1.0 : 1.0; vec2 p = vec2(ax, y);
+  float turn = dot(n, normalize(vec3(-0.62, 0.22, 0.75 * (f * 2.0 - 1.0))));      // the side away from the light
+  bool top = uKind == 11 && lk.x < 1.5 || uKind != 11 && uKind != 10 && uKind != 14;
+  if (uKind == 11 && uStyle == 8 && lk.x > 1.5) return edge((turn - 0.02) * 0.05);
+  if (top && (uKind != 11 || lk.x < 0.5)) {
+    float wob = 0.10 * sin(y * 52.0 + 2.0 * sin(y * 23.0)) + 0.05 * sin(y * 131.0); s = edge((turn + 0.04 + wob) * 0.05);
+    if (f > 0.5) {
+      float line = 1.146 - 2.1 * ax * exp(-ax * 24.0) * 0.35 + 3.4 * max(0.0, ax - 0.055) * max(0.0, ax - 0.055) * 2.0, deep = 0.017 + 0.010 * sin(ax * 70.0 + clamp(r.x / 0.03, -1.0, 1.0)) + 0.10 * max(0.0, ax - 0.05) + 0.010 * clamp(r.x / 0.03, -1.0, 1.0);
+      s = max(s, edge(max(y - line, line - deep - y)) * step(0.01, uUnder));
+      s = max(s, wedge(p, vec2(0.140, 1.262), vec2(0.072 + 0.008 * side, 1.243), 0.0055, 0.004)); s = max(s, wedge(p, vec2(0.140, 1.238), vec2(0.092 - 0.010 * side, 1.196), 0.0045, -0.004));
+      s = max(s, wedge(p, vec2(0.125, 1.098), vec2(0.040 + 0.010 * side, 1.108 + 0.006 * side), 0.0050, -0.005)); s = max(s, wedge(p, vec2(0.128, 1.060), vec2(0.066 - 0.016 * side, 1.036), 0.0055, 0.004)); s = max(s, wedge(vec2(r.x, y), vec2(-0.014, 1.040), vec2(0.036, 1.092), 0.0035, 0.004));
+    } else { s = max(s, wedge(p, vec2(0.130, 1.250), vec2(0.040, 1.222), 0.0055, -0.006)); s = max(s, wedge(p, vec2(0.120, 1.110), vec2(0.018, 1.085 + 0.006 * side), 0.0055, 0.005)); s = max(s, wedge(p, vec2(0.125, 1.060), vec2(0.040, 1.050), 0.0050, -0.004)); }
+    float a = atan(r.x, r.z) * 0.13, up = y - uHemY - (uStyle == 6 || uStyle == 1 ? 0.034 : 0.0);      // gathered above the hem
+    if (uKind == 11 && uStyle != 5 && uStyle != 8 && uStyle != 4 && up > 0.0) { float c = floor(a / 0.034), h = 0.022 + 0.045 * fract(sin(c * 12.99) * 43.7), q = (fract(a / 0.034) - 0.35 - 0.3 * fract(sin(c * 7.1) * 91.3)) * 0.034 + up * 0.40 * sin(c * 2.3); s = max(s, up < h ? edge(abs(q) - 0.0026 * (1.0 - up / h)) : 0.0); } }
+  else if (uKind == 11 && lk.x < 1.5 && uStyle == 4) {      // hanging sleeves: long soft falls
+    float k = fract(uv0.x * 2.0) * 9.0, c = floor(k), t = lk.y; float h = 0.10 + 0.16 * fract(sin(c * 5.3 + side) * 37.1); s = t < h && t > 0.011 ? edge((abs(fract(k) - 0.5) - 0.24 * (1.0 - t / h)) * 0.03) : 0.0; s = max(s, edge((turn - 0.05) * 0.05)); }
+  else if (uKind == 11 && lk.x < 1.5) {      // sleeves: across the inside of the elbow and out of the armpit
+    vec2 d = vec2(ax, y) - vec2(0.126, 1.316); vec2 q = vec2(dot(d, vec2(0.4234, -0.9060)), dot(d, vec2(0.9060, 0.4234))); float z = f * 2.0 - 1.0;
+    s = edge(q.y + 0.016 + 0.006 * sin(q.x * 60.0) - 0.010 * side); s = max(s, wedge(q, vec2(0.030, -0.050), vec2(0.066, 0.022), 0.0060, 0.006 * z)); s = max(s, wedge(q, vec2(0.075, -0.045), vec2(0.108, 0.012), 0.0050, -0.005));
+    s = max(s, wedge(q, vec2(0.205, -0.045), vec2(0.176 - 0.006 * z, 0.020), 0.0060, 0.004)); s = max(s, wedge(q, vec2(0.215, -0.045), vec2(0.232, 0.026), 0.0070, -0.005 * z)); s = max(s, wedge(q, vec2(0.236, -0.040), vec2(0.275, 0.014), 0.0050, 0.004));
+    s = max(s, wedge(q, vec2(0.385, -0.030), vec2(0.340, 0.016), 0.0050, 0.004)); s = max(s, wedge(q, vec2(0.392, 0.030), vec2(0.360, -0.006), 0.0040, 0.003)); }
+  else if (uKind == 10 || uKind == 14) {
+    float wob = 0.09 * sin(y * 40.0 + 1.5 * sin(y * 17.0)); s = edge((turn - 0.02 + wob) * 0.05);
+    if (uKind == 10 && uBottom != 5) {
+      if (f > 0.5) { s = max(s, wedge(p, vec2(0.006, 0.852), vec2(0.082, 0.884), 0.0055, 0.004)); s = max(s, wedge(p, vec2(0.010, 0.836), vec2(0.105, 0.846), 0.0050, 0.005)); s = max(s, wedge(p, vec2(0.150, 0.880), vec2(0.088, 0.862 + 0.008 * side), 0.0050, -0.003)); s = max(s, wedge(p, vec2(0.018, 0.800), vec2(0.070, 0.820), 0.0040, 0.003)); }
+      else { s = max(s, wedge(p, vec2(0.010, 0.828), vec2(0.110, 0.842), 0.0060, -0.010)); }
+      s = max(s, wedge(p, vec2(0.040, 0.520), vec2(0.105, 0.500 + 0.006 * side), 0.0060, -0.004)); s = max(s, wedge(p, vec2(0.130, 0.488), vec2(0.066, 0.470), 0.0060, 0.004)); s = max(s, wedge(p, vec2(0.044, 0.470), vec2(0.100, 0.444), 0.0050, -0.003)); s = max(s, wedge(p, vec2(0.128, 0.150), vec2(0.066, 0.165), 0.0060, 0.004)); s = max(s, wedge(p, vec2(0.046, 0.125), vec2(0.106, 0.130), 0.0055, 0.004)); }
+    if (uKind == 10 && uBottom == 5) { s = max(s, wedge(p, vec2(0.155, 0.945), vec2(0.050 + 0.02 * side, 0.925), 0.0055, -0.004)); s = max(s, wedge(p, vec2(0.155, 0.900), vec2(0.075 - 0.02 * side, 0.868), 0.0055, 0.004)); s = max(s, wedge(p, vec2(0.150, 0.800), vec2(0.060, 0.822), 0.0050, 0.004)); } }
+  return s; }
+vec3 folded(vec3 c, vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {      // c is linear
+  bool cami = uKind == 0 && uTop == 5 && r.y > 0.95 && arm < 0.5 && topMask(r, arm, 5) > 0.5; if (!(uKind == 11 || uKind == 10 || uKind == 14 && lk.x < 1.5 || cami)) return c;
+  uv0 = uv; return c * mix(vec3(1.0), mix(vec3(0.54, 0.47, 0.64), vec3(0.64, 0.62, 0.77), smoothstep(0.35, 0.75, dot(c, LUM))), folds(r, n, arm, lk)); }
 `;
