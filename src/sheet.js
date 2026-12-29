@@ -1,0 +1,35 @@
+// A coarse sheet for the cloth solver, laid over a detailed garment: points spread evenly over it (hems first), joined where their neighbourhoods meet.
+// Every point is one of the garment's own, and every vertex of the garment is bound to the sheet's nearest triangle, so moving the sheet carries the garment.
+export function weldOf(P, ix) {      // vertices at the same place are one
+  const key = new Map(), of = new Int32Array(P.length / 3).fill(-1), rep = []; for (const i of ix) { if (of[i] >= 0) continue; const k = `${Math.round(P[i * 3] * 2e4)},${Math.round(P[i * 3 + 1] * 2e4)},${Math.round(P[i * 3 + 2] * 2e4)}`; if (!key.has(k)) { key.set(k, rep.length); rep.push(i); } of[i] = key.get(k); } return { of, rep };
+}
+// P: rest positions; ix: the triangles that hang free; size: distance between points; pieces: how many separate pieces of cloth are simulated (the rest rides along)
+export function lay(P, ix, size, pieces = 1) {
+  const { of, rep } = weldOf(P, ix), n = rep.length, tri = [], X = new Float64Array(n * 3); rep.forEach((i, v) => { for (let c = 0; c < 3; c++) X[v * 3 + c] = P[i * 3 + c]; }); for (let k = 0; k < ix.length; k += 3) { const a = of[ix[k]], b = of[ix[k + 1]], c = of[ix[k + 2]]; if (a !== b && b !== c && a !== c) tri.push(a, b, c); }
+  const gap = (a, b) => Math.hypot(X[a * 3] - X[b * 3], X[a * 3 + 1] - X[b * 3 + 1], X[a * 3 + 2] - X[b * 3 + 2]), near = Array.from({ length: n }, () => new Map()); for (let k = 0; k < tri.length; k += 3) for (let c = 0; c < 3; c++) { const a = tri[k + c], b = tri[k + (c + 1) % 3]; near[a].set(b, (near[a].get(b) || 0) + 1); near[b].set(a, (near[b].get(a) || 0) + 1); }
+  // pieces of cloth, the largest first
+  const piece = new Int32Array(n).fill(-1), area = []; for (let s = 0; s < n; s++) { if (piece[s] >= 0) continue; const id = area.length, todo = [s]; piece[s] = id; area.push(0); while (todo.length) for (const b of near[todo.pop()].keys()) if (piece[b] < 0) { piece[b] = id; todo.push(b); } }
+  for (let k = 0; k < tri.length; k += 3) { const [a, b, c] = [tri[k] * 3, tri[k + 1] * 3, tri[k + 2] * 3], u = [0, 1, 2].map((q) => X[b + q] - X[a + q]), w = [0, 1, 2].map((q) => X[c + q] - X[a + q]); area[piece[tri[k]]] += Math.hypot(u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]) / 2; }
+  const chosen = new Set(area.map((a, i) => [a, i]).sort((a, b) => b[0] - a[0]).slice(0, pieces).map((x) => x[1]));
+  // spread the points: walk along the cloth from each one, take the next where nobody has been
+  const dist = new Float64Array(n).fill(9), label = new Int32Array(n).fill(-1), seeds = [], edge = (v) => { for (const c of near[v].values()) if (c === 1) return true; return false; }, order = [...Array(n).keys()].filter((v) => chosen.has(piece[v])), rim = order.filter(edge);
+  const plant = (s) => { const id = seeds.length; seeds.push(s); dist[s] = 0; label[s] = id; let todo = [s]; while (todo.length) { const next = new Set(); for (const v of todo) for (const b of near[v].keys()) { const d = dist[v] + gap(v, b); if (label[v] === id && d < dist[b] - 1e-9) { dist[b] = d; label[b] = id; next.add(b); } } todo = [...next]; } };
+  for (const v of rim) if (dist[v] >= size * 0.92) plant(v); for (const v of order) if (dist[v] >= size) plant(v);
+  // a triangle wherever three neighbourhoods touch; the solver takes at most two at an edge
+  const seen = new Set(), use = new Map(), faces = []; for (let k = 0; k < tri.length; k += 3) { const t = [label[tri[k]], label[tri[k + 1]], label[tri[k + 2]]]; if (Math.min(...t) < 0 || new Set(t).size < 3) continue; const id = [...t].sort((a, b) => a - b).join(), e = [0, 1, 2].map((c) => { const a = t[c], b = t[(c + 1) % 3]; return a < b ? `${a}/${b}` : `${b}/${a}`; }); if (seen.has(id) || e.some((x) => (use.get(x) || 0) > 1)) continue; seen.add(id); for (const x of e) use.set(x, (use.get(x) || 0) + 1); faces.push(...t); }
+  const used = new Map(), ids = []; for (const s of faces) if (!used.has(s)) { used.set(s, ids.length); ids.push(rep[seeds[s]]); } const idx = faces.map((s) => used.get(s));
+  const link = ids.map(() => new Set()); for (let k = 0; k < idx.length; k += 3) for (let c = 0; c < 3; c++) { link[idx[k + c]].add(idx[k + (c + 1) % 3]); link[idx[k + (c + 1) % 3]].add(idx[k + c]); } return { ids, idx, link: link.map((a) => [...a]) };
+}
+// for every vertex of `mesh positions` Q: three points of the sheet and their weights
+export function bind(sheet, P, Q, used) {
+  const { ids, idx } = sheet, F = idx.length / 3, C = 0.06, grid = new Map(), at = (x) => Math.floor(x / C), key = (a, b, c) => (a + 99) * 1e6 + (b + 99) * 1e3 + c + 99, mid = new Float64Array(F * 3), I = new Float32Array(Q.length), W = new Float32Array(Q.length);
+  for (let f = 0; f < F; f++) { for (let c = 0; c < 3; c++) mid[f * 3 + c] = (P[ids[idx[f * 3]] * 3 + c] + P[ids[idx[f * 3 + 1]] * 3 + c] + P[ids[idx[f * 3 + 2]] * 3 + c]) / 3; const k = key(at(mid[f * 3]), at(mid[f * 3 + 1]), at(mid[f * 3 + 2])); (grid.get(k) || grid.set(k, []).get(k)).push(f); }
+  const done = new Map(), all = [...Array(F).keys()]; for (const i of used) { const x = Q[i * 3], y = Q[i * 3 + 1], z = Q[i * 3 + 2], h = `${Math.round(x * 2e4)},${Math.round(y * 2e4)},${Math.round(z * 2e4)}`; let r = done.get(h);
+    if (!r) { let list = []; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let c = -1; c < 2; c++) { const l = grid.get(key(at(x) + a, at(y) + b, at(z) + c)); if (l) list.push(...l); } if (!list.length) list = all; let best = 9; for (const f of list) { const q = closest(P, ids[idx[f * 3]] * 3, ids[idx[f * 3 + 1]] * 3, ids[idx[f * 3 + 2]] * 3, x, y, z); if (q[3] < best) { best = q[3]; r = [idx[f * 3], idx[f * 3 + 1], idx[f * 3 + 2], q[0], q[1], q[2]]; } } done.set(h, r); }
+    for (let c = 0; c < 3; c++) { I[i * 3 + c] = r[c]; W[i * 3 + c] = r[c + 3]; } } return { I, W };
+}
+function closest(P, a, b, c, x, y, z) {      // weights of the point of a triangle nearest to x, y, z, and the squared distance
+  const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], wx = x - P[a], wy = y - P[a + 1], wz = z - P[a + 2], uu = ux * ux + uy * uy + uz * uz, uv = ux * vx + uy * vy + uz * vz, vv = vx * vx + vy * vy + vz * vz, wu = wx * ux + wy * uy + wz * uz, wv = wx * vx + wy * vy + wz * vz, D = uu * vv - uv * uv || 1e-12;
+  let s = (vv * wu - uv * wv) / D, t = (uu * wv - uv * wu) / D; if (s < 0 || t < 0 || s + t > 1) { const c1 = (v) => Math.max(0, Math.min(1, v)), opts = [[c1(wu / uu), 0], [0, c1(wv / vv)], (() => { const e = c1(((wx - ux) * (vx - ux) + (wy - uy) * (vy - uy) + (wz - uz) * (vz - uz)) / ((vx - ux) ** 2 + (vy - uy) ** 2 + (vz - uz) ** 2 || 1e-12)); return [1 - e, e]; })()]; let m = 9; for (const [p, q] of opts) { const d = (wx - ux * p - vx * q) ** 2 + (wy - uy * p - vy * q) ** 2 + (wz - uz * p - vz * q) ** 2; if (d < m) { m = d; s = p; t = q; } } }
+  return [1 - s - t, s, t, (wx - ux * s - vx * t) ** 2 + (wy - uy * s - vy * t) ** 2 + (wz - uz * s - vz * t) ** 2];
+}
