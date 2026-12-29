@@ -1,6 +1,7 @@
 // A character: Mira's drawn mesh (assets/models/mira.glb) as the base, re-proportioned on its own skeleton, dressed and painted by rule.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { skinGrid, settle } from './fit.js';
 import { KIND, PART_KIND, TOPS, LEGS, BOTTOMS, shared, toonMaterial, lineMaterial, clothOffset } from './paint.js';
 import { build, extra, UP } from './hair.js';
 import { MIRA } from './presets.js';
@@ -130,6 +131,8 @@ class Figure {
       s.pos.needsUpdate = s.nor.needsUpdate = true;
       if (s.morph.length && s.headKey !== o.head + '/' + o.eyes) { s.headKey = o.head + '/' + o.eyes; for (const { a, d0 } of s.morph) { for (let k = 0; k < d0.length; k += 3) { const f = p0[k + 2] > 0 ? 1 + (o.eyes - 1) * fall(p0[k], p0[k + 1]) : 1; for (let c = 0; c < 3; c++) a.array[k + c] = d0[k + c] * o.head * f; } a.needsUpdate = true; } for (const g of s.geos) g.dispose(); }   // morph textures are rebuilt from the new deltas
     }
+    // loose tops and shorts are lifted off the skin where the new proportions pushed it through
+    let grid = null; for (const s of this.shapes) { const n = s.part[0], [style, fit] = String(n).split('-'); if (!(STYLES[style] || n === 'shorts') || !this.parts[n]?.visible) continue; grid ||= skinGrid(this.shapes); const y = s.aRest.array; settle(s, grid, style === 'jacket' ? () => 0.007 : n === 'shorts' ? () => 0.0015 : fit === 'tuck' ? (i) => (y[i * 3 + 1] < 1.0 ? 0.0012 : 0.004) : () => 0.004); }
     this.springs.colliders = this.baseColliders.map((c) => { const k = c.src === 'Head' ? o.head : c.src === 'Hips' ? o.hips : c.src.startsWith('Upper') ? o.armWidth : c.src === 'Neck' ? 1 : (o.waist + o.shoulders) / 2; return { ...c, a: c.a.clone().multiplyScalar(c.src === 'Head' ? o.head : 1), r: c.r * k }; });
     this.leg = { thigh: P1.UpperLegL.distanceTo(P1.LowerLegL), shin: P1.LowerLegL.distanceTo(P1.FootL) }; this.springs.reset(); this.hairKey = null; if (this.parts.skirt.visible) this.skirt.fit(o.bottom === 'long');
   }

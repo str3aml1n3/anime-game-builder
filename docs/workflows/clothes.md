@@ -17,3 +17,6 @@
 - [ ] In the exported file too (`export.js`)
 
 Sources: [bones matched first, then lattice, then weights from the body](https://x.com/p_kogitune/status/1939449324167151937); [faces under clothes removed](https://x.com/ikr_4185/status/1746200052035448923).
+
+## Fit check
+`node tools/check/fit.js` (or with names: `hoodie,jacket`) measures how much cloth lies inside the skin it covers, per garment, movement and body size. Run it after any change to a garment, the body or the sliders, and compare with the numbers in `docs/research.md`.

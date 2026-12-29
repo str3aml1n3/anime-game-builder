@@ -41,6 +41,7 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - Skirt (`skirt.js`): own skeleton (hips + 20 x 4 bones), weights rebuilt in `fit()` after every reshape; `reshape()` still uses the original weights. `near()` limits how far a link swings by itself: without it a hop flips a short skirt up. Its lining is sorted 5 cm deeper (toonMaterial), bent pleats let it through as black specks. Body above 0.60 is hidden in a long skirt.
 - `DRAPE` (paint.js, arm positions from `arms()` in model.js) pushes only Mira's own hair behind the upper arms. Keep the strands' depth order when pushing (one common depth made their outlines flicker through); on the built hairstyles it dragged chest locks round the shoulder.
 - Check anything on springs with `tools/check/motion.js` (running time), shots.js shows settled poses only.
+- `settle()` (fit.js) lifts loose tops and shorts off the skin at the end of `reshape()`; a sleeve is fitted to the arm only, the torso to the torso. Hood and collar (`aLock.x` = 2) are closed double layers: leave them out, or they read as 31 mm inside. Check: `tools/check/fit.js`.
 - Atlas bake: tiny triangles miss every pixel centre, so it is painted several times with small shifts, then grown 14 px. Check with `tools/check/export.js`.
 
 - Colour: no pieces of the full drawing on skin or cloth (they carry shadows of neighbours). One tone, rules, and soft masks for brows, nose and ear (`painted()` in maps_body.py).

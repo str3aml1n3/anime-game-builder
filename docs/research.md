@@ -41,3 +41,8 @@ Asked for by the user. Posts found by web search and read through Apify; what wa
 - X (web search limited to x.com): mostly VRoid tips and collar tutorials ([clown collar](https://x.com/fracore34/status/1731448752521548026), [VRoid thread](https://x.com/JuniKodama/status/1565025482315563008)); nothing used directly.
 - GitHub, not used, worth a look for hair (check the licence first): [hair-guide-mesh](https://github.com/khrtz/hair-guide-mesh) (tapered clumps from guide curves), [triforge](https://github.com/AftabIbrahimKazi/triforge) (three.js hair nodes), [hairmesh](https://github.com/riel-gab/hairmesh).
 - Own finding: drawings have next to no perspective, so a character is judged through a long lens.
+
+## 2026-12-29: neural cloth for the fit of the clothes
+- **NeDO** (arXiv 2612.31513, github.com/zhojyu/nedo, Apache-2.0): a small neural cloth solver, about 110,000 parameters. **three-drape** (github.com/serdarozturk/three-drape, Apache-2.0) is a three.js version with a slow fallback for machines without WebGPU. The best candidate found; **not run or used here yet**.
+- HOOD and ContourCraft need CUDA and the SMPL body. Robust Skin Weights Transfer (MIT) is about weights, not about fit.
+- Used instead for now: `src/fit.js`, plain geometry, no network. Worst depth of cloth inside the skin it covers, before and after (`tools/check/fit.js`): hoodie 10 to 5 mm, jacket 13 to 5, tucked shirt 12 to 4, T-shirt 7 to 5. Shorts in a run still reach 10 mm. In pictures the difference is hardly visible, because skin under cloth was hidden already.
