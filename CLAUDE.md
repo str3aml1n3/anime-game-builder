@@ -42,6 +42,7 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - `DRAPE` (paint.js, arm positions from `arms()` in model.js) pushes only Mira's own hair behind the upper arms. Keep the strands' depth order when pushing (one common depth made their outlines flicker through); on the built hairstyles it dragged chest locks round the shoulder.
 - Check anything on springs with `tools/check/motion.js` (running time), shots.js shows settled poses only.
 - `settle()` (fit.js) lifts loose tops and shorts off the skin at the end of `reshape()`; a sleeve is fitted to the arm only, the torso to the torso. Hood and collar (`aLock.x` = 2) are closed double layers: leave them out, or they read as 31 mm inside. Check: `tools/check/fit.js`.
+- Oversized T-shirt (`wide` in `STYLES`): its hem hangs `long` below the cut, so `uHemY` = `hemOf()` minus `long` (the paint draws ink below `uHemY`: the hem went black). The swing is only in the vertex shader (`uWide`, `uSway`, `uSwirl`); it is not in the export.
 - Atlas bake: tiny triangles miss every pixel centre, so it is painted several times with small shifts, then grown 14 px. Check with `tools/check/export.js`.
 
 - Colour: no pieces of the full drawing on skin or cloth (they carry shadows of neighbours). One tone, rules, and soft masks for brows, nose and ear (`painted()` in maps_body.py).

@@ -14,6 +14,7 @@ export const shared = {                      // one set of uniforms for the whol
   cHair: { value: c('#7a48b0') }, cHairTip: { value: c('#7a48b0') }, cEye: { value: c('#9a5fc4') }, cSkin: { value: c('#ffe6dc') },
   cMain: { value: c('#4c1f8f') }, cSecond: { value: c('#ffffff') }, cGold: { value: c('#e8b647') }, cTop: { value: c('#f7f7fb') }, cLeg: { value: c('#4c1f8f') }, cShoe: { value: c('#4c1f8f') }, cBottom: { value: c('#6a38c4') }, cJacket: { value: c('#3a4560') }, cBelt: { value: c('#5a3a28') },
   uStyle: { value: 0 }, uHemY: { value: 0.9 }, uEnd: { value: 1 }, uTop: { value: 0 }, uLeg: { value: 0 }, uBottom: { value: 0 }, uGlove: { value: 1 }, uShoe: { value: 0 }, uBlush: { value: 0 }, uKeep: { value: new THREE.Vector4(1, 1, 1, 1) }, uFringe: { value: 0 }, uCap: { value: 0 },
+  uSway: { value: new THREE.Vector3() }, uHip: { value: new THREE.Vector3() }, uSwirl: { value: 0 },
   uArmA: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uArmB: { value: [new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 1, 0)] }, uArmN: { value: [new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 0, -1)] },      // upper arms: shoulder + radius, elbow, the way hair gives way
   uLight: { value: new THREE.Vector3(0.45, 0.6, 0.66).normalize() }, uShade: { value: 1 },
 };
@@ -155,6 +156,14 @@ vec3 drape(vec3 p) {
   }
   return p;
 }`;
+// a big shirt lags behind her: uSway = how far the hem is left behind (metres), uSwirl = the turn it still has to make. Towards the body it only goes as far as there is room
+const SWAY = /* glsl */`
+uniform vec3 uSway, uHip; uniform float uSwirl, uWide;
+vec3 sway(vec3 p, vec3 n) {
+  float k = uWide * smoothstep(1.24, 0.80, aRest.y) * (1.0 - smoothstep(0.2, 0.5, aArm)), s = uWide * smoothstep(0.5, 0.9, aArm) * smoothstep(0.25, 0.60, dot(vec2(abs(aRest.x), aRest.y) - vec2(0.126, 1.316), vec2(0.186, -0.398)) / 0.193) * 0.35;
+  float a = uSwirl * k, c = cos(a), q = sin(a); vec2 r = p.xz - uHip.xz; vec3 d = uSway * (k * k * 0.7 + k * 0.3 + s) + vec3(c * r.x + q * r.y - r.x, 0.0, c * r.y - q * r.x - r.y);
+  float fall = abs(uSwirl) * 0.03 + max(0.0, uSway.y) * 0.5; d += n * fall * k; float into = dot(d, n); if (into < -0.016) d -= n * (into + 0.016); return p + d;
+}`;
 const VERT_MAIN = /* glsl */`
   #include <beginnormal_vertex>
   #include <skinbase_vertex>
@@ -166,16 +175,19 @@ const VERT_MAIN = /* glsl */`
   #ifdef DRAPED
   transformed = drape(transformed);
   #endif
+  #ifdef SWAYS
+  transformed = sway(transformed, normalize(objectNormal));
+  #endif
   vec4 mv = modelViewMatrix * vec4(transformed, 1.0); vec3 vn = normalize(normalMatrix * objectNormal);
   vRest = aRest; vRestN = aRestN; vArm = aArm; vUv2 = uv; vLock = aLock; vN = normalize((modelMatrix * vec4(objectNormal, 0.0)).xyz); vView = mv.xyz;`;
 const CLIP = /* glsl */`uniform vec4 uClip; uniform vec4 uHide; uniform int uCap; // hide rest heights outside uClip.xy; an "up" hairstyle trims the cap at the nape
   bool worn(vec3 r) { return vArm > (uHide.x > 0.0 ? 0.12 : 0.5) ? dot(vec2(abs(r.x), r.y) - vec2(0.126, 1.316), vec2(0.186, -0.398)) / 0.193 < uHide.x : r.y > uHide.y && r.y < uHide.z && abs(r.x) >= uHide.w; }      // skin inside sleeves and closed tops
   bool cut(vec3 r) { return worn(r) || r.y < uClip.x || r.y > uClip.y || (uCap == 2 && r.y < 1.405) || (uCap == 1 && r.y < 1.424 + 0.022 * smoothstep(0.02, 0.10, abs(r.x))); }`;
 
-const vert = (kind) => (kind === KIND.hair ? `#define DRAPED\n${VERT_PAR}${DRAPE}` : VERT_PAR);
+const vert = (kind) => (kind === KIND.hair ? `#define DRAPED\n${VERT_PAR}${DRAPE}` : kind === KIND.top ? `#define SWAYS\n${VERT_PAR}${SWAY}` : VERT_PAR);
 export function toonMaterial(map, kind, isCap) {
   return new THREE.ShaderMaterial({
-    side: THREE.DoubleSide, uniforms: { ...shared, uCap: isCap ? shared.uCap : { value: 0 }, map: { value: map }, uKind: { value: kind }, uClip: { value: new THREE.Vector4(-9, 9, 0, 0) }, uHide: { value: new THREE.Vector4(-9, 9, -9, 0) } },
+    side: THREE.DoubleSide, uniforms: { ...shared, uCap: isCap ? shared.uCap : { value: 0 }, map: { value: map }, uKind: { value: kind }, uWide: { value: 0 }, uClip: { value: new THREE.Vector4(-9, 9, 0, 0) }, uHide: { value: new THREE.Vector4(-9, 9, -9, 0) } },
     vertexShader: `${vert(kind)}\nvoid main() {${VERT_MAIN}\n ${kind === KIND.skirt ? 'vec4 at = place(mv); if (dot(aRestN.xz, aRest.xz) < 0.0) { vec4 far = projectionMatrix * vec4(mv.xy, mv.z - 0.05, 1.0); at.z = far.z / far.w * at.w; } gl_Position = at; // the lining is sorted behind the cloth, bent pleats let it through' : 'gl_Position = place(mv);'}\n }`,
     fragmentShader: `precision highp float; varying vec3 vRest, vRestN, vN, vView; varying float vArm; varying vec2 vUv2, vLock; uniform vec3 uLight; uniform float uShade;
 ${CLIP}\n${FUNCS}
@@ -190,7 +202,7 @@ void main() { if (cut(vRest)) discard;
 // drawn outline: the same skin, a little fatter, dark, seen only from inside
 export function lineMaterial(kind, isCap) {
   const hair = kind === 1 || kind === 4;
-  return new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { ...shared, uCap: isCap ? shared.uCap : { value: 0 }, uClip: { value: new THREE.Vector4(-9, 9, 0, 0) }, uHide: { value: new THREE.Vector4(-9, 9, -9, 0) }, uHair: { value: hair ? 1 : 0 } },
+  return new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { ...shared, uCap: isCap ? shared.uCap : { value: 0 }, uWide: { value: 0 }, uClip: { value: new THREE.Vector4(-9, 9, 0, 0) }, uHide: { value: new THREE.Vector4(-9, 9, -9, 0) }, uHair: { value: hair ? 1 : 0 } },
     vertexShader: `${vert(kind)}\nvoid main() {${VERT_MAIN}
  mv.xyz += vn * clamp(-mv.z * ${hair ? '0.0003' : '0.00046'}, 0.0003, 0.0034); mv.xyz *= 1.0 + ${hair ? '0.002' : kind === 6 ? '0.0002' : '0.018'} / max(0.1, -mv.z); gl_Position = place(mv); }`,
     fragmentShader: `precision highp float; varying vec3 vRest; varying float vArm; uniform vec3 cHair; uniform float uHair; ${CLIP}

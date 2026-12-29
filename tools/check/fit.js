@@ -3,7 +3,7 @@
 // A cloth point counts as inside when it lies behind the nearest skin it covers (sleeve and arm, torso and torso; an arm pressing on the side is not a fault). Prints the share of such points and the deepest one in mm.
 const { chromium } = require('playwright');
 (async () => {
-  const only = process.argv[2]?.split(','), WEAR = { hers: { top: 'hers' }, loose: { top: 'loose' }, 'loose+trousers': { top: 'loose', bottom: 'trousers' }, hoodie: { top: 'hoodie', bottom: 'trousers' }, shirt: { top: 'shirt' }, 'shirt tucked': { top: 'shirt', bottom: 'trousers', tuck: true, belt: true }, jacket: { top: 'tee', jacket: true }, 'shorts': { top: 'loose', bottom: 'shorts', legs: 'bare' }, 'long skirt': { top: 'loose', bottom: 'long' } };
+  const only = process.argv[2]?.split(','), WEAR = { hers: { top: 'hers' }, loose: { top: 'loose' }, wide: { top: 'wide', bottom: 'shorts' }, 'loose+trousers': { top: 'loose', bottom: 'trousers' }, hoodie: { top: 'hoodie', bottom: 'trousers' }, shirt: { top: 'shirt' }, 'shirt tucked': { top: 'shirt', bottom: 'trousers', tuck: true, belt: true }, jacket: { top: 'tee', jacket: true }, 'shorts': { top: 'loose', bottom: 'shorts', legs: 'bare' }, 'long skirt': { top: 'loose', bottom: 'long' } };
   const jobs = Object.entries(WEAR).filter(([n]) => !only || only.includes(n)), b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
   const one = async (list) => { const p = await b.newPage(); p.on('pageerror', (e) => { console.log('ERR', e.message); process.exitCode = 1; }); await p.goto(`http://127.0.0.1:${process.env.PORT || 8130}/?fresh`); await p.waitForFunction(() => window.app?.ready);
     return p.evaluate(async (list) => {
