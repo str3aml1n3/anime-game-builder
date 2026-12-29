@@ -1,68 +1,36 @@
-# Anime Game Builder
+# Anime Model Builder
 
-A Codex skill for building playable 3D anime towns. Give Codex a place, a time of day and one strange thing that happens there.
-
-![Haru on a cherry-lined shopping street in Shiosaka](references/frames/street.jpg)
-
-These are in-game frames from **Shiosaka**, a Unity mystery about a town where people disappear from the street but stay in photographs. The skill shares the art direction and development workflow behind these scenes. Game source, models and engine packages are separate.
-
-## Try it
-
-Open your game project in Codex and paste this request.
-
-```text
-Add https://github.com/amirmushichge/anime-game-builder as a project-local
-Codex skill in .agents/skills/anime-game-builder. Inspect the files first.
-Keep the references folder. Do not overwrite an existing skill or install
-other software. Tell me when the skill is ready.
-```
-
-Or clone it yourself from your project root.
+Build a rigged 3D anime character in the browser: start from Mira, change her body, face, hair, clothes and colours, watch her
+idle, walk, run and dance, then export a GLB that works in Blender, Unity, Godot or three.js. Plain ES modules, no build step.
 
 ```sh
-git clone https://github.com/amirmushichge/anime-game-builder.git .agents/skills/anime-game-builder
+python3 -m http.server 8130      # then open http://localhost:8130/
 ```
 
-Start a new Codex session in that project and try this brief.
-
-```text
-Use $anime-game-builder in my existing Unity project.
-Make a five-minute mystery set at a hillside laundromat after a summer storm.
-A school uniform in the dryer is still getting wetter.
-Let me walk from a bus stop to the shop, investigate the dryer and
-change something I can spot on the walk back.
-Show me the first playable shot before expanding the neighborhood.
-```
-
-If your tool cannot load skills, give it [SKILL.md](SKILL.md) and the [engine notes](references/engines.md) as project instructions.
-
-## Give the player a reason to look twice
-
-| Line up the mast | Find a reflection | Bring her back |
-| --- | --- | --- |
-| ![A photograph lined up with the sailboat](references/frames/align.jpg) | ![A girl visible only in the water](references/frames/reflection.jpg) | ![The girl tying a thread to the bag](references/frames/return.jpg) |
-
-In Shiosaka, the player moves until a mast lines up with a lighthouse. A girl appears in the water before she appears on the pier. For a new game, the skill asks Codex to invent a different interaction that belongs to your setting.
-
-## Build a place you can recognize from a single frame
-
-| A landmark visible from the alley | A canopy with gaps for daylight |
+| Tab | What it does |
 | --- | --- |
-| ![Sailboat and lighthouse at the end of a lane](references/frames/harbor.jpg) | ![Sunlight filtering through blossom over a shrine gate](references/frames/steps.jpg) |
-| **A quiet pause between streets** | **Small details at walking height** |
-| ![A railway crossing by the sea](references/frames/crossing.jpg) | ![Station signs, posters and vending machines](references/frames/station.jpg) |
+| Start | Six starting characters, or "Surprise me" |
+| Body | Height, head, neck, shoulders, bust, waist, hips, torso, arms, hands, legs, feet, skin |
+| Face | Nine expressions, talking, ten fine-tune sliders, eye size, jaw, eye colour |
+| Hair | Seven styles × five fringes, length, volume, colour with tips |
+| Clothes | Five tops, four bottoms, six leg styles, gloves, bow, braces, crown, colours |
+| Move | Idle, walk, run, dance, wave, cheer, pose; speed, stride, hip sway, hair softness, wind |
+| Rig | Shows the bones; turn any joint on top of the movement |
+| Save | GLB (skeleton, nine face shapes, four clips, baked textures), picture, settings as text |
 
-The [art direction guide](references/art-direction.md) covers light, foliage, materials, framing and animation. The [playtest guide](references/playtest.md) checks the walk, the interaction and the return visit.
+## How it works
 
-## Choose your tools
+- `src/model.js`: the base mesh is `assets/models/mira.glb` (Mira v8). Proportions scale each bone's own segment and blend by the
+  skin weights, so the result is a normal rest pose, not scaled bones.
+- `src/paint.js`: one shader. It keeps the drawn texture, swaps colours by what a pixel is (violet cloth, white cloth, gold, skin)
+  and paints other garments by rule in rest-pose coordinates.
+- `src/hair.js`, `src/springs.js`: hair locks swept over the skull, each on its own chain of spring bones.
+- `src/motion.js`, `src/face.js`: movements as functions of time, legs solved from the feet up; expressions, blinks, lip flap.
+- `src/exporter.js`: bakes the paint and samples the movements into a GLB.
+- `tools/mira-source/`: the drawings and the script Mira herself is built from. `tools/check/`: the checks.
 
-| Tool | What the skill guides |
-| --- | --- |
-| Unity | The original production workflow. Build a playable street, shade it, stage an encounter and verify in the player. |
-| Three.js | Adapt the look for a browser scene with a small asset budget. |
-| Unreal Engine | Translate the lighting, material and interaction design into a level. |
-| Blender | Author reusable geometry and validate exports for a game engine. |
+Next steps: [docs/roadmap.md](docs/roadmap.md). Research log: [docs/research.md](docs/research.md). Notes on Mira's mesh:
+[docs/mira-3d-notes.md](docs/mira-3d-notes.md).
 
-The screenshots come from the original Unity project. The packaged skill has not yet been tested on a fresh game in each engine. It contains instructions and reference images. You supply the project, tools and assets you have permission to use.
-
-[Codex skills guide](https://developers.openai.com/codex/skills/) · [Report a problem](https://github.com/amirmushichge/anime-game-builder/issues)
+This repository started as a fork of [anime-game-builder](https://github.com/amirmushichge/anime-game-builder), a skill for building
+anime game worlds. That skill is kept in [docs/original-skill](docs/original-skill/README.md).

@@ -1,0 +1,21 @@
+# Anime Model Builder: notes for Claude
+
+Browser character builder (static ES modules, three.js r170 vendored, no build). Read `README.md` for the layout.
+
+- **Look before you ship**: `python3 -m http.server 8130 --bind 127.0.0.1`, then `NODE_PATH=$(npm root -g) node tools/check/shots.js out.jpg '[{"preset":"Runner","yaw":0.4},{"yaw":2.4,"face":true}]'`
+  makes a contact sheet (`o` settings, `live` movement/mood, `still` moment, `yaw`, `face` close-up). Check front, back, side, close-up and mid-walk.
+- **Before every push**: `node tools/check/app.js <out> 390 844` and `<out> 1280 760` (taps the real page, foot sliding, GLB export and re-import).
+- The user reads on a phone. Short, plain replies; screenshots as JPEG.
+- This repository is **public**. The dating game's repository is private: bring over only what the user asked for. Wholesome content only here:
+  every character is an adult and always dressed (there is deliberately no "nothing" option for tops or bottoms).
+- New setting = a default in `MIRA` (`src/presets.js`), a control in `TABS` (`src/ui.js`), its use in `model.js` / `paint.js`; if it moves vertices, add it to `key` in `reshape()`.
+- Log research in `docs/research.md`, plans in `docs/roadmap.md`.
+
+## Traps
+- Spring chains: each link feeds the next, so drag must stay near 2·√stiffness or hair whips itself apart at the tips.
+- Garment rules use rest-pose coordinates (`aRest`). When the body is smoothed for another top, `aRest` must be the smoothed copy or hems turn ragged.
+- Cloth offsets fade in over 1 cm from a hem; a hard step shows the mesh's triangles as teeth.
+- Mira's own tops are modelled into the body mesh (frill, seams): `smooth()` removes them under any other top.
+- The model faces +Z; thigh pitch negative = forward, shin positive = back. Feet targets are offsets from the rest ankle.
+- Morph textures are cached per geometry: after changing deltas call `geometry.dispose()`.
+- A hosted artifact blocks `<a download>`: `give()` in main.js uses the `downloads` capability there.

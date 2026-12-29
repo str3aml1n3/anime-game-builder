@@ -1,0 +1,75 @@
+// Procedural movement. A move is a function of time -> pose { e: joint angles in degrees, root: hip offset, feet: ankle targets }.
+// Poses are numbers, so any two can be cross-faded; the legs are then solved from the feet up (two-bone IK), so soles never slide.
+import * as THREE from 'three';
+const D = Math.PI / 180, sin = Math.sin, cos = Math.cos, PI2 = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), ease = (t) => t * t * (3 - 2 * t);
+const FINGERS = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'], BEND = [[6, 42, 92], [72, 88, 58], [76, 90, 60], [78, 88, 58], [80, 84, 56]];
+export const MOVES = ['idle', 'walk', 'run', 'dance', 'wave', 'cheer', 'pose'];
+
+const base = () => ({ e: {}, root: [0, 0, 0], turn: 0, hand: { L: [0.1, 0.14, 0.17, 0.2, 0.22], R: [0.1, 0.14, 0.17, 0.2, 0.22] }, feet: { L: [0, 0, 0, 0, 0], R: [0, 0, 0, 0, 0] } });      // foot: x, lift, z, pitch, yaw
+const both = (p, n, f) => { p.e[n + 'L'] = f(1); p.e[n + 'R'] = f(-1); };
+
+function idle(t) {
+  const p = base(), b = sin(t * 1.7), s = sin(t * 0.55), slow = sin(t * 0.31 + 1);
+  p.root = [0.016 * s, -0.004 - 0.002 * b, 0]; p.e = { Hips: [0, 2 * s, -2.2 * s], Spine: [0.8 * b, -1 * s, 2.0 * s], Chest: [-1.2 * b, -1 * s, 1.1 * s], Neck: [0, 0, 0], Head: [1.5 * slow - 0.5 * b, 4 * slow, 1.6 * sin(t * 0.55 - 0.6)] };
+  both(p, 'UpperArm', (m) => [-2 + 1.0 * b, 0, m * (-6 + 0.8 * b)]); both(p, 'LowerArm', (m) => [-9 - 1.5 * b, 0, m * 1]); both(p, 'Hand', (m) => [0, 0, m * 3]);
+  p.feet.L = [0.004, 0, -0.012, 0, 6]; p.feet.R = [-0.004, 0, 0.014, 0, -6]; return p;
+}
+// one foot of a gait: planted for `stance` of the cycle and carried back with the ground, then lifted through
+function step(u, stride, stance, lift, toe, heel) {
+  u = ((u % 1) + 1) % 1;
+  if (u < stance) { const k = u / stance, off = Math.max(0, (k - 0.62) / 0.38), hit = Math.max(0, 1 - k / 0.16); return [stride * (0.5 - k), 0, toe * ease(off) - heel * hit * hit]; }
+  const k = (u - stance) / (1 - stance), z = -0.5 + k + 0.10 * sin(k * Math.PI * 2) * -1; return [stride * z, lift * sin(Math.PI * Math.pow(k, 0.85)), k < 0.45 ? toe * (1 - ease(k / 0.45)) : -heel * ease((k - 0.45) / 0.55)];
+}
+function gait(t, o, run) {
+  const p = base(), leg = o.leg / 0.78, stride = (run ? 0.92 : 0.56) * o.stride * leg, f = o.speed * (run ? 1.42 : 0.98) / Math.sqrt(leg), u = t * f, st = run ? 0.36 : 0.60, a = u * PI2, s = sin(a + 0.6), c2 = cos(a * 2 + (run ? 2.6 : 0.9));
+  for (const [q, ph] of [['L', 0], ['R', 0.5]]) { const [z, y, pitch] = step(u + ph, stride, st, run ? 0.17 : 0.058, run ? 42 : 34, run ? 8 : 15), m = q === 'L' ? 1 : -1; p.feet[q] = [-m * (run ? 0.050 : 0.044), y, z + (run ? -0.03 : 0), pitch, m * 3]; }
+  const w = o.sway, hop = run ? 0.026 * c2 : 0.012 * c2; p.root = [0.017 * w * cos(a - 0.5), (run ? -0.060 : -0.026) * leg + hop, run ? 0.03 : 0];
+  p.e = { Hips: [run ? 8 : 2, 7 * w * cos(a), 4.2 * w * sin(a + 0.9) * -1], Spine: [run ? 4 : 0.5, -5 * w * cos(a), 3 * w * sin(a + 0.9)], Chest: [run ? 3 : -1.5, -6 * w * cos(a), 1.6 * w * sin(a + 0.9)], Neck: [0, 2 * cos(a), 0], Head: [(run ? -8 : 0) + 1.2 * c2, 3 * cos(a), 0.8 * s] };
+  for (const [q, m] of [['L', 1], ['R', -1]]) { const k = cos(a - 0.25) * m; p.e['UpperArm' + q] = run ? [26 * k + 8, 0, m * -5] : [19 * k + 1, 0, m * (-5 - 1.5 * k)]; p.e['LowerArm' + q] = run ? [-88 + 12 * k, 0, m * -14] : [-15 + 8 * cos(a - 0.75) * m, 0, m * 2]; p.e['Hand' + q] = [run ? 0 : 5 * cos(a - 1.3) * m, 0, m * 4]; p.hand[q] = run ? [0.5, 0.7, 0.75, 0.8, 0.8] : [0.2, 0.22, 0.27, 0.31, 0.35]; }
+  p.flow = stride / st * f; return p;
+}
+const raise = (p, q, s, x = 0) => { const m = q === 'R' ? 1 : -1; p.e['UpperArm' + q] = [-18, 0, m * (-34 + x)]; p.e['LowerArm' + q] = [0, m * 70, m * (-104 + 12 * s)]; p.e['Hand' + q] = [0, 0, m * 6 * s]; };
+function wave(t) { const p = idle(t), w = sin(t * 6.2); p.e.UpperArmR = [-20, 0, -30]; p.e.LowerArmR = [0, 70, -112 + 15 * w]; p.e.HandR = [0, 0, 9 * sin(t * 6.2 - 0.7)]; p.e.Head = [2, 0, 5]; p.e.Chest = [0, 0, -2]; p.hand.R = [0.05, 0, 0, 0, 0.05]; return p; }
+// an idol routine, 16 beats: hips lead, knees bounce on every beat with the feet planted, arms change every 4 beats
+function dance(t) {
+  const p = base(), b = t * 2.1, s = sin(b * Math.PI / 2), hop = 0.5 - 0.5 * cos(b * PI2), part = Math.floor(b / 4) % 4;
+  p.root = [0.045 * s, -0.012 - 0.026 * hop, 0]; p.e = { Hips: [0, 10 * s, 3.5 * s], Spine: [0, -6 * s, -4 * s], Chest: [0, -8 * s, -3 * s], Neck: [0, 0, 0], Head: [3 * hop, 0, 5 * s] };
+  for (const [q, m] of [['L', 1], ['R', -1]]) { const k = clamp(-m * s * 1.3 - 0.35, 0, 1); p.feet[q] = [m * 0.018, 0.0, 0, 24 * k, m * 8]; }
+  const hip = (q) => { const m = q === 'R' ? 1 : -1; p.e['UpperArm' + q] = [24, 0, m * -14]; p.e['LowerArm' + q] = [-34, 0, m * 52]; p.hand[q] = [0.4, 0.5, 0.55, 0.6, 0.6]; }, sw = (q) => { const m = q === 'R' ? 1 : -1; p.e['UpperArm' + q] = [-16 * m * s - 10, 0, m * -4]; p.e['LowerArm' + q] = [-62 - 14 * m * s, 0, 0]; p.hand[q] = [0.7, 0.9, 0.95, 0.95, 0.95]; };
+  if (part === 0) { sw('L'); sw('R'); } if (part === 1) { raise(p, 'R', s); p.hand.R = [1, 0, 0, 1, 1]; hip('L'); } if (part === 2) { raise(p, 'L', s); p.hand.L = [1, 0, 0, 1, 1]; hip('R'); } if (part === 3) { raise(p, 'L', s, -10); raise(p, 'R', s, -10); p.hand.L = p.hand.R = [0, 0, 0, 0, 0]; }
+  p.mood = { Smile: 0.8 }; return p;
+}
+function cheer(t) {
+  const p = base(), u = (t * 1.25) % 1, air = u > 0.42 && u < 0.80 ? sin((u - 0.42) / 0.38 * Math.PI) : 0, dip = u < 0.42 ? sin(u / 0.42 * Math.PI) : u > 0.80 ? 0.7 * sin((u - 0.80) / 0.20 * Math.PI) : 0;
+  p.root = [0, -0.085 * dip + 0.11 * air, 0]; p.e = { Hips: [4 * dip, 0, 0], Spine: [5 * dip - 4 * air, 0, 0], Chest: [-4 * air, 0, 0], Neck: [0, 0, 0], Head: [-4 * air + 5 * dip, 0, 0] };
+  for (const q of ['L', 'R']) { const m = q === 'L' ? 1 : -1; raise(p, q, air, 12 - 24 * air); p.hand[q] = [0.8, 0.95, 0.95, 0.95, 0.95]; p.feet[q] = [m * -0.01, 0.11 * air, -0.05 * air, 36 * air, m * 6]; } p.mood = { Smile: 1, Open: 0.45 * air }; return p;
+}
+function pose(t) {      // hand on the hip, weight on one leg, a peace sign
+  const p = idle(t), b = sin(t * 1.7); p.root = [0.034, -0.012 - 0.002 * b, 0]; p.e.Hips = [0, -8, -5]; p.e.Spine = [0, 3, 6]; p.e.Chest = [-1 - b, 3, 3]; p.e.Head = [2, 4, -7]; p.e.UpperArmL = [26, 0, 16]; p.e.LowerArmL = [-36, 0, -54]; p.hand.L = [0.4, 0.5, 0.55, 0.6, 0.6];
+  p.e.UpperArmR = [-34, 0, -8]; p.e.LowerArmR = [-10, 66, -128]; p.e.HandR = [0, 0, -4 + b]; p.hand.R = [1, 0, 0, 1, 1]; p.feet.R = [-0.03, 0.0, 0.055, 16, -16]; p.feet.L = [0, 0, -0.01, 0, 8]; return p;
+}
+const MAKE = { idle, wave, dance, cheer, pose, walk: (t, o) => gait(t, o, false), run: (t, o) => gait(t, o, true) };
+export const sample = (name, t, o) => MAKE[name](t, o);
+
+const lerp = (a, b, k) => a + (b - a) * k, mix = (a, b, k) => a.map((x, i) => lerp(x, b[i] ?? 0, k));
+export function blend(a, b, k) {
+  const e = {}; for (const n of new Set([...Object.keys(a.e), ...Object.keys(b.e)])) e[n] = mix(a.e[n] || [0, 0, 0], b.e[n] || [0, 0, 0], k);
+  const q = (x, y) => ({ L: mix(x.L, y.L, k), R: mix(x.R, y.R, k) }), mood = {}; for (const m of [a.mood, b.mood]) for (const n in m) mood[n] = lerp(a.mood?.[n] || 0, b.mood?.[n] || 0, k); return { e, root: mix(a.root, b.root, k), hand: q(a.hand, b.hand), feet: q(a.feet, b.feet), mood, flow: lerp(a.flow || 0, b.flow || 0, k) };
+}
+
+const X = new THREE.Vector3(1, 0, 0), DOWN = new THREE.Vector3(0, -1, 0), eul = new THREE.Euler(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), qh = new THREE.Quaternion(), v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), ax = new THREE.Vector3();
+export function applyPose(fig, p, extra = {}) {
+  const B = fig.bones, now = fig.now, deg = (n, a) => { const x = extra[n]; B[n].quaternion.setFromEuler(eul.set((a[0] + (x?.[0] || 0)) * D, (a[1] + (x?.[1] || 0)) * D, (a[2] + (x?.[2] || 0)) * D)); };
+  const o = fig.o; B.Hips.position.set(now.Hips.x + p.root[0], now.Hips.y + p.root[1], now.Hips.z + p.root[2]); for (const n of ['Hips', 'Spine', 'Chest', 'Neck', 'Head', 'UpperArmL', 'UpperArmR', 'LowerArmL', 'LowerArmR', 'HandL', 'HandR']) deg(n, p.e[n] || [0, 0, 0]);
+  for (const s of ['L', 'R']) FINGERS.forEach((f, i) => { for (let j = 0; j < 3; j++) { const b = B[f + (j + 1) + s]; b.quaternion.setFromAxisAngle(ax.fromArray(b.userData.curl), BEND[i][j] * p.hand[s][i] * D); } });
+  qh.copy(B.Hips.quaternion).invert();
+  for (const s of ['L', 'R']) {
+    const [x, y, z, pitch, yaw] = p.feet[s], F = now['Foot' + s], k = o.feet; let ty = F.y + y, tz = F.z + z; const front = 0.10 * k, back = -0.055 * k, h = F.y, a = pitch * D;      // roll over the ball of the foot (pitch > 0) or the heel (< 0)
+    const piv = pitch > 0 ? front : back; ty += (h * cos(a) + piv * sin(a)) - h; tz += piv + (h * sin(a) - piv * cos(a));
+    v0.set(F.x + x, ty, tz).sub(B.Hips.position).applyQuaternion(qh); v1.copy(now['UpperLeg' + s]).sub(now.Hips); v0.sub(v1); const L = clamp(v0.length(), 0.2, (fig.leg.thigh + fig.leg.shin) * 0.9995), T = fig.leg.thigh, S = fig.leg.shin;
+    const knee = Math.PI - Math.acos(clamp((T * T + S * S - L * L) / (2 * T * S), -1, 1)), lead = Math.acos(clamp((T * T + L * L - S * S) / (2 * T * L), -1, 1)); v0.normalize();
+    B['UpperLeg' + s].quaternion.setFromUnitVectors(DOWN, v0).multiply(q0.setFromAxisAngle(X, -lead)); B['LowerLeg' + s].quaternion.setFromAxisAngle(X, knee);
+    q1.setFromEuler(eul.set(pitch * D, yaw * D, 0, 'YXZ')); eul.order = 'XYZ'; q0.copy(B.Hips.quaternion).multiply(B['UpperLeg' + s].quaternion).multiply(B['LowerLeg' + s].quaternion).invert(); B['Foot' + s].quaternion.copy(q0).multiply(q1);
+    for (const n of ['UpperLeg' + s, 'LowerLeg' + s, 'Foot' + s]) if (extra[n]) { const e = extra[n]; B[n].quaternion.multiply(q0.setFromEuler(eul.set(e[0] * D, e[1] * D, e[2] * D))); }
+  }
+}

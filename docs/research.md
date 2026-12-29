@@ -1,0 +1,12 @@
+# Research log
+
+Newest first. What was looked at, what was taken, what is worth trying.
+
+## 2026-12-29
+- [pixiv/three-vrm](https://github.com/pixiv/three-vrm) (MIT): the VRM spring-bone model (inertia, rest direction, gravity, sphere/capsule colliders) and MToon's lit/shade split are the
+  patterns behind `springs.js` and `paint.js` (own code). Its loader is the route to VRM export.
+- [M3-org/CharacterStudio](https://m3-org.github.io/characterstudio-docs/docs/about) (MIT): character = manifest of traits, colour picker, GLB/VRM export, logic apart from the UI. Same split here: a character is one flat settings object.
+- [andreaint/walkToy](https://github.com/andreaint/walkToy) (MIT): procedural puppet walk in three.js; read for ideas only.
+- X (found through web search; no Apify access in this session): [HairDeck](https://x.com/Stefan_3D_AI/status/2116475792331022690), one image to rigged hair cards with bone chains, exports to VRM;
+  [a learned cloth solver in the browser](https://x.com/serozdarturk/status/2129972630707225015); [Stylized HairMesh Creator](https://x.com/CataRackta/status/2109252665381388498), curves to hair locks;
+  [note on VRM skirts](https://x.com/kariha_moon5/status/2017614552020791598): spring-bone skirts collide with themselves in big movements.
