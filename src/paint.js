@@ -56,23 +56,26 @@ uniform int uWrist, uPlain; uniform vec2 uTip;
 ${CAST_GLSL}
 // an eye, drawn from the rest position alone, so it stays sharp at any distance: white, iris with rays and rim, pupil, the lid's shadow, two highlights
 float soft(float e, float v) { float w = max(fwidth(v), 1e-4); return 1.0 - smoothstep(e - w, e + w, v); }
-vec3 eyeball(vec3 r) {
+vec3 eyeball(vec3 r) {      // in layers, from the back: white, rim, iris in flat bands with fine rays, pupil, the lid's shade over all of it, lights
   float s = r.x < 0.0 ? -1.0 : 1.0; vec2 p = vec2(abs(r.x), r.y); float lid = 1.5098 - (p.x - 0.0452) * (p.x - 0.0452) * 15.0 - r.y;
-  vec3 e = toS(cEye), deep = e * e * vec3(0.42, 0.36, 0.46) + vec3(0.020, 0.012, 0.030), lite = mix(e, vec3(1.0, 0.97, 0.94), 0.42), c = mix(vec3(0.985, 0.980, 0.985), vec3(0.90, 0.86, 0.90), smoothstep(0.017, 0.026, abs(p.x - 0.0445)));
-  c = mix(c, vec3(0.72, 0.69, 0.82), 1.0 - smoothstep(0.0050, 0.0085, lid));
-  vec2 d = (p - vec2(0.0454, 1.4924) - vec2(uLook.x * s, uLook.y)) / (vec2(0.0143, 0.0160) * uIris), q = vec2(d.x * s, d.y); float l = pow(pow(abs(d.x), 2.3) + pow(abs(d.y), 2.3), 1.0 / 2.3), a = atan(q.x, -q.y);
-  vec3 i = mix(e * 1.04, deep, smoothstep(-0.30, 0.62, d.y)); float low = smoothstep(0.35, -0.75, d.y);
-  float ray = 0.5 + 0.5 * sin(a * 23.0 + 2.4 * sin(a * 5.0)), ray2 = 0.5 + 0.5 * sin(a * 41.0 + 1.0); i = mix(i, lite, low * smoothstep(0.34, 0.58, l) * (1.0 - smoothstep(0.70, 0.92, l)) * (0.30 + 0.55 * ray * ray)); i = mix(i, deep, (1.0 - low * 0.6) * smoothstep(0.42, 0.95, l) * ray2 * 0.35);
-  float g = length((q - vec2(0.0, -0.56)) * vec2(1.0, 1.5)); i = mix(i, mix(lite, vec3(1.0), 0.25), 0.55 * (1.0 - smoothstep(0.10, 0.46, g)));      // light gathers in the lower half
-  float pu = length(q * vec2(1.0 / 0.33, 1.0 / 0.40)); i = mix(i, e * 0.80, 0.75 * (soft(1.32, pu) - soft(1.0, pu))); i = mix(i, deep * 0.30, soft(1.0, pu)); i = mix(i, e * 0.55, 0.6 * soft(1.0, pu) * smoothstep(0.1, -1.0, q.y / 0.40));
-  i = mix(i, deep * 0.55, smoothstep(0.80, 0.93, l)); i *= mix(0.62, 1.0, smoothstep(0.0025, 0.0085, lid)); c = mix(c, i, soft(1.0, l));
-  vec2 hd = q + vec2(uLook.x, uLook.y) * 20.0; float h1 = length((hd - vec2(-0.40, 0.36)) * mat2(0.94, 0.34, -0.34, 0.94) / vec2(0.27, 0.21)), h2 = length((hd - vec2(0.42, -0.46)) / vec2(0.115, 0.135)), h3 = length((hd - vec2(-0.10, 0.02)) / vec2(0.055, 0.06));
-  return mix(c, vec3(1.0), max(max(soft(1.0, h1), 0.88 * soft(1.0, h2)), 0.7 * soft(1.0, h3)) * soft(1.12, l));
+  vec3 e = toS(cEye), rim = e * e * vec3(0.30, 0.22, 0.30) + vec3(0.050, 0.018, 0.045), b0 = e * e * vec3(0.62, 0.50, 0.66) + e * vec3(0.12, 0.08, 0.16), b1 = e * vec3(0.80, 0.74, 0.86), b2 = mix(e * 1.30, vec3(1.0, 0.93, 0.95), 0.16), b3 = mix(e * 1.35, vec3(1.0, 0.95, 0.97), 0.52);
+  vec3 c = mix(vec3(0.992, 0.988, 0.995), vec3(0.93, 0.88, 0.92), smoothstep(0.018, 0.027, abs(p.x - 0.0445)));
+  vec2 d = (p - vec2(0.0454, 1.4924) - vec2(uLook.x * s, uLook.y)) / (vec2(0.0143, 0.0160) * uIris), q = vec2(d.x * s, d.y); float l = pow(pow(abs(d.x), 2.2) + pow(abs(d.y), 2.2), 1.0 / 2.2), a = atan(q.x, -q.y);
+  // bands: each a rounder pool of light lying lower in the eye, its upper edge ragged by the rays
+  float ray = sin(a * 26.0 + 2.2 * sin(a * 5.0)), fine = sin(a * 57.0 + 1.3 * sin(a * 9.0)), rag = 0.035 * ray + 0.018 * fine;
+  vec3 i = b0; i = mix(i, b1, soft(1.0, length((q - vec2(0.0, -0.98)) / vec2(1.50, 1.18)) + rag * 0.7)); i = mix(i, b2, soft(1.0, length((q - vec2(0.0, -1.04)) / vec2(1.22, 0.92)) + rag)); i = mix(i, b3, soft(1.0, length((q - vec2(0.0, -1.10)) / vec2(0.92, 0.60)) + rag * 0.8));
+  float ring = smoothstep(0.36, 0.50, l) * (1.0 - smoothstep(0.74, 0.90, l)); i = mix(i, i * 1.22 + 0.03, 0.30 * ring * smoothstep(0.35, 0.95, ray)); i = mix(i, i * 0.80, 0.26 * ring * smoothstep(0.45, 1.0, fine));
+  float pu = length((q - vec2(0.0, 0.03)) / vec2(0.29, 0.37)); i = mix(i, b0 * 0.85, 0.7 * (1.0 - smoothstep(1.0, 1.42, pu))); i = mix(i, rim * 0.62, 1.0 - smoothstep(0.86, 1.10, pu)); i = mix(i, e * 0.62, 0.55 * (1.0 - smoothstep(0.75, 1.0, pu)) * smoothstep(0.0, 1.0, -(q.y - 0.03) / 0.43));
+  i = mix(i, rim, soft(0.0, 0.885 - l + 0.012 * ray)); i = mix(i, b2, 0.50 * soft(0.030, abs(l - 0.835)) * smoothstep(0.10, 0.75, -d.y));      // the rim, thicker above, and light caught inside it below
+  i = mix(i, rim, soft(0.0, 0.80 - l) * smoothstep(0.25, 0.75, d.y)); c = mix(c, i, soft(1.0, l));
+  float shade = 1.0 - smoothstep(0.0056, 0.0066, lid - 0.0012 * smoothstep(0.010, 0.0, abs(p.x - 0.0454))); c *= mix(vec3(1.0), mix(vec3(0.70, 0.64, 0.82), vec3(0.62, 0.55, 0.74), soft(1.0, l)), shade);      // one clear curve over white and iris alike
+  vec2 hd = q + vec2(uLook.x, uLook.y) * 20.0; float h1 = length((hd - vec2(-0.38, 0.38)) * mat2(0.95, 0.30, -0.30, 0.95) / vec2(0.29, 0.25)), h2 = length((hd - vec2(0.43, -0.42)) / vec2(0.135, 0.155)), h3 = length((hd - vec2(0.20, -0.68)) / vec2(0.065, 0.070)), h4 = length((hd - vec2(0.36, 0.52)) / vec2(0.075, 0.060));
+  vec3 warm = mix(vec3(1.0), b3, 0.16); c = mix(c, warm, soft(1.12, l) * max(max(0.95 * soft(1.0, h2), 0.85 * soft(1.0, h3)), 0.55 * soft(1.0, h4))); return mix(c, vec3(1.0), soft(1.0, h1) * soft(1.12, l));
 }
 vec3 paint(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
   vec3 px = toS(texture2D(map, uv).rgb), o = px, h = hsv(px);
   vec3 sHair = mix(toS(cHairTip), toS(cHair), smoothstep(uTip.x, uTip.y, r.y)), sSkin = toS(cSkin), sMain = toS(cMain), sSec = toS(cSecond), sGold = toS(cGold);
-  if (uKind == 8) return texture2D(map, uv).rgb;
+  if (uKind == 8) { float warm = step(1.465, r.y) * (1.0 - smoothstep(0.10, 0.35, h.z)) * smoothstep(0.052, 0.068, abs(r.x)) * (1.0 - smoothstep(1.490, 1.504, r.y)); return mix(texture2D(map, uv).rgb, toL(vec3(0.40, 0.19, 0.18)), 0.85 * warm); }      // lashes turn warm towards the outer corner
   if (uKind == 4) {                              // procedural lock: strands along it, a ring of light, darker roots and sides
     float s = 0.5 + 0.5 * sin(lk.x * 18.0 + sin(lk.x * 7.0) * 2.0), ring = band(lk.y + 0.02 * sin(lk.x * 31.0), 0.16, 0.24);
     vec3 deep = sHair * mix(vec3(0.84, 0.76, 0.80), sHair, 0.30), col = mix(mix(sHair, deep, 0.42), sHair, smoothstep(0.10, 0.22, s)); col = mix(col * mix(vec3(0.78, 0.68, 0.76), sHair, 0.25), col, smoothstep(-0.25, -0.15, n.y * 0.4 + n.z * 0.35 + 0.18));
