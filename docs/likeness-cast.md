@@ -27,7 +27,7 @@ Only the front drawing is original art; the side and back sheets came from an im
 | Petya | 0.73 → 0.84 | 0.49 → 0.77 | 0.55 → 0.61 | 0.60 → 0.64 | not drawn | |
 | Sonya | 0.82 → 0.91 | 0.58 → 0.73 (ringlets 0.73, but read as drill curls; rolls since) | 0.51 → 0.60 | 0.57 → 0.85 | 0.53 → 0.84 | |
 | Dona | 0.85 → 0.88 | 0.22 → 0.65 | 0.38 → 0.57 | 0.53 → 0.80 | 0.73 → 0.91 | |
-| Yuzuriha | 0.87 → 0.93 | 0.22 → 0.43 | 0.36 → 0.62 | 0.59 → 0.66 | 0.49 → 0.73 | |
+| Yuzuriha | 0.87 → 0.92 | 0.22 → 0.44 | 0.36 → 0.62 | 0.59 → 0.65 | 0.49 → 0.68 (sash lowered to its drawn place) | |
 | Minie | 0.89 → 0.92 | 0.30 → 0.54 | 0.60 → 0.67 | 0.43 → 0.72 | hidden | |
 
 Since 2026-12-29 the model stands in the pose of the drawing (`poses.json`: arms, hips, shoulders, head tilt), so a tilted hip is no longer read as a wide one. The pose is only for the check.
@@ -42,7 +42,7 @@ Faces (`face.js` + `face.py`): mean distance between drawn and modelled lines in
 | Petya | 1.3 → 0.9 | 2.5 → 1.0 |
 | Sonya | 1.5 → 1.3 | 3.6 → 1.5 |
 | Dona | 4.7 → 3.9 | 3.1 → 3.1 |
-| Yuzuriha | 3.7 → 3.7 | 4.9 → 1.7 |
+| Yuzuriha | 0.87 → 0.92 | 0.22 → 0.44 | 0.36 → 0.62 | 0.59 → 0.65 | 0.49 → 0.68 (sash lowered to its drawn place) | |
 | Minie | 1.5 → 1.4 | 4.5 → 4.2 |
 
 Arms that hold or lean on something in the drawing (Viv, Petya, Sonya) are not posed, that keeps their numbers down.

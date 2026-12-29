@@ -1,7 +1,16 @@
 // Paint rules for what the dating game's girls wear (GLSL, joined into paint.js). Same conventions: rest-pose coordinates in metres, sRGB colours,
 // lk.x = 0 torso, 1 sleeve, 2 collar; lk.y = distance from the garment's nearest edge.
 export const CAST_GLSL = /* glsl */`
-uniform int uPattern, uMole; uniform vec3 cLips; uniform float uLips, uRosy, uUnder, uNose, uTeeth; uniform vec3 uBrow[3], uCrease[3], uWing[3]; uniform vec2 uMoleAt; vec2 uv0;
+uniform float uInk; uniform int uPattern, uMole; uniform vec3 cLips; uniform float uLips, uRosy, uUnder, uNose, uTeeth; uniform vec3 uBrow[3], uCrease[3], uWing[3]; uniform vec2 uMoleAt; vec2 uv0;
+float edge(float d);
+// shadows and lights drawn on the skin itself (uInk): the neck under the chin, the thighs under a skirt, knees, a gleam on each thigh
+vec3 skinInk(vec3 c, vec3 r, vec3 n, float leg) {
+  if (uInk <= 0.0) return c; float ax = abs(r.x), y = r.y, f = step(0.0, r.z), s = 0.0, side = r.x < 0.0 ? -1.0 : 1.0; vec3 sh = c * (leg < 0.5 ? vec3(0.78, 0.655, 0.685) : vec3(0.895, 0.77, 0.74));
+  if (leg < 0.5) { s = step(1.30, y) * step(ax, 0.070); return mix(c, sh, uInk * s); }
+  float x = ax - 0.088 - 0.02 * (y - 0.47); vec2 k = vec2(x * side, y - 0.470);
+  s = edge(0.700 - 0.022 * sin(ax * 60.0 + side) - y); s = max(s, edge(ax - 0.040 - 0.018 * sin(y * 14.0)) * step(0.30, y));
+  if (f > 0.5) { s = max(s, edge(abs(length((k - vec2(-0.004, 0.012)) / vec2(0.034, 0.030)) - 1.0) * 0.032 - 0.0035 * smoothstep(-0.2, 0.9, -(k.y - 0.012) / 0.030)) * step(k.y, 0.016)); }
+  c = mix(c, sh, uInk * s); return mix(c, vec3(1.0, 0.985, 0.965), 0.9 * uInk * f * edge(length(vec2((x - 0.010) * 4.2, y - 0.655 - x * 0.5)) - 0.021)); }
 // a stroke through three points, given as a curve over x; thick at each
 float stroke(vec3 k[3], vec2 p) { float a = k[0].x, b = k[1].x, c = k[2].x, x = clamp(p.x, a, c), l0 = (x - b) * (x - c) / ((a - b) * (a - c)), l1 = (x - a) * (x - c) / ((b - a) * (b - c)), l2 = (x - a) * (x - b) / ((c - a) * (c - b)); float y = k[0].y * l0 + k[1].y * l1 + k[2].y * l2, w = max(0.0, x < b ? mix(k[0].z, k[1].z, (x - a) / (b - a)) : mix(k[1].z, k[2].z, (x - b) / (c - b))) * 0.5, sl = k[0].y * (2.0 * x - b - c) / ((a - b) * (a - c)) + k[1].y * (2.0 * x - a - c) / ((b - a) * (b - c)) + k[2].y * (2.0 * x - a - b) / ((c - a) * (c - b)); float d = length(vec2(p.x - x, (p.y - y) / sqrt(1.0 + sl * sl))), f = max(fwidth(p.y), 1e-5); return 1.0 - smoothstep(w - f * 0.6, w + f * 0.6, d); }
 // tartan: two crossing sets of dark bands with thin light lines
@@ -62,6 +71,9 @@ vec3 castBottom(vec3 col, vec3 r, vec3 n, vec2 lk) {
   return col; }
 
 // lipstick, a mole and lasting pink cheeks
+// gold flowers on a scroll along the wrist, p = (from the edge, across) in metres
+float petals(vec2 p, float R) { float l = length(p), a = atan(p.y, p.x), e = R * (0.88 + 0.12 * cos(a * 8.0)); return step(l, e) * (1.0 - 0.45 * max(max(band(l, R * 0.32, R * 0.42), step(R * 0.42, l) * smoothstep(0.80, 0.96, -cos(a * 8.0))), band(l, e - 0.0010, e))); }
+float scroll(vec2 p) { float g = 0.0; g = max(g, petals(p - vec2(0.046, -0.010), 0.0150)); g = max(g, petals(p - vec2(0.068, 0.006), 0.0125)); g = max(g, petals(p - vec2(0.088, -0.012), 0.0165)); g = max(g, petals(p - vec2(0.112, 0.004), 0.0130)); g = max(g, petals(p - vec2(0.133, -0.008), 0.0120)); g = max(g, petals(p - vec2(0.153, 0.002), 0.0090)); return g; }
 vec3 castFace(vec3 o, vec3 r) {
   if (r.z < 0.0) return o; float w = 0.0145, t = clamp(1.0 - pow(abs(r.x) / w, 2.0), 0.0, 1.0), up = 0.0042 * sqrt(t) - 0.0010 * exp(-pow(r.x / 0.0030, 2.0)), y = r.y - 1.4415;
   float lip = step(0.001, t) * smoothstep(-(0.0056 + 0.0030 * uTone) * t - 0.0006, -(0.0056 + 0.0030 * uTone) * t + 0.0002, y) * (1.0 - smoothstep(up - 0.0004, up + 0.0004, y)); o = mix(o, toS(cLips) * mix(0.80, 1.0, step(y, 0.0)), lip * uLips * smoothstep(0.30, 0.55, dot(o, LUM)));
@@ -69,6 +81,7 @@ vec3 castFace(vec3 o, vec3 r) {
   if (uNose > 0.0) { vec2 q = r.xy - vec2(-0.0012, 1.4660); float h = 0.016 + 0.018 * uNose, w = 0.0045 + 0.0065 * uNose, t = clamp(q.y / h, 0.0, 1.0), wide = w * (t < 0.28 ? t / 0.28 : (1.0 - t) / 0.72), in_ = step(q.x, 0.0006 * uNose) * step(-wide, q.x) * step(0.0, q.y) * step(q.y, h); o = mix(o, o * vec3(0.82, 0.62, 0.58), min(1.0, uNose * 1.0) * in_); }
   if (uTeeth > 0.0) { float u = r.x / 0.0100, v = (0.0023 - 0.0006 * uTone) * (1.0 - u * u), g = step(abs(u), 1.0), yy = r.y - 1.4409 - 0.0004 * uTone; o = mix(o, vec3(0.30, 0.05, 0.07), g * step(abs(yy), v + 0.0004)); o = mix(o, vec3(0.985, 0.97, 0.97), g * step(abs(yy), v - 0.0002)); }
   if (uTone > 0.0) o = mix(o, vec3(1.0, 0.78, 0.74), 0.75 * uTone * uLips * edge(length((r.xy - vec2(0.0022, 1.4362)) / vec2(3.0, 1.0)) - 0.0008));      // light on the lower lip
+  if (uInk > 0.0) { vec2 q = (vec2(abs(r.x), r.y) - vec2(0.0440, 1.5080)) / vec2(0.0270, 0.0115); o = mix(o, o * vec3(0.80, 0.63, 0.60), 0.42 * uInk * smoothstep(1.0, 0.35, length(q))); }      // eye shadow
   vec2 m = uMole > 0 ? uMoleAt : vec2(9.0); o = mix(o, vec3(0.24, 0.13, 0.12), 1.0 - smoothstep(0.0009, 0.0014, length(r.xy - m)));
   if (uTone > 0.0) { float up2 = r.y - 1.5098 + (abs(r.x) - 0.0452) * (abs(r.x) - 0.0452) * 15.0, u2 = abs(r.x) - 0.0452; o = mix(o, vec3(0.07, 0.05, 0.05), uTone * band(up2, -0.006, -0.0012 + 0.05 * max(0.0, u2)) * step(-0.0175, u2) * step(u2, 0.026)); }      // liner along the upper lid
   if (uTone > 0.0) { vec2 q = vec2(abs(r.x), r.y); o = mix(o, o * vec3(0.93, 0.60, 0.55), 0.50 * uTone * smoothstep(0.0050, 0.0, abs(length((q - vec2(0.047, 1.4925)) / vec2(1.45, 1.0)) - 0.0140)) * step(0.030, q.x)); }      // reddened lids all round the eye
@@ -87,14 +100,15 @@ float folds(vec3 r, vec3 n, float arm, vec2 lk) {
     float wob = 0.10 * sin(y * 52.0 + 2.0 * sin(y * 23.0)) + 0.05 * sin(y * 131.0); s = edge((turn + 0.04 + wob) * 0.05);
     if (f > 0.5) {
       float line = 1.146 - 2.1 * ax * exp(-ax * 24.0) * 0.35 + 3.4 * max(0.0, ax - 0.055) * max(0.0, ax - 0.055) * 2.0, deep = 0.017 + 0.010 * sin(ax * 70.0 + clamp(r.x / 0.03, -1.0, 1.0)) + 0.10 * max(0.0, ax - 0.05) + 0.010 * clamp(r.x / 0.03, -1.0, 1.0); if (uTone > 0.0 && uKind == 0) deep += 0.022 * uTone;
-      s = max(s, edge(max(y - line, line - deep - y)) * step(0.01, uUnder));
+      if (uStyle == 4 && uKind == 11) { float arch = 1.176 - 9.0 * (ax - 0.060) * (ax - 0.060) + 0.004 * side; s = max(s, edge(y - arch) * step(1.050, y)); s *= 1.0 - wedge(vec2(r.x, y), vec2(-0.004, 1.134), vec2(0.062, 1.168), 0.0045, 0.004); }
+      else s = max(s, edge(max(y - line, line - deep - y)) * step(0.01, uUnder));
       s = max(s, wedge(p, vec2(0.140, 1.262), vec2(0.072 + 0.008 * side, 1.243), 0.0055, 0.004)); s = max(s, wedge(p, vec2(0.140, 1.238), vec2(0.092 - 0.010 * side, 1.196), 0.0045, -0.004));
       s = max(s, wedge(p, vec2(0.125, 1.098), vec2(0.040 + 0.010 * side, 1.108 + 0.006 * side), 0.0050, -0.005)); s = max(s, wedge(p, vec2(0.128, 1.060), vec2(0.066 - 0.016 * side, 1.036), 0.0055, 0.004)); s = max(s, wedge(vec2(r.x, y), vec2(-0.014, 1.040), vec2(0.036, 1.092), 0.0035, 0.004));
     } else { s = max(s, wedge(p, vec2(0.130, 1.250), vec2(0.040, 1.222), 0.0055, -0.006)); s = max(s, wedge(p, vec2(0.120, 1.110), vec2(0.018, 1.085 + 0.006 * side), 0.0055, 0.005)); s = max(s, wedge(p, vec2(0.125, 1.060), vec2(0.040, 1.050), 0.0050, -0.004)); }
     float a = atan(r.x, r.z) * 0.13, up = y - uHemY - (uStyle == 6 || uStyle == 1 ? 0.034 : 0.0);      // gathered above the hem
     if (uKind == 11 && uStyle != 5 && uStyle != 8 && uStyle != 4 && up > 0.0) { float c = floor(a / 0.034), h = 0.022 + 0.045 * fract(sin(c * 12.99) * 43.7), q = (fract(a / 0.034) - 0.35 - 0.3 * fract(sin(c * 7.1) * 91.3)) * 0.034 + up * 0.40 * sin(c * 2.3); s = max(s, up < h ? edge(abs(q) - 0.0026 * (1.0 - up / h)) : 0.0); } }
   else if (uKind == 11 && lk.x < 1.5 && uStyle == 4) {      // hanging sleeves: long soft falls
-    float k = fract(uv0.x * 2.0) * 9.0, c = floor(k), t = lk.y; float h = 0.10 + 0.16 * fract(sin(c * 5.3 + side) * 37.1); s = t < h && t > 0.011 ? edge((abs(fract(k) - 0.5) - 0.24 * (1.0 - t / h)) * 0.03) : 0.0; s = max(s, edge((turn - 0.05) * 0.05)); }
+    float k = fract(uv0.x * 2.0) * 9.0, c = floor(k), t = lk.y; float h = 0.14 + 0.20 * fract(sin(c * 5.3 + side) * 37.1); s = t < h && t > 0.011 ? edge((abs(fract(k) - 0.5) - 0.24 * (1.0 - t / h)) * 0.03) : 0.0; s = max(s, edge((turn - 0.05) * 0.05)); }
   else if (uKind == 11 && lk.x < 1.5) {      // sleeves: across the inside of the elbow and out of the armpit
     vec2 d = vec2(ax, y) - vec2(0.126, 1.316); vec2 q = vec2(dot(d, vec2(0.4234, -0.9060)), dot(d, vec2(0.9060, 0.4234))); float z = f * 2.0 - 1.0;
     s = edge(q.y + 0.016 + 0.006 * sin(q.x * 60.0) - 0.010 * side); s = max(s, wedge(q, vec2(0.030, -0.050), vec2(0.066, 0.022), 0.0060, 0.006 * z)); s = max(s, wedge(q, vec2(0.075, -0.045), vec2(0.108, 0.012), 0.0050, -0.005));
@@ -116,5 +130,6 @@ vec3 neckline(vec3 c, vec3 r, vec3 n) {
 vec3 folded(vec3 c, vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {      // c is linear
   bool cami = uKind == 0 && uTop == 5 && r.y > 0.95 && arm < 0.5 && topMask(r, arm, 5) > 0.5; if (!(uKind == 11 || uKind == 10 || uKind == 14 && lk.x < 1.5 || cami)) return uTone > 0.0 && uKind == 0 && arm < 0.5 ? neckline(c, r, n) : c;
   uv0 = uv; c *= mix(vec3(1.0), mix(vec3(0.50, 0.48, 0.47), vec3(1.10), smoothstep(-0.50, 0.75, dot(n, vec3(-0.10, 0.60, 0.72)))), uTone);      // painted, not flat: a wash from light to shade
+  if (uKind == 11 && uStyle == 4 && lk.x < 1.5) return c * mix(vec3(1.0), mix(vec3(0.54, 0.47, 0.64), vec3(0.42, 0.47, 0.60), smoothstep(0.35, 0.75, dot(c, LUM))), folds(r, n, arm, lk));
   return c * mix(vec3(1.0), tint(mix(vec3(0.54, 0.47, 0.64), vec3(0.64, 0.62, 0.77), smoothstep(0.35, 0.75, dot(c, LUM)))), folds(r, n, arm, lk)); }
 `;
