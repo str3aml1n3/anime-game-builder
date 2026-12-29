@@ -253,3 +253,43 @@ export function minieFront(k, out, L = 1) {
   // her left, behind the ear
   hang([[478, 200, 2, -44], [494, 262, 14, -46], [508, 340, 17, -48], [518, 420, 18, -54], [536, 500, 18, -60], [552, 580, 17, -64], [562, 680, 16, -66], [558, 780, 12, -66], [556, 850, 0.6, -60]], 5, { dull: true, firm: 1.8, seed: 31.8, n: 32 });
 }
+
+// ---- Mizuha: straight-cut fringe between two long side sweeps, shoulder-length hair, and one loose thick braid over her right shoulder
+const bend = (e, L) => e.map((r) => r.map(([x, y, w, z]) => [x, y < -60 ? -60 + (y + 60) * L : y, w, z]));
+const veil = (k, me, edges, n, out, joints, o) => { for (let i = 0; i < n; i++) { const u = i / (n - 1) * (edges.length - 1), e = Math.min(edges.length - 2, Math.floor(u)), f = u - e; out.push(traced(k, me, edges[e].map((r, j) => r.map((v, c) => v + (edges[e + 1][j][c] - v) * f)), joints, { ...o, seed: o.seed + i * 0.7 })); } };
+export function mizuFront(k, out, L = 1) {
+  const me = 'Mizuha';
+  sheet(k, me, [
+    [[-4, 141, 6, 44], [-38, 124, 9, 62], [-57, 98, 11, 78], [-66, 66, 11, 84], [-67, 38, 10, 86], [-66, 23, 9, 82]],
+    [[-2, 142, 6, 50], [-19, 118, 9, 84], [-29, 88, 11, 104], [-34, 58, 11, 110], [-35, 40, 10, 111], [-35, 28, 8, 105]],
+    [[0, 142, 6, 50], [-5, 114, 9, 92], [-9, 82, 11, 112], [-12, 52, 11, 118], [-13, 36, 10, 116], [-13, 21, 8, 111]],
+    [[4, 142, 6, 50], [12, 112, 9, 90], [18, 80, 11, 110], [21, 50, 10, 116], [20, 38, 8, 114], [18, 25, 7, 109]]], 8, out, { h: 0.006, seed: 0.3, blunt: 0.9 });
+  out.push(traced(k, me, [[6, 142, 4, 50], [22, 114, 8, 84], [32, 82, 8, 102], [34, 52, 6, 107], [30, 30, 4, 109], [24, 25, 0.6, 107]], 0, { seed: 6.2, h: 0.005 }));
+  // the sweeps beside the face: down past the cheek to the collar
+  const right = [
+    [[-9, 142, 5, 46], [-44, 122, 9, 54], [-64, 94, 10, 66], [-73, 58, 10, 72], [-74, 20, 9, 72], [-73, -20, 9, 66], [-69, -62, 9, 62], [-58, -102, 6, 70], [-40, -134, 0.6, 86]],
+    [[-9, 144, 6, 36], [-54, 126, 12, 34], [-82, 94, 13, 38], [-94, 56, 13, 40], [-99, 14, 13, 38], [-105, -28, 14, 36], [-107, -68, 13, 38], [-94, -104, 9, 52], [-66, -134, 0.6, 74]]];
+  const left = [
+    [[12, 142, 5, 46], [38, 120, 8, 62], [54, 92, 9, 76], [66, 60, 9, 78], [71, 26, 9, 74], [73, -14, 8, 68], [70, -52, 8, 62], [58, -88, 5, 64], [42, -110, 0.6, 70]],
+    [[12, 144, 6, 36], [54, 126, 12, 34], [82, 94, 13, 38], [95, 56, 13, 40], [102, 14, 13, 38], [109, -28, 14, 34], [111, -68, 13, 32], [97, -106, 9, 42], [60, -124, 0.6, 58]]];
+  veil(k, me, bend(right, L), 3, out, 3, { h: 0.007, seed: 8.1, firm: 1.6 }); veil(k, me, bend(left, L), 3, out, 3, { h: 0.007, seed: 11.3, firm: 1.6 });
+  out.push(traced(k, me, [[3, 128, 2, 78], [2, 141, 7, 52], [1, 147, 11, 10], [0, 141, 12, -36], [0, 116, 4, -76]], 0, { seed: 9.4, h: 0.005 }));
+}
+export function mizuBack(k, out, ties, L = 1, vol = 1) {
+  const me = 'Mizuha', { V } = k, B = (p) => bring(V, CAST[me].shape)(p);
+  // her left and the back: round the head down to the shoulders, the ends turned in; her right is drawn to the braid
+  const col = (deg, z0, low, inn) => { const a = deg * Math.PI / 180, s = Math.sin(a), c = Math.cos(a); return [[146, 14], [132, 54], [98, 92], [52, 112], [8, 121], [-40, 127], [-84, 129 * z0], [-114, 116 * z0], [low, inn]].map(([y, r], i) => [s * r * (c < 0 ? 1 : 0.98), y, i === 0 ? 8 : i === 8 ? 0.6 : 18, -4 + c * r * 0.93 * (y < -60 ? 0.86 : 1)]); };
+  veil(k, me, bend([col(78, 1, -128, 84), col(110, 1, -130, 82), col(145, 1, -126, 78), col(180, 0.98, -122, 74), col(215, 0.98, -124, 78)], L), 11, out, 4, { h: 0.010, seed: 20.2, firm: 1.5 });
+  // under it, closer to the neck
+  veil(k, me, bend([[[70, 30, 6, -20], [82, -20, 16, -30], [84, -70, 18, -34], [70, -112, 0.6, -20]], [[0, 30, 6, -84], [0, -20, 18, -82], [0, -70, 20, -76], [0, -112, 0.6, -64]], [[-70, 30, 6, -20], [-82, -20, 16, -30], [-84, -70, 18, -28], [-84, -116, 6, 4]]], L), 7, out, 3, { h: 0.009, seed: 31.4, dull: true });
+  // to the braid: round her right side and forward over the shoulder
+  sheet(k, me, [
+    [[-10, 145, 7, 24], [-52, 131, 13, 14], [-88, 97, 18, 18], [-105, 52, 20, 22], [-111, 10, 21, 24], [-115, -34, 21, 24], [-116, -74, 18, 28], [-106, -108, 13, 40], [-92, -134, 9, 62]],
+    [[-10, 145, 8, 4], [-48, 131, 15, -24], [-82, 97, 18, -48], [-101, 52, 19, -58], [-110, 8, 19, -58], [-118, -38, 18, -48], [-122, -80, 16, -18], [-114, -112, 13, 22], [-97, -138, 9, 56]],
+    [[-6, 145, 8, -8], [-30, 131, 15, -56], [-52, 97, 18, -86], [-64, 52, 19, -98], [-76, 8, 19, -98], [-94, -38, 18, -80], [-112, -82, 16, -44], [-116, -114, 13, 6], [-100, -142, 9, 50]]], 7, out, { h: 0.009, seed: 40.1 });
+  const C = [[-94, -112, 46], [-97, -140, 70], [-99, -170, 93], [-100, -200, 109], [-101, -232, 118], [-103, -262, 121], [-106, -300, 122], [-108, -340, 121], [-106, -385, 119], [-100, -430, 114]].map(([x, y, z]) => V(x, y, z + 6)), path = k.curve(C, 90), at = (y) => { let j = 0; while (j < 89 && path[j + 1].y > y) j++; const f = Math.max(0, Math.min(1, (path[j].y - y) / Math.max(1e-6, path[j].y - path[j + 1].y))); return path[j].clone().lerp(path[j + 1], f); }, y0 = -112, tie = -268, ln = (y) => -112 + (y + 112) * L;
+  for (let q = 0; q < 3; q++) { const pts = [], core = [], n = 40; for (let j = 0; j <= n; j++) { const t = j / n, y = y0 + (tie - y0) * t, ph = t * Math.PI * 2 * 1.65 + q * Math.PI * 2 / 3, a = (1 - 0.42 * t) * vol * Math.min(1, 0.35 + t * 4) * (t > 0.93 ? 1 - (t - 0.93) * 11 : 1), c = at(y); pts.push(B([c.x + Math.sin(ph) * 28 * a, ln(y), 1, c.z + Math.sin(ph * 2) * 13 * a]).p); core.push(B([c.x, ln(y), 1, c.z - 40]).p); }
+    out.push(k.lock(pts, 0.0275 * vol, 0.0195, 5, { seed: 50 + q * 1.1, core, even: true, firm: 1.7, widths: (t) => (0.45 + 0.55 * Math.min(1, t * 5)) * (1 - 0.40 * t) * (t > 0.92 ? 1 - (t - 0.92) * 6 : 1) })); }
+  { const p = B([at(tie).x, ln(tie), 1, at(tie).z]).p; ties.push({ ring: p, r: 0.0150, color: 'main', follow: true, thick: 1.5 }); const p2 = B([at(tie - 12).x, ln(tie - 12), 1, at(tie - 12).z]).p; ties.push({ ring: p2, r: 0.0140, color: 'main', follow: true, thick: 1.5, metal: true }); }
+  for (let i = 0; i < 7; i++) { const a = i / 6 * Math.PI * 2, r = i === 6 ? 0 : 1, rows = []; for (let j = 0; j <= 10; j++) { const t = j / 10, y = tie - 4 - t * (146 + 12 * k.rnd(i)), c = at(y), b = 14 * Math.sin(Math.min(1, t * 1.25 + 0.08) * Math.PI) * r + 2; rows.push([c.x + Math.cos(a) * b * 1.15, ln(y), t > 0.98 ? 0.6 : 5 + 11 * Math.sin(Math.min(1, t * 1.05 + 0.12) * Math.PI), c.z + Math.sin(a) * b * 0.7]); } out.push(traced(k, me, rows, 0, { seed: 60 + i * 0.8, h: 0.008, follow: 1 })); }
+}
