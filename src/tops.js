@@ -139,7 +139,7 @@ const ringY = (z) => 1.354 + 0.031 * sm(0.075, -0.040, z);
 // a shirt's collar: a stand round the neck and a leaf folded over it that lies on the shoulders, drawn out into two points beside the top button
 function shirtCollar(put, joints, all, skin, long) {
   const ch = all.indexOf('Chest'), nk = all.indexOf('Neck'); if (!joints.includes(String(nk))) joints.push(String(nk));
-  sweep(put, (t) => { const m = 1 - Math.abs(t * 2 - 1), sg = -Math.sign(t * 2 - 1) || -1, front = sm(0.42, 0.0, m), a = Math.max(0.004, m * Math.PI), base = 1.354 + 0.031 * sm(0.25, 0.85, m), top = base + 0.014 + 0.006 * (1 - front), L = 0.036 + (long ? 0.036 : 0.020) * front ** 2, back = (long ? 0.62 : 0.34) * front ** 2;
+  sweep(put, (t) => { const m = 1 - Math.abs(t * 2 - 1), sg = -Math.sign(t * 2 - 1) || -1, front = sm(0.42, 0.0, m), sharp = Math.max(0, 1 - m / 0.30), a = long ? 0.36 + m * (Math.PI - 0.36) : Math.max(0.004, m * Math.PI), base = 1.354 + 0.031 * sm(0.25, 0.85, m), top = base + 0.014 + 0.006 * (1 - front), L = long ? 0.034 + 0.040 * sharp : 0.036 + 0.020 * front ** 2, back = long ? 0.42 * sharp : 0.34 * front ** 2;
     const at = (r, y, f) => { const q = sg * (a + back * f); return [Math.sin(q) * r, y, NZ + Math.cos(q) * r]; }, S = (y, d, f = 0) => at(skin(y, a + back * f) + d, y, f);
     // the leaf follows the slope of the shoulders for its own length
     const leaf = []; let y = top, r = skin(top, a) + 0.010, l = 0; for (let k = 0; k < 60 && l < L; k++) { const y2 = y - 0.0015, r2 = Math.max(r, skin(y2, a + back * l / L) + 0.010 + 0.006 * Math.min(1, l / 0.015)); l += Math.hypot(0.0015, r2 - r); y = y2; r = r2; leaf.push([l, r, y]); }
