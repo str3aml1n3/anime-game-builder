@@ -16,7 +16,7 @@ export const STYLES = {
   // the dating game's girls. vee: point of a V-neck; bare: no sleeves, shoulder edge at this x; skin: how high the body inside is left out; gap: opening of a jacket (metres each side) by height
   jersey: { id: 5, hem: [0.868, 0.985], sleeve: -9, ease: 0.013, arm: [0.010, 0.012], fall: 0.12, neck: 1.10, vee: 1.264, bare: 0.128, skin: 1.17 },
   knit: { id: 6, hem: [0.905, 1.076], sleeve: 0.36, ease: 0.013, arm: [0.012, 0.020], fall: 0.10, neck: 0.86, cuff: true, plain: true, points: true },
-  boxy: { id: 7, hem: [1.078, 1.078], sleeve: 0.44, ease: 0.020, arm: [0.020, 0.118], fall: 0.02, neck: 1.06, vee: 1.268, skin: 1.235 },
+  boxy: { id: 7, hem: [1.078, 1.078], sleeve: 0.44, ease: 0.020, flare: 0.024, arm: [0.010, 0.110], fall: 0.02, neck: 1.06, vee: 1.268, skin: 1.235 },
   blazer: { id: 8, hem: [0.985, 0.985], sleeve: 0.950, ease: 0.022, arm: [0.022, 0.022], fall: 0.16, neck: 1.16, cuff: true, plain: true, open: true, gap: (y) => 0.080 + 0.028 * sm(1.03, 1.14, y) - 0.022 * sm(1.25, 1.34, y) },
   slouch: { id: 1, hem: [0.868, 0.900], sleeve: 0.985, ease: 0.034, arm: [0.020, 0.036], fall: 0.05, neck: 1.12, cuff: true, hood: true, big: true, folds: 0.004 },
   robe: { id: 4, hem: [0.945, 0.985], sleeve: 0.20, hide: 0.80, ease: 0.010, arm: [0.010, 0.012], fall: 0.62, neck: 1.0, plain: true, cross: true },
@@ -28,7 +28,7 @@ export const topName = (style, o) => `${style}-${o.bottom === 'skirt' || o.botto
 export const TUCK = 0.952, hemOf = (name) => { const [style, fit] = name.split('-'); return fit === 'tuck' ? TUCK : STYLES[style].hem[fit === 'belt' ? 1 : 0]; };
 
 // the robe's neck: a V in front, close to the neck behind
-const crossR = ([x, y, z]) => { const v = (Math.abs(x) - Math.max(0, y - 1.312) * 0.60) / 0.058, b = Math.hypot(x / 0.074, Math.min(0, y - 1.374) / 0.030) - 1, k = sm(-0.030, 0.012, z); return v * k + b * (1 - k); };
+const crossR = ([x, y, z]) => { const v = (Math.abs(x) - Math.max(0, y - 1.330) * 0.60) / 0.058, b = Math.hypot(x / 0.074, Math.min(0, y - 1.374) / 0.030) - 1, k = sm(-0.030, 0.012, z); return v * k + b * (1 - k); };
 export function cutTop(s, S, index, name) {
   const [style, fit] = name.split('-'), st = STYLES[style], belt = fit === 'belt', tuck = fit === 'tuck', hem = hemOf(name), N = s.part.length;
   // ---- cut: a list of corners [x, y, z, arm, weights as {joint: w}], welded by place
@@ -62,6 +62,7 @@ export function cutTop(s, S, index, name) {
   for (let r = 0; r < 14; r++) { const old = V.map((v) => [...v.p]); V.forEach((v, i) => { if (rim[i].length > 2 || (rim[i].length && r > 4)) return; for (const c of rim[i].length ? [0, 2] : [0, 1, 2]) { let m = 0; for (const j of adj[i]) m += old[j][c]; v.p[c] += (m / adj[i].length - v.p[c]) * 0.45; } }); }
   // never closer to the skin than a few millimetres
   V.forEach((v, i) => { const d = [0, 1, 2].reduce((m, c) => m + (v.p[c] - rest[i][c]) * n0[i][c], 0), min = Math.max(st.open ? 0.011 : tuck ? 0.0015 + 0.0045 * sm(0.98, 1.0, rest[i][1]) : 0.006, 0.8 * [0, 1, 2].reduce((m, c) => m + move[i][c] * n0[i][c], 0)); if (d < min) for (let c = 0; c < 3; c++) v.p[c] += n0[i][c] * (min - d); });
+  if (st.flare) V.forEach((v, i) => { const k = sm(0.10, st.sleeve, T[i]) * sm(0.5, 0.9, v.a), sx = Math.sign(v.p[0]); v.p[0] += sx * D[1] / DL * -k * st.flare; v.p[1] += D[0] / DL * k * st.flare; v.p[2] = ARMZ + (v.p[2] - ARMZ) * (1 + 0.15 * k); });      // wide short sleeves stand off the outside of the arm
   // a big shirt: folds that open towards the hem, and a hem further down
   if (st.long) { const L = st.long[belt ? 1 : 0]; V.forEach((v, i) => { if (v.a > 0.5) return; const [x, y, z] = v.p, k = sm(1.22, hem, y) * (1 - sm(0.2, 0.5, v.a)), a = Math.atan2(x, z - ZC), r = Math.hypot(x, z - ZC) || 1e-6, f = st.folds * k * (1.1 + Math.sin(a * 7 + 0.6 + 0.5 * Math.sin(a * 2)) + 0.45 * Math.sin(a * 4 + 2.1)); v.p[0] += x / r * f; v.p[2] += (z - ZC) / r * f; v.p[1] -= L * k; }); }
   // below the waist the cloth lies on the thighs: take part of their weights, or a raised leg comes through the hem
