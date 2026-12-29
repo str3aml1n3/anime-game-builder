@@ -25,3 +25,4 @@ Newest first. What was looked at, what was taken, what is worth trying.
   [note on VRM skirts](https://x.com/kariha_moon5/status/2017614552020791598): spring-bone skirts collide with themselves in big movements.
 
 - 2026-12-29, shape matching: no image service was reachable, so the references are Mira's three existing drawings. They are orthographic but drawn one by one, hence the row alignment before measuring.
+- 2026-12-29, hair against arms: VRM guides ([Virtual Cast](https://wiki.virtualcast.jp/wiki/en/vrm/setting/spring)) put collider spheres on the arms and let the hair bones collide. Three wide bones cannot bend round an arm, so ours moves the vertices. The X search brought nothing on it.

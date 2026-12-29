@@ -14,6 +14,7 @@ export const shared = {                      // one set of uniforms for the whol
   cHair: { value: c('#7a48b0') }, cHairTip: { value: c('#7a48b0') }, cEye: { value: c('#9a5fc4') }, cSkin: { value: c('#ffe6dc') },
   cMain: { value: c('#4c1f8f') }, cSecond: { value: c('#ffffff') }, cGold: { value: c('#e8b647') }, cTop: { value: c('#f7f7fb') }, cLeg: { value: c('#4c1f8f') }, cShoe: { value: c('#4c1f8f') }, cBottom: { value: c('#6a38c4') }, cJacket: { value: c('#3a4560') }, cBelt: { value: c('#5a3a28') },
   uStyle: { value: 0 }, uHemY: { value: 0.9 }, uEnd: { value: 1 }, uTop: { value: 0 }, uLeg: { value: 0 }, uBottom: { value: 0 }, uGlove: { value: 1 }, uShoe: { value: 0 }, uBlush: { value: 0 }, uKeep: { value: new THREE.Vector4(1, 1, 1, 1) }, uFringe: { value: 0 }, uCap: { value: 0 },
+  uArmA: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uArmB: { value: [new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 1, 0)] }, uArmN: { value: [new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 0, -1)] },      // upper arms: shoulder + radius, elbow, the way hair gives way
   uLight: { value: new THREE.Vector3(0.45, 0.6, 0.66).normalize() }, uShade: { value: 1 },
 };
 
@@ -143,6 +144,17 @@ attribute vec3 aRest, aRestN; attribute float aArm; attribute vec2 aLock;
 varying vec3 vRest, vRestN, vN, vView; varying float vArm; varying vec2 vUv2, vLock; uniform vec4 uClip;
 // trousers under a loose top: from height uClip.z up they are sorted uClip.w metres deeper, so the hem wins wherever the two meet; negative: a shirt's collar with a jacket, its points lie over the jacket, its back inside
 vec4 place(vec4 mv) { vec4 p = projectionMatrix * mv; float d = uClip.w < 0.0 ? uClip.w * step(1.5, aLock.x) * mix(-0.8, 1.0, smoothstep(0.048, 0.058, aRest.z)) : uClip.w * smoothstep(uClip.z - 0.02, uClip.z + 0.02, aRest.y); if (d != 0.0) { vec4 q = projectionMatrix * vec4(mv.xy, mv.z - d, 1.0); p.z = q.z / q.w * p.w; } return p; }`;
+// Mira's own long hair (the built hairstyles have colliders on their springs) hangs behind the upper arms: where an arm swings back into it, the hair is laid over the back of the arm and falls on from there
+const DRAPE = /* glsl */`
+uniform vec4 uArmA[2]; uniform vec3 uArmB[2], uArmN[2];
+vec3 drape(vec3 p) {
+  for (int i = 0; i < 2; i++) {
+    vec3 a = uArmA[i].xyz, e = uArmB[i] - a, n = uArmN[i]; float R = uArmA[i].w, L = length(e); if (L < 0.01) continue; e /= L;
+    float t = dot(p - a, e), k = clamp(t, 0.0, L); vec3 d = p - a - e * k, s = cross(e, n); float l = abs(dot(d, s)), now = dot(d, n), need = sqrt(max(0.0, R * R - l * l));
+    float w = smoothstep(2.4 * R, 1.0 * R, l) * smoothstep(0.05 * L, 0.45 * L, t) * exp(-max(0.0, t - L) / 0.16); p += n * max(0.0, (need + 0.02 - now) * 0.84) * w;      // not all to one depth: the strands keep their order, or their edge lines flicker through
+  }
+  return p;
+}`;
 const VERT_MAIN = /* glsl */`
   #include <beginnormal_vertex>
   #include <skinbase_vertex>
@@ -151,16 +163,20 @@ const VERT_MAIN = /* glsl */`
   #include <morphinstance_vertex>
   #include <morphtarget_vertex>
   #include <skinning_vertex>
+  #ifdef DRAPED
+  transformed = drape(transformed);
+  #endif
   vec4 mv = modelViewMatrix * vec4(transformed, 1.0); vec3 vn = normalize(normalMatrix * objectNormal);
   vRest = aRest; vRestN = aRestN; vArm = aArm; vUv2 = uv; vLock = aLock; vN = normalize((modelMatrix * vec4(objectNormal, 0.0)).xyz); vView = mv.xyz;`;
 const CLIP = /* glsl */`uniform vec4 uClip; uniform vec4 uHide; uniform int uCap; // hide rest heights outside uClip.xy; an "up" hairstyle trims the cap at the nape
   bool worn(vec3 r) { return vArm > (uHide.x > 0.0 ? 0.12 : 0.5) ? dot(vec2(abs(r.x), r.y) - vec2(0.126, 1.316), vec2(0.186, -0.398)) / 0.193 < uHide.x : r.y > uHide.y && r.y < uHide.z && abs(r.x) >= uHide.w; }      // skin inside sleeves and closed tops
   bool cut(vec3 r) { return worn(r) || r.y < uClip.x || r.y > uClip.y || (uCap == 2 && r.y < 1.405) || (uCap == 1 && r.y < 1.424 + 0.022 * smoothstep(0.02, 0.10, abs(r.x))); }`;
 
+const vert = (kind) => (kind === KIND.hair ? `#define DRAPED\n${VERT_PAR}${DRAPE}` : VERT_PAR);
 export function toonMaterial(map, kind, isCap) {
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide, uniforms: { ...shared, uCap: isCap ? shared.uCap : { value: 0 }, map: { value: map }, uKind: { value: kind }, uClip: { value: new THREE.Vector4(-9, 9, 0, 0) }, uHide: { value: new THREE.Vector4(-9, 9, -9, 0) } },
-    vertexShader: `${VERT_PAR}\nvoid main() {${VERT_MAIN}\n ${kind === KIND.skirt ? 'vec4 at = place(mv); if (dot(aRestN.xz, aRest.xz) < 0.0) { vec4 far = projectionMatrix * vec4(mv.xy, mv.z - 0.05, 1.0); at.z = far.z / far.w * at.w; } gl_Position = at; // the lining is sorted behind the cloth, bent pleats let it through' : 'gl_Position = place(mv);'}\n }`,
+    vertexShader: `${vert(kind)}\nvoid main() {${VERT_MAIN}\n ${kind === KIND.skirt ? 'vec4 at = place(mv); if (dot(aRestN.xz, aRest.xz) < 0.0) { vec4 far = projectionMatrix * vec4(mv.xy, mv.z - 0.05, 1.0); at.z = far.z / far.w * at.w; } gl_Position = at; // the lining is sorted behind the cloth, bent pleats let it through' : 'gl_Position = place(mv);'}\n }`,
     fragmentShader: `precision highp float; varying vec3 vRest, vRestN, vN, vView; varying float vArm; varying vec2 vUv2, vLock; uniform vec3 uLight; uniform float uShade;
 ${CLIP}\n${FUNCS}
 void main() { if (cut(vRest)) discard;
@@ -175,7 +191,7 @@ void main() { if (cut(vRest)) discard;
 export function lineMaterial(kind, isCap) {
   const hair = kind === 1 || kind === 4;
   return new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { ...shared, uCap: isCap ? shared.uCap : { value: 0 }, uClip: { value: new THREE.Vector4(-9, 9, 0, 0) }, uHide: { value: new THREE.Vector4(-9, 9, -9, 0) }, uHair: { value: hair ? 1 : 0 } },
-    vertexShader: `${VERT_PAR}\nvoid main() {${VERT_MAIN}
+    vertexShader: `${vert(kind)}\nvoid main() {${VERT_MAIN}
  mv.xyz += vn * clamp(-mv.z * ${hair ? '0.0013' : '0.0021'}, 0.0003, 0.0060); mv.xyz *= 1.0 + ${hair ? '0.002' : kind === 6 ? '0.0002' : '0.018'} / max(0.1, -mv.z); gl_Position = place(mv); }`,
     fragmentShader: `precision highp float; varying vec3 vRest; varying float vArm; uniform vec3 cHair; uniform float uHair; ${CLIP}
 void main() { if (cut(vRest)) discard; gl_FragColor = vec4(mix(vec3(0.047, 0.012, 0.065), cHair * vec3(0.16, 0.12, 0.22), uHair), 1.0);
