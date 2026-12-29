@@ -25,18 +25,24 @@ export function cutPencil(s) {
 }
 
 const tube = (pts, r, closed = false, n = 40) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, closed, 'centripetal'), n, r, 6, closed);
-export function glasses() {
-  const out = [], z = (x) => 0.108 - 5.2 * x * x, y0 = 1.4885; for (const s of [-1, 1]) {
-    out.push(tube(Array.from({ length: 16 }, (_, i) => { const a = i / 16 * 2 * Math.PI, c = Math.cos(a), q = Math.sin(a), k = (v, e) => Math.sign(v) * Math.abs(v) ** e, x = s * 0.0350 + 0.0242 * k(c, 0.80), y = y0 + 0.0158 * k(q, 0.80) - (q < 0 ? 0.001 : 0); return V(x, y, z(x) - (q < 0 ? 0.003 : 0)); }), 0.0016, true, 64));
-    out.push(tube([V(s * 0.0590, y0 + 0.004, z(0.0590)), V(s * 0.0700, y0 + 0.0055, z(0.0640) - 0.012), V(s * 0.0800, y0 + 0.005, 0.035), V(s * 0.0880, y0 + 0.003, 0.000)], 0.0016, false, 20)); }
-  out.push(tube([V(-0.0110, y0 + 0.004, z(0.011)), V(0, y0 + 0.0075, z(0) + 0.002), V(0.0110, y0 + 0.004, z(0.011))], 0.0016, false, 12)); return out;
+// lens = [middle x, y, half width, half height, thickness of the rim below, above]: a frame can be heavy below and hardly there above
+export function glasses(lens) {
+  const [cx, y0, hw, hh, low, high] = lens || [0.0350, 1.4880, 0.0242, 0.0163, 0.0016, 0.0016], out = [], z = (x) => 0.109 - 5.2 * x * x + (x > 0.055 ? 6 * (x - 0.055) ** 2 : 0), k = (v, e) => Math.sign(v) * Math.abs(v) ** e, inner = cx - hw, outer = cx + hw;
+  const rim = (s, a0, a1, r) => tube(Array.from({ length: 22 }, (_, i) => { const a = a0 + (a1 - a0) * i / 21, c = Math.cos(a), q = Math.sin(a), x = cx + hw * k(c, q > 0 ? 0.62 : 0.80); return V(s * x, y0 + hh * k(q, q > 0 ? 0.62 : 0.86), z(x) - (q < 0 ? -q * 0.004 : 0)); }), r, false, 60);
+  if (!high) {                                                 // half rims: y0 is the open upper edge, nothing above it
+    const half = (s) => tube(Array.from({ length: 24 }, (_, i) => { const a = Math.PI * (1 + i / 23), c = Math.cos(a), q = -Math.sin(a), x = cx + hw * k(c, 0.56) - 0.0020 * q * (c > 0 ? 1 : 0); return V(s * x, y0 - hh * k(q, 0.74), z(x) - q * 0.004); }), low, false, 60);
+    for (const s of [-1, 1]) out.push(half(s), tube([V(s * (outer + 0.0004), y0 - 0.0010, z(outer)), V(s * (outer + 0.007), y0 + 0.0012, z(outer) - 0.014), V(s * Math.max(0.0830, outer + 0.012), y0 + 0.0015, 0.035), V(s * 0.0900, y0, 0.000)], low * 1.15, false, 20));
+    out.push(tube([V(-inner - 0.0008, y0 - hh * 0.14, z(inner)), V(-inner * 0.4, y0 - hh * 0.03, z(0) + 0.002), V(inner * 0.4, y0 - hh * 0.03, z(0) + 0.002), V(inner + 0.0008, y0 - hh * 0.14, z(inner))], low * 1.45, false, 14)); return out; }
+  for (const s of [-1, 1]) { const up = 0.35; out.push(rim(s, Math.PI - up, Math.PI * 2 + up, low), rim(s, up, Math.PI - up, high));
+    out.push(tube([V(s * (outer - 0.0005), y0 + hh * 0.30, z(outer)), V(s * (outer + 0.008), y0 + hh * 0.40, z(outer) - 0.014), V(s * Math.max(0.0830, outer + 0.012), y0 + hh * 0.36, 0.035), V(s * 0.0900, y0 + hh * 0.25, 0.000)], (low + high) / 2, false, 20)); }
+  out.push(tube([V(-inner, y0 - hh * 0.04, z(inner)), V(0, y0 + hh * 0.12, z(0) + 0.002), V(inner, y0 - hh * 0.04, z(inner))], low * 1.05, false, 12)); return out;
 }
 // skull(az, el, lift) from hair.js; every piece = [geometry, colour name in paint.js]
 export function ornament(kind, skull, C) {
   const out = [], frame = (p, up = V(0, 1, 0)) => { const z = p.clone().sub(C).normalize(), x = new THREE.Vector3().crossVectors(up, z).normalize(), y = new THREE.Vector3().crossVectors(z, x); return new THREE.Matrix4().makeBasis(x, y, z).setPosition(p); }, put = (g, m, c) => { if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]); if (m) g.applyMatrix4(m); out.push([g, c]); };
-  const bar = (a, e, lift, tilt, len, r = 0.0036) => { const g = new THREE.CapsuleGeometry(r, len, 4, 10); g.rotateZ(Math.PI / 2 + tilt); g.scale(1, 1, 0.6); put(g, frame(skull(a, e, lift)), 'cMain'); };
+  const bar = (a, e, lift, tilt, len, r = 0.0036, c = 'cMain') => { const g = new THREE.CapsuleGeometry(r, len, 4, 10); g.rotateZ(Math.PI / 2 + tilt); g.scale(1, 1, 0.6); put(g, frame(skull(a, e, lift)), c); };
   if (kind === 'pin') bar(47, 6, 0.0350, 0.38, 0.024, 0.0042);
-  if (kind === 'pins') { bar(44, 20, 0.0265, 0.42, 0.026); bar(50, 11, 0.0265, 0.42, 0.026); bar(66, 2, 0.0250, 0.95, 0.020); }
+  if (kind === 'pins') { bar(44, 20, 0.0265, 0.42, 0.026, 0.0036, 'cGold'); bar(50, 11, 0.0265, 0.42, 0.026, 0.0036, 'cGold'); bar(66, 2, 0.0250, 0.95, 0.020, 0.0036, 'cGold'); }
   if (kind === 'comb') {
     for (const s of [-1, 1]) { const f = new THREE.Shape(); f.moveTo(0, -0.006); f.lineTo(0.036, 0.002); f.lineTo(0.048, 0.024); f.lineTo(0.014, 0.028); f.closePath(); const g = new THREE.ExtrudeGeometry(f, { depth: 0.003, bevelEnabled: true, bevelSize: 0.001, bevelThickness: 0.001, bevelSegments: 1 }); if (s < 0) { g.scale(-1, 1, 1); const x = g.index?.array || null, p = g.attributes.position; if (x) for (let i = 0; i < x.length; i += 3) [x[i], x[i + 1]] = [x[i + 1], x[i]]; else for (let i = 0; i < p.count; i += 3) for (const A of [p, g.attributes.normal, g.attributes.uv]) for (let c = 0; c < A.itemSize; c++) { const q = A.array[i * A.itemSize + c]; A.array[i * A.itemSize + c] = A.array[(i + 1) * A.itemSize + c]; A.array[(i + 1) * A.itemSize + c] = q; } }
       put(g, new THREE.Matrix4().makeTranslation(s * 0.022, 1.668, -0.024), 'cGold'); put(tube([V(s * 0.056, 1.680, -0.022), V(s * 0.078, 1.688, -0.022), V(s * 0.098, 1.687, -0.022)], 0.0016, false, 8), null, 'cGold'); }

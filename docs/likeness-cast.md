@@ -23,12 +23,25 @@ Only the front drawing is original art; the side and back sheets came from an im
 
 | | whole outline | hair | skin | top | bottom | jacket |
 |---|---|---|---|---|---|---|
-| Viv | 0.75 → 0.77 | 0.44 → 0.52 | 0.37 → 0.58 | 0.38 → 0.73 | 0.37 → 0.86 | 0.11 → 0.22 |
-| Petya | 0.73 → 0.80 | 0.49 → 0.61 | 0.55 → 0.59 | 0.60 → 0.63 | not drawn | |
-| Sonya | 0.82 → 0.84 | 0.58 → 0.68 | 0.51 → 0.45 | 0.57 → 0.78 | 0.53 → 0.75 | |
-| Dona | 0.85 → 0.88 | 0.22 → 0.40 | 0.38 → 0.54 | 0.53 → 0.63 | 0.73 → 0.91 | |
-| Yuzuriha | 0.87 → 0.90 | 0.22 → 0.38 | 0.36 → 0.59 | 0.59 → 0.64 | 0.49 → 0.68 | |
-| Minie | 0.89 → 0.93 | 0.30 → 0.45 | 0.60 → 0.67 | 0.43 → 0.59 | hidden | |
+| Viv | 0.75 → 0.86 | 0.44 → 0.53 | 0.37 → 0.62 | 0.38 → 0.75 | 0.37 → 0.89 | 0.11 → 0.46 |
+| Petya | 0.73 → 0.81 | 0.49 → 0.62 | 0.55 → 0.61 | 0.60 → 0.64 | not drawn | |
+| Sonya | 0.82 → 0.90 | 0.58 → 0.73 | 0.51 → 0.55 | 0.57 → 0.85 | 0.53 → 0.81 | |
+| Dona | 0.85 → 0.87 | 0.22 → 0.50 | 0.38 → 0.55 | 0.53 → 0.68 | 0.73 → 0.91 | |
+| Yuzuriha | 0.87 → 0.91 | 0.22 → 0.37 | 0.36 → 0.60 | 0.59 → 0.65 | 0.49 → 0.69 | |
+| Minie | 0.89 → 0.92 | 0.30 → 0.49 | 0.60 → 0.67 | 0.43 → 0.63 | hidden | |
+
+Since 2026-12-29 the model stands in the pose of the drawing (`poses.json`: arms, hips, shoulders, head tilt), so a tilted hip is no longer read as a wide one. The pose is only for the check.
+
+Faces (`face.js` + `face.py`): mean distance between drawn and modelled lines in mm, before → now. Where a mouth is drawn open (Dona) or hair hangs over the eyes (Dona, Yuzuriha) the number stays high; look at the sheet.
+
+| | eyes, brows, glasses | mouth, nose |
+|---|---|---|
+| Viv | 1.7 → 1.2 | 6.4 → 2.1 |
+| Petya | 1.3 → 0.9 | 2.5 → 1.0 |
+| Sonya | 1.5 → 1.3 | 3.6 → 1.5 |
+| Dona | 4.7 → 3.9 | 3.1 → 3.1 |
+| Yuzuriha | 3.7 → 3.7 | 4.9 → 1.7 |
+| Minie | 1.5 → 1.4 | 4.5 → 4.2 |
 
 Arms that hold or lean on something in the drawing (Viv, Petya, Sonya) are not posed, that keeps their numbers down.
 

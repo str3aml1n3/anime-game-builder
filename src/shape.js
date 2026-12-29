@@ -1,5 +1,5 @@
 // A girl's own outline, traced from her drawing (tools/check/outline.js): how much wider or narrower than the base she is at each height, as short tables over the heights of the rest pose.
-// shape = { face: [[y, wide], ...], skull: how high the head is above the eyes, gap: how much further apart the eyes are (metres), body: [[y, front, back], ...], rise: [[y, metres], ...], high: a skirt worn higher (metres), hair: [[y, wide], ...] }. Without it nothing changes.
+// shape = { face: [[y, wide], ...], skull: how high the head is above the eyes, gap: how much further apart the eyes are (metres), body: [[y, front, back], ...], rise: [[y, metres], ...], high: a skirt worn higher (metres), skirt: [[y, wide], ...] its own line, hair: [[y, wide], ...] }. Without it nothing changes.
 export const EYE = 1.4924; const NECK = 1.40;
 // smooth curve through the rows of a table, constant beyond its ends
 export function row(t, y, c = 1) {
@@ -19,3 +19,21 @@ export function bodyShape(p, s, arm) {
 }
 // a higher or lower waistline: metres up at each height
 export const rise = (s, y, skirt = false) => (s?.rise ? row(s.rise, y) : 0) + (skirt && s?.high ? s.high * Math.min(1, Math.max(0, (y - 0.80) / 0.14)) : 0);      // only its upper part is drawn up, over the hips it stays as it falls
+
+// what is drawn on the face, traced as well. look = { brow: [[x, y, thick] x 3], crease: [[x, y, thick] x 3], mouth: [lower, wide, corners up], nose: [lower, shade], corner: outer eye corner further out, mole: [x, y],
+// wing: eye shadow at the outer corner, in the colour of the lips,
+// lens: [x, y, half width, half height, rim below, rim above; 0 above = half rims, y is their open upper edge], low: colour of the lower iris, mix: how much of it }: metres on her finished face, x from the middle, y from the eyes
+const MOUTH = 1.4415, NOSE = 1.4690;
+const back = (s, y) => 1 / (s?.face ? row(s.face, EYE + y) : 1);
+const worn = (s, y) => back(s, y) / (s?.hair ? row(s.hair, EYE + y) : 1);      // the glasses go through the same rule as the hair
+export function drawn(s) {
+  const L = s?.look, at = ([x, y, w = 0]) => [x * back(s, y), EYE + y, w]; if (!L) return null;
+  return { brow: L.brow?.map(at), crease: L.crease?.map(at), wing: L.wing?.map(at), mole: L.mole && at(L.mole).slice(0, 2), nose: L.nose?.[1] || 0, teeth: L.mouth?.[3] || 0, lens: L.lens && [L.lens[0] * worn(s, L.lens[1]), EYE + L.lens[1], L.lens[2] * worn(s, L.lens[1]), ...L.lens.slice(3)], low: L.low, mix: L.mix || 0 };
+}
+export function features(p, s, lash = false) {
+  const L = s?.look; if (!L || p.z < 0) return p;
+  if (L.mouth) { const [dy, wide, up] = L.mouth, e = (p.x / 0.036) ** 2 + ((p.y - MOUTH) / 0.0155) ** 2, f = Math.exp(-e * e); p.y += f * (dy + up * Math.min(1.5, (p.x / 0.0145) ** 2)); p.x *= 1 + (wide - 1) * f; }
+  if (L.nose) { const e = (p.x / 0.018) ** 2 + ((p.y - NOSE) / 0.012) ** 2; p.y += L.nose[0] * Math.exp(-e * e); }
+  if (L.corner) { const u = Math.abs(p.x) - 0.0454, v = (p.y - EYE) / (p.y > EYE ? 0.030 : 0.016), f = (lash ? sm(0.002, 0.013, u) : sm(0.009, 0.024, u)) * (1 - sm(0.026, 0.060, u)) * Math.exp(-(v ** 4)); p.x += Math.sign(p.x) * L.corner * f; if (lash) p.z += 0.30 * L.corner * f + 0.0012; }
+  return p;
+}

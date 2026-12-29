@@ -1,7 +1,9 @@
 // Paint rules for what the dating game's girls wear (GLSL, joined into paint.js). Same conventions: rest-pose coordinates in metres, sRGB colours,
 // lk.x = 0 torso, 1 sleeve, 2 collar; lk.y = distance from the garment's nearest edge.
 export const CAST_GLSL = /* glsl */`
-uniform int uPattern, uMole; uniform vec3 cLips; uniform float uLips, uRosy;
+uniform int uPattern, uMole; uniform vec3 cLips; uniform float uLips, uRosy, uNose, uTeeth; uniform vec3 uBrow[3], uCrease[3], uWing[3]; uniform vec2 uMoleAt;
+// a stroke through three points, given as a curve over x; thick at each
+float stroke(vec3 k[3], vec2 p) { float a = k[0].x, b = k[1].x, c = k[2].x, x = clamp(p.x, a, c), l0 = (x - b) * (x - c) / ((a - b) * (a - c)), l1 = (x - a) * (x - c) / ((b - a) * (b - c)), l2 = (x - a) * (x - b) / ((c - a) * (c - b)); float y = k[0].y * l0 + k[1].y * l1 + k[2].y * l2, w = max(0.0, x < b ? mix(k[0].z, k[1].z, (x - a) / (b - a)) : mix(k[1].z, k[2].z, (x - b) / (c - b))) * 0.5, sl = k[0].y * (2.0 * x - b - c) / ((a - b) * (a - c)) + k[1].y * (2.0 * x - a - c) / ((b - a) * (b - c)) + k[2].y * (2.0 * x - a - b) / ((c - a) * (c - b)); float d = length(vec2(p.x - x, (p.y - y) / sqrt(1.0 + sl * sl))), f = max(fwidth(p.y), 1e-5); return 1.0 - smoothstep(w - f * 0.6, w + f * 0.6, d); }
 // tartan: two crossing sets of dark bands with thin light lines
 vec3 plaid(vec2 p, vec3 a, vec3 b) {
   vec2 q = fract(p / 0.046); vec2 w = step(abs(q - 0.30), vec2(0.17)); vec3 c = mix(a, b, 0.62 * (w.x + w.y) * 0.5 + 0.30 * w.x * w.y);
@@ -59,6 +61,9 @@ vec3 castBottom(vec3 col, vec3 r, vec3 n, vec2 lk) {
 vec3 castFace(vec3 o, vec3 r) {
   if (r.z < 0.0) return o; float w = 0.0145, t = clamp(1.0 - pow(abs(r.x) / w, 2.0), 0.0, 1.0), up = 0.0042 * sqrt(t) - 0.0010 * exp(-pow(r.x / 0.0030, 2.0)), y = r.y - 1.4415;
   float lip = step(0.001, t) * smoothstep(-0.0056 * t - 0.0006, -0.0056 * t + 0.0002, y) * (1.0 - smoothstep(up - 0.0004, up + 0.0004, y)); o = mix(o, toS(cLips) * mix(0.80, 1.0, step(y, 0.0)), lip * uLips * smoothstep(0.30, 0.55, dot(o, LUM)));
-  vec2 m = uMole == 1 ? vec2(-0.0490, 1.4700) : uMole == 2 ? vec2(0.0490, 1.4700) : vec2(9.0); o = mix(o, vec3(0.24, 0.13, 0.12), 1.0 - smoothstep(0.0009, 0.0014, length(r.xy - m)));
+  if (uBrow[0].z > 0.0) { vec2 q = vec2(abs(r.x), r.y); vec3 hair = toS(cHair); o = mix(o, mix(vec3(0.20, 0.10, 0.10), hair, 0.38) * 0.80, stroke(uBrow, q)); if (uCrease[0].z > 0.0) o = mix(o, o * vec3(0.50, 0.30, 0.30), stroke(uCrease, q)); if (uWing[1].z > 0.0) o = mix(o, toS(cLips), 0.85 * stroke(uWing, q)); }
+  if (uNose > 0.0) { vec2 q = r.xy - vec2(-0.0012, 1.4660); float h = 0.016 + 0.018 * uNose, w = 0.0045 + 0.0065 * uNose, t = clamp(q.y / h, 0.0, 1.0), wide = w * (t < 0.28 ? t / 0.28 : (1.0 - t) / 0.72), in_ = step(q.x, 0.0006 * uNose) * step(-wide, q.x) * step(0.0, q.y) * step(q.y, h); o = mix(o, o * vec3(0.82, 0.62, 0.58), min(1.0, uNose * 1.0) * in_); }
+  if (uTeeth > 0.0) { float u = r.x / 0.0100, v = 0.0023 * (1.0 - u * u), g = step(abs(u), 1.0), yy = r.y - 1.4409; o = mix(o, vec3(0.30, 0.05, 0.07), g * step(abs(yy), v + 0.0004)); o = mix(o, vec3(0.985, 0.97, 0.97), g * step(abs(yy), v - 0.0002)); }
+  vec2 m = uMole > 0 ? uMoleAt : vec2(9.0); o = mix(o, vec3(0.24, 0.13, 0.12), 1.0 - smoothstep(0.0009, 0.0014, length(r.xy - m)));
   vec2 b = (vec2(abs(r.x), r.y) - vec2(0.040, 1.4640)) / vec2(0.024, 0.0105); return mix(o, o * vec3(1.0, 0.66, 0.67), uRosy * exp(-dot(b, b))); }
 `;

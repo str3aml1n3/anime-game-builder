@@ -18,7 +18,7 @@ export const shared = {                      // one set of uniforms for the whol
   uStyle: { value: 0 }, uHemY: { value: 0.9 }, uEnd: { value: 1 }, uTop: { value: 0 }, uLeg: { value: 0 }, uBottom: { value: 0 }, uGlove: { value: 1 }, uShoe: { value: 0 }, uSock: { value: 0 }, cStrap: { value: c('#c80f16') }, uSlit: { value: 0 }, uTorso: { value: null }, uFrom: { value: [0, 1, 2].map(() => new THREE.Matrix4()) }, uBack: { value: [0, 1, 2].map(() => new THREE.Matrix4()) }, uCapsA: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -9, 0, 0.01)) }, uCapsB: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -9, 0, 0.01)) }, uSoft: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uLook: { value: new THREE.Vector2() }, uIris: { value: 1 }, uBlush: { value: 0 }, uKeep: { value: new THREE.Vector4(1, 1, 1, 1) }, uFringe: { value: 0 }, uCap: { value: 0 },
   uSway: { value: new THREE.Vector3() }, uHip: { value: new THREE.Vector3() }, uSwirl: { value: 0 }, uFall: { value: [new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, -1, 0)] },
   uArmA: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uArmB: { value: [new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 1, 0)] }, uArmN: { value: [new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 0, -1)] },      // upper arms: shoulder + radius, elbow, the way hair gives way
-  uLight: { value: new THREE.Vector3(0.45, 0.6, 0.66).normalize() }, uShade: { value: 1 }, uUnder: { value: 0 },
+  uLight: { value: new THREE.Vector3(0.45, 0.6, 0.66).normalize() }, uShade: { value: 1 }, uUnder: { value: 0 }, uBrow: { value: [0, 1, 2].map(() => new THREE.Vector3(0, 9, 0)) }, uWing: { value: [0, 1, 2].map(() => new THREE.Vector3(0, 9, 0)) }, uCrease: { value: [0, 1, 2].map(() => new THREE.Vector3(0, 9, 0)) }, uMoleAt: { value: new THREE.Vector2(-0.049, 1.47) }, uNose: { value: 0 }, uTeeth: { value: 0 }, cEyeLow: { value: c('#ffffff') }, uEyeMix: { value: 0 },
 };
 
 const FUNCS = /* glsl */`
@@ -59,9 +59,11 @@ uniform int uWrist, uPlain; uniform vec2 uTip;
 ${CAST_GLSL}
 // an eye, drawn from the rest position alone, so it stays sharp at any distance: white, iris with rays and rim, pupil, the lid's shadow, two highlights
 float soft(float e, float v) { float w = max(fwidth(v), 1e-4); return 1.0 - smoothstep(e - w, e + w, v); }
+uniform vec3 cEyeLow; uniform float uEyeMix;
 vec3 eyeball(vec3 r) {      // in layers, from the back: white, rim, iris in flat bands with fine rays, pupil, the lid's shade over all of it, lights
   float s = r.x < 0.0 ? -1.0 : 1.0; vec2 p = vec2(abs(r.x), r.y); float lid = 1.5098 - (p.x - 0.0452) * (p.x - 0.0452) * 15.0 - r.y;
   vec3 e = toS(cEye), rim = e * e * vec3(0.30, 0.22, 0.30) + vec3(0.050, 0.018, 0.045), b0 = e * e * vec3(0.62, 0.50, 0.66) + e * vec3(0.12, 0.08, 0.16), b1 = e * vec3(0.80, 0.74, 0.86), b2 = mix(e * 1.30, vec3(1.0, 0.93, 0.95), 0.16), b3 = mix(e * 1.35, vec3(1.0, 0.95, 0.97), 0.52);
+  if (uEyeMix > 0.0) { vec3 lo = toS(cEyeLow); b1 = mix(b1, mix(e, lo, 0.30), uEyeMix); b2 = mix(b2, mix(e, lo, 0.72), uEyeMix); b3 = mix(b3, lo * 1.04, uEyeMix); }      // drawn irises run from a dark upper to a light lower colour
   vec3 c = mix(vec3(0.992, 0.988, 0.995), vec3(0.93, 0.88, 0.92), smoothstep(0.018, 0.027, abs(p.x - 0.0445)));
   vec2 d = (p - vec2(0.0454, 1.4924) - vec2(uLook.x * s, uLook.y)) / (vec2(0.0143, 0.0160) * uIris), q = vec2(d.x * s, d.y); float l = pow(pow(abs(d.x), 2.2) + pow(abs(d.y), 2.2), 1.0 / 2.2), a = atan(q.x, -q.y);
   // bands: each a rounder pool of light lying lower in the eye, its upper edge ragged by the rays
@@ -185,6 +187,7 @@ vec3 paint(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
     if (r.z < -0.024 && r.y > 1.432) return toL(toS(cHair) * mix(vec3(0.74, 0.64, 0.70), toS(cHair), 0.25));      // scalp under pulled-up hair
     if (uFringe != 0) o = mix(o, sSkin, step(0.0, r.z) * smoothstep(1.512, 1.518, r.y) * (1.0 - line));      // the fringe's drawn shadow goes with the fringe
     o = mix(o, swap(px, vec3(0.45, 0.33, 0.55), toS(cHair)), up * (1.0 - uKeep.x) * (uFringe != 0 ? line : vio));
+    if (uBrow[0].z > 0.0) o = mix(o, sSkin, step(0.0, r.z) * smoothstep(1.5060, 1.5085, r.y));      // her own drawn brows instead of Mira's
     vec2 b = (vec2(abs(r.x), r.y) - vec2(0.045, 1.468)) / vec2(0.020, 0.010); o = mix(o, o * vec3(1.0, 0.70, 0.72), uBlush * exp(-dot(b, b)) * step(0.0, r.z)); return toL(castFace(o, r)); }
   vec3 bare = cel(sSkin, n, 0.35);
   o = mix(px, skinPx, skin);
@@ -303,10 +306,13 @@ export function toonMaterial(map, kind, isCap) {
     vertexShader: `${vert(kind)}\nvoid main() {${VERT_MAIN}\n ${kind === KIND.pleat ? 'vec4 at = place(mv); if (aLock.y < 0.1 && aLock.x < 4.5) { vec4 far = projectionMatrix * vec4(mv.xy, mv.z - 0.02, 1.0); at.z = far.z / far.w * at.w; } gl_Position = at; // the tucked side of a pleat stays behind its neighbour' : kind === KIND.skirt ? 'vec4 at = place(mv); if (dot(aRestN.xz, aRest.xz) < 0.0) { vec4 far = projectionMatrix * vec4(mv.xy, mv.z - 0.05, 1.0); at.z = far.z / far.w * at.w; } gl_Position = at; // the lining is sorted behind the cloth, bent pleats let it through' : 'gl_Position = place(mv);'}\n }`,
     fragmentShader: `precision highp float; varying vec3 vRest, vRestN, vN, vView; varying float vArm; varying vec2 vUv2, vLock; uniform vec3 uLight; uniform float uShade, uUnder;
 ${CLIP}\n${FUNCS}
-void main() { if (cut(vRest)) discard;
+void main() { if (cut(vRest)) discard; if (uKind == 1 && uBrow[0].z > 0.0 && vRest.z > -0.03 && vRest.y > 1.462 && vRest.y < 1.528 && abs(vRest.x) < 0.078) discard;      // no hair cap behind the corner of an eye
   if (uKind == 11 && uStyle == 4 && vLock.x > 0.5 && vLock.x < 1.5 && !gl_FrontFacing) { gl_FragColor = vec4(toL(toS(cMain) * vec3(0.72, 0.62, 0.70)), 1.0);
   #include <colorspace_fragment>
     return; }      // red lining
+  if (uKind == 7 && !gl_FrontFacing && vRest.y > 1.46 && vRest.y < 1.53) { gl_FragColor = vec4(toL(vRest.y < 1.500 ? vec3(0.93, 0.89, 0.93) : toS(cSkin) * vec3(0.93, 0.84, 0.86)), 1.0);
+  #include <colorspace_fragment>
+    return; }      // through the corner of an eye one looks into the head: more white of the eye
   vec3 n = normalize(vN), col = paint(vUv2, vRest, normalize(vRestN), vArm, vLock);
   float amt = uKind == 7 ? 0.25 : uKind == 2 || uKind == 8 ? 0.0 : 1.0;            // faces stay clean, like drawn ones
   float lit = smoothstep(-0.34, -0.26, dot(n, uLight)); col *= mix(vec3(1.0), mix(vec3(0.66, 0.56, 0.80), vec3(1.0), lit), uShade * amt);
