@@ -81,7 +81,7 @@ export function applyPose(fig, p, extra = {}) {
   } }); }
   qh.copy(B.Hips.quaternion).invert();
   for (const s of ['L', 'R']) {
-    const [x, y, z, pitch, yaw] = p.feet[s], F = now['Foot' + s], k = o.feet; let ty = F.y + y, tz = F.z + z; const front = 0.10 * k, back = -0.055 * k, h = F.y, a = pitch * D;      // roll over the ball of the foot (pitch > 0) or the heel (< 0)
+    const [x, y, z, tip, yaw] = p.feet[s], pitch = o.flat && tip > 0 ? tip * clamp((p.flow || 0) / 0.3 + y / 0.03, 0.12, 1) : tip, F = now['Foot' + s], k = o.feet; let ty = F.y + y, tz = F.z + z; const front = 0.10 * k, back = -0.055 * k, h = F.y, a = pitch * D;      // roll over the ball of the foot (pitch > 0) or the heel (< 0)
     const piv = pitch > 0 ? front : back; ty += (h * cos(a) + piv * sin(a)) - h; tz += piv + (h * sin(a) - piv * cos(a));
     v0.set(F.x + x, ty, tz).sub(B.Hips.position).applyQuaternion(qh); v1.copy(now['UpperLeg' + s]).sub(now.Hips); v0.sub(v1); const L = clamp(v0.length(), 0.2, (fig.leg.thigh + fig.leg.shin) * 0.9995), T = fig.leg.thigh, S = fig.leg.shin;
     const knee = Math.PI - Math.acos(clamp((T * T + S * S - L * L) / (2 * T * S), -1, 1)), lead = Math.acos(clamp((T * T + L * L - S * S) / (2 * T * L), -1, 1)); v0.normalize();

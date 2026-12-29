@@ -7,7 +7,7 @@ const V = () => new THREE.Vector3(), a = V(), b = V(), d = V(), q = new THREE.Qu
 
 export class Skirt {
   constructor(fig) {
-    this.fig = fig; this.meshes = ['skirt', 'tulle'].map((n) => fig.parts[n]).filter(Boolean); this.bones = []; this.flow = 0;
+    this.fig = fig; this.meshes = ['skirt', 'tulle', 'hakama'].map((n) => fig.parts[n]).filter(Boolean); this.bones = []; this.flow = 0;
     for (let k = 0; k < COLS; k++) for (let j = 0; j < ROWS; j++) { const x = new THREE.Bone(); x.name = `Skirt${k}_${j}`; (j ? this.bones[k * ROWS + j - 1] : fig.bones.Hips).add(x); this.bones.push(x); }
     this.skeleton = new THREE.Skeleton([fig.bones.Hips, ...this.bones], [fig.bones.Hips, ...this.bones].map(() => new THREE.Matrix4()));
     for (const x of this.meshes) {
@@ -19,10 +19,10 @@ export class Skirt {
   }
   // joints, weights and leg thickness for the current proportions
   fit(long) {
-    const { fig } = this, hips = fig.now.Hips, y0 = hips.y + TOP - fig.rest.Hips.y, pos = this.meshes[0].geometry.attributes.position, pts = this.meshes.filter((x) => x.visible).flatMap((x) => x.userData.used); this.long = long;
-    let low = 9, cz = 0, c = 0; for (const i of pts) { const y = pos.getY(i); low = Math.min(low, y); if (Math.abs(y - y0) < 0.03) { cz += pos.getZ(i); c++; } } cz = c ? cz / c : hips.z; const drop = (y0 - low) / ROWS; this.centre = new THREE.Vector3(0, y0, cz).sub(hips);
+    const { fig } = this, hips = fig.now.Hips, y0 = hips.y + TOP - fig.rest.Hips.y, pts = this.meshes.filter((x) => x.visible).flatMap((x) => { const q = x.geometry.attributes.position; return x.userData.used.map((i) => [q.getX(i), q.getY(i), q.getZ(i)]); }); this.long = long; this.on = pts.length > 0;
+    let low = 9, cz = 0, c = 0; for (const [, y, z] of pts) { low = Math.min(low, y); if (Math.abs(y - y0) < 0.03) { cz += z; c++; } } cz = c ? cz / c : hips.z; const drop = (y0 - low) / ROWS; this.centre = new THREE.Vector3(0, y0, cz).sub(hips);
     // mean distance of the cloth from the axis, seen from every joint
-    for (let k = 0; k < COLS; k++) for (let j = 0; j <= ROWS; j++) { const t = k / COLS * PI2, y = y0 - j * drop; let s = 0, w = 1e-9; for (const i of pts) { const dy = (pos.getY(i) - y) / (drop * 0.35); if (Math.abs(dy) > 2.5) continue; const x = pos.getX(i), z = pos.getZ(i) - cz; let e = Math.abs(Math.atan2(x, z) - t); e = Math.min(e, Math.abs(PI2 - e)) / 0.14; if (e > 2.5) continue; const g = Math.exp(-dy * dy - e * e); s += g * Math.hypot(x, z); w += g; } const r = s / w; this.rest[k * (ROWS + 1) + j].set(Math.sin(t) * r, y - y0, Math.cos(t) * r); }
+    for (let k = 0; k < COLS; k++) for (let j = 0; j <= ROWS; j++) { const t = k / COLS * PI2, y = y0 - j * drop; let s = 0, w = 1e-9; for (const [x, py, pz] of pts) { const dy = (py - y) / (drop * 0.35); if (Math.abs(dy) > 2.5) continue; const z = pz - cz; let e = Math.abs(Math.atan2(x, z) - t); e = Math.min(e, Math.abs(PI2 - e)) / 0.14; if (e > 2.5) continue; const g = Math.exp(-dy * dy - e * e); s += g * Math.hypot(x, z); w += g; } const r = s / w; this.rest[k * (ROWS + 1) + j].set(Math.sin(t) * r, y - y0, Math.cos(t) * r); }
     for (let k = 0; k < COLS; k++) for (let j = 0; j < ROWS; j++) { const i = k * (ROWS + 1) + j, x = this.bones[k * ROWS + j]; x.quaternion.identity(); x.position.copy(this.rest[i]); if (j) x.position.sub(this.rest[i - 1]); else x.position.add(this.centre); this.len[i + 1] = this.rest[i + 1].distanceTo(this.rest[i]); a.copy(hips).add(this.centre).add(this.rest[i]); this.skeleton.boneInverses[1 + k * ROWS + j].makeTranslation(-a.x, -a.y, -a.z); }
     this.skeleton.boneInverses[0].makeTranslation(-hips.x, -hips.y, -hips.z);
     for (const x of this.meshes) {
@@ -52,7 +52,7 @@ export class Skirt {
     const cs = Math.cos(PI2 / COLS); for (let n = 0; n < 8; n++) for (let k = 0; k < COLS; k++) { const x = need[(k + 1) % COLS], z = need[(k + COLS - 1) % COLS]; if (x + z > 0.01) need[k] = Math.max(need[k], 2 * x * z * cs / (x + z)); }      // cloth spans from leg to leg
   }
   step(dt, { wind = 0, soft = 1, time = 0 } = {}) {
-    if (!this.meshes[0].visible) return; const { p, vel, rest, len, need, bias } = this, H = this.fig.bones.Hips; H.updateWorldMatrix(true, true); const s = this.scale = H.matrixWorld.getMaxScaleOnAxis(); H.matrixWorld.decompose(a, R, b); C.copy(this.centre).applyMatrix4(H.matrixWorld);
+    if (!this.on) return; const { p, vel, rest, len, need, bias } = this, H = this.fig.bones.Hips; H.updateWorldMatrix(true, true); const s = this.scale = H.matrixWorld.getMaxScaleOnAxis(); H.matrixWorld.decompose(a, R, b); C.copy(this.centre).applyMatrix4(H.matrixWorld);
     for (const l of this.legs) { l.a.setFromMatrixPosition(l.from.matrixWorld); l.b.setFromMatrixPosition(l.to.matrixWorld); }
     const carry = this.fresh ? 0 : (C.y - this.lastY) * (this.long ? 0.6 : 0.85); this.lastY = C.y;      // most of a hop or a landing the cloth simply rides along with
     const W = ROWS + 1, most = Math.cos((this.long ? 40 : 13) * Math.PI / 180), n = Math.max(1, Math.min(4, Math.ceil(dt / 0.014))), h = dt / n, stiff = (this.long ? 62 : 120) / soft, drag = this.long ? 8.5 : 11;
