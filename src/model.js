@@ -8,6 +8,7 @@ import { CUTS, cutOf, cutBottoms } from './garment.js';
 import { STYLES, topName, hemOf, cutTop } from './tops.js';
 import { SHOE, cutShoes } from './shoes.js';
 import { Springs } from './springs.js';
+import { Skirt } from './skirt.js';
 
 const NO_LINE = /^(eyes|lash|mouth|charms|crown|braces|trim|cuff.)$/, HER_HAIR = ['tail', 'loose'], ARM = /Arm|Hand|Thumb|Index|Middle|Ring|Pinky/;
 const v = new THREE.Vector3(), w = new THREE.Vector3();
@@ -51,7 +52,7 @@ class Figure {
     const B = this.bones, C = (x, y, z) => new THREE.Vector3(x, y, z);
     this.baseColliders = [{ bone: B.Head, a: C(0, 0.10, 0.0), r: 0.098, src: 'Head' }, { bone: B.Neck, a: C(0, 0.02, -0.005), r: 0.047, src: 'Neck' }, { bone: B.Chest, a: C(-0.07, 0.10, -0.012), to: B.Chest, b: C(0.07, 0.10, -0.012), r: 0.068, src: 'Chest' }, { bone: B.Spine, a: C(0, 0.0, -0.005), to: B.Chest, b: C(0, 0.06, -0.005), r: 0.088, src: 'Chest' }, { bone: B.Hips, a: C(-0.05, -0.02, -0.02), to: B.Hips, b: C(0.05, -0.02, -0.02), r: 0.125, src: 'Hips' }];
     for (const s of ['L', 'R']) this.springs.add([B['HairSide1' + s], B['HairSide2' + s], B['HairSide3' + s]], { stiff: 70, drag: 9, gravity: 0, collide: false, tag: 'hers' });
-    this.springs.add([B.Hair1, B.Hair2, B.Hair3], { stiff: 95, drag: 11, gravity: 0, collide: false, tag: 'hers' });
+    this.springs.add([B.Hair1, B.Hair2, B.Hair3], { stiff: 95, drag: 11, gravity: 0, collide: false, tag: 'hers' }); this.skirt = new Skirt(this);
   }
   depth(n) { let d = 0, b = this.bones[n]; while (b.parent?.isBone) { b = b.parent; d++; } return d; }
   outline(m, kind) { const l = new THREE.SkinnedMesh(m.geometry, lineMaterial(kind, m.name === 'cap')); l.bind(m.skeleton, m.bindMatrix); l.frustumCulled = false; l.userData.of = m; l.name = m.name + '-line'; this.lines.push(l); m.parent.add(l); if (l.morphTargetInfluences) this.faces.push(l); return l; }
@@ -70,10 +71,11 @@ class Figure {
     // charms = belt stars, boot stars and earrings in one part: keep the heights that belong to what she wears
     const c = this.parts.charms.material.uniforms.uClip.value; c.set(skirt ? (boots ? -9 : 0.8) : 1.2, 9, 0, 0); if (boots && trousers) c.x = 1.2;
     for (const n of ['legL', 'legR']) this.parts[n].material.uniforms.uClip.value.x = sneakers ? SHOE.hide : -9;
-    for (const n of ['legL', 'legR']) this.parts[n].material.uniforms.uClip.value.y = cut ? CUTS[cut].hide : o.bottom === 'long' ? 0.52 : 9;      // thighs would push through a long skirt mid-stride
-    this.parts.body.material.uniforms.uClip.value.x = cut ? 0.940 : -9; if (cut) { const h = STYLES[o.top] && !topName(o.top, o).endsWith('tuck') ? STYLES[o.top].hem[0] : 0; this.parts[cut].material.uniforms.uClip.value.set(-9, h ? h + 0.022 : 9, h ? h - 0.02 : 0, h ? 0.04 : 0); }      // hips and thighs are inside the cloth
+    for (const n of ['legL', 'legR']) this.parts[n].material.uniforms.uClip.value.y = cut ? CUTS[cut].hide : o.bottom === 'long' ? 0.60 : 9;      // hips and upper thighs stay inside a long skirt
+    this.parts.body.material.uniforms.uClip.value.x = cut || o.bottom === 'long' ? 0.940 : -9; if (cut) { const h = STYLES[o.top] && !topName(o.top, o).endsWith('tuck') ? STYLES[o.top].hem[0] : 0; this.parts[cut].material.uniforms.uClip.value.set(-9, h ? h + 0.022 : 9, h ? h - 0.02 : 0, h ? 0.04 : 0); }      // hips and thighs are inside the cloth
     { const j = o.jacket && STYLES.jacket, t = STYLES[o.top], sleeve = Math.max(j ? j.sleeve : -9, t ? t.sleeve : -9); this.parts.body.material.uniforms.uHide.value.set(sleeve - 0.03, t ? hemOf(topName(o.top, o)) + 0.03 : j && hers ? 1.12 : 9, t ? 1.27 : j && hers ? 1.36 : -9, t ? 0 : 0.064);
       this.parts.charms.material.uniforms.uHide.value.set(-9, t ? 0.9 : 9, t ? 1.1 : -9, 0); }
+    this.parts.skirt.material.uniforms.uClip.value.y = t0 ? hemOf(topName(o.top, o)) + 0.006 : 9;      // the waistband under a loose top
     if (t0) { const u = this.parts[topName(o.top, o)].material.uniforms; u.uClip.value.x = topName(o.top, o).endsWith('tuck') ? 0.966 : -9; u.uClip.value.w = o.jacket ? -0.024 : 0; if (o.jacket) u.uHide.value.set(STYLES.jacket.sleeve - 0.03, 0.9, 1.315, 0.066); else u.uHide.value.set(-9, 9, -9, 0); }
     for (const l of this.lines) { const m = l.userData.of; l.visible = m.visible && o.outline; for (const u of ['uClip', 'uHide']) l.material.uniforms[u].value.copy(m.material.uniforms[u].value); }
     if (changed !== 'color') { this.reshape(); this.restyle(); }
@@ -99,7 +101,7 @@ class Figure {
   }
   matrixOf(n) { const g = this.segment(n), m = new THREE.Matrix3(); if (!g.dir) return m.set(g.s[0], 0, 0, 0, g.s[1], 0, 0, 0, g.s[2]); const { x, y, z } = g.dir, k = g.len - g.thick, t = g.thick; return m.set(t + k * x * x, k * x * y, k * x * z, k * y * x, t + k * y * y, k * y * z, k * z * x, k * z * y, t + k * z * z); }
   reshape() {
-    const o = this.o, key = JSON.stringify([o.head, o.neck, o.shoulders, o.torso, o.waist, o.hips, o.arms, o.armWidth, o.hands, o.legs_, o.thighs, o.calves, o.feet, o.bust, o.eyes, o.jaw, o.top, o.jacket, o.loose, o.bottom, o.legs, o.gloves, UP.has(o.back), o.skirtLength, o.skirtFlare]); if (key === this.shapeKey) return; this.shapeKey = key;
+    const o = this.o, key = JSON.stringify([o.head, o.neck, o.shoulders, o.torso, o.waist, o.hips, o.arms, o.armWidth, o.hands, o.legs_, o.thighs, o.calves, o.feet, o.bust, o.eyes, o.jaw, o.top, o.jacket, o.loose, o.bottom, o.legs, o.gloves, UP.has(o.back), o.skirtLength, o.skirtFlare, o.frill]); if (key === this.shapeKey) return; this.shapeKey = key;
     const M = {}, P1 = this.now; for (const n of this.order) { M[n] = this.matrixOf(n); const p = this.bones[n].parent; if (p?.isBone) P1[n].subVectors(this.rest[n], this.rest[p.name]).applyMatrix3(M[p.name]).add(P1[p.name]); else P1[n].copy(this.rest[n]); }
     const lift = Math.min(P1.FootL.y - this.rest.FootL.y * o.feet, P1.FootR.y - this.rest.FootR.y * o.feet); for (const n of this.order) P1[n].y -= lift;      // soles stay on the floor
     for (const n of this.order) { const p = this.bones[n].parent; this.bones[n].position.copy(P1[n]); if (p?.isBone) this.bones[n].position.sub(P1[p.name]); }
@@ -127,7 +129,7 @@ class Figure {
       if (s.morph.length && s.headKey !== o.head + '/' + o.eyes) { s.headKey = o.head + '/' + o.eyes; for (const { a, d0 } of s.morph) { for (let k = 0; k < d0.length; k += 3) { const f = p0[k + 2] > 0 ? 1 + (o.eyes - 1) * fall(p0[k], p0[k + 1]) : 1; for (let c = 0; c < 3; c++) a.array[k + c] = d0[k + c] * o.head * f; } a.needsUpdate = true; } for (const g of s.geos) g.dispose(); }   // morph textures are rebuilt from the new deltas
     }
     this.springs.colliders = this.baseColliders.map((c) => { const k = c.src === 'Head' ? o.head : c.src === 'Hips' ? o.hips : c.src.startsWith('Upper') ? o.armWidth : c.src === 'Neck' ? 1 : (o.waist + o.shoulders) / 2; return { ...c, a: c.a.clone().multiplyScalar(c.src === 'Head' ? o.head : 1), r: c.r * k }; });
-    this.leg = { thigh: P1.UpperLegL.distanceTo(P1.LowerLegL), shin: P1.LowerLegL.distanceTo(P1.FootL) }; this.springs.reset(); this.hairKey = null;
+    this.leg = { thigh: P1.UpperLegL.distanceTo(P1.LowerLegL), shin: P1.LowerLegL.distanceTo(P1.FootL) }; this.springs.reset(); this.hairKey = null; if (this.parts.skirt.visible) this.skirt.fit(o.bottom === 'long');
   }
   // the body without the frills and seams that are modelled into it: what another top is worn over
   smooth(s) {
@@ -157,6 +159,8 @@ class Figure {
     this.hair = { meshes, roots, bones };
     for (const c of made.chains) this.springs.add(c.map((i) => bones[i + 1]), { stiff: c.length > 4 ? 60 : 95, drag: c.length > 4 ? 8.5 : 11, gravity: 1.2, radius: 0.012, tag: 'locks' });
   }
+  // everything that swings: hair and skirt
+  swing(dt, time, { soft = 1, wind = 0, flow = 0 } = {}) { this.springs.softness = soft; this.springs.wind = wind; this.springs.step(dt, time); this.skirt.flow = flow; this.skirt.step(dt, { wind, soft, time }); }
   setFace(name, x) { for (const m of this.faces) { const i = m.morphTargetDictionary[name]; if (i !== undefined) m.morphTargetInfluences[i] = x; } }
 }
 function tieMaterial(color) { return new THREE.ShaderMaterial({ uniforms: { ...shared, cSolid: shared[color], uClip: { value: new THREE.Vector4(-9, 9, 0, 0) }, uHide: { value: new THREE.Vector4(-9, 9, -9, 0) } }, vertexShader: `#include <common>\n#include <skinning_pars_vertex>\nvarying vec3 vN; void main() {\n#include <beginnormal_vertex>\n#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\n vN = normalize((modelMatrix * vec4(objectNormal, 0.0)).xyz); gl_Position = projectionMatrix * modelViewMatrix * vec4(transformed, 1.0); }`, fragmentShader: `uniform vec3 cSolid, uLight; varying vec3 vN; void main() { float l = dot(normalize(vN), uLight); gl_FragColor = vec4(cSolid * mix(0.45, 1.0, smoothstep(-0.12, -0.04, l)) + 0.35 * step(0.86, l), 1.0);\n#include <colorspace_fragment>\n}` }); }

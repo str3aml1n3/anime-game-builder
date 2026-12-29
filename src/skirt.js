@@ -1,0 +1,81 @@
+// A skirt on a ring of bone chains hanging from the hips. Each joint is a sprung point; before it is placed, the legs are
+// measured from the skirt's axis outwards at its height, and the cloth is kept outside them, spanned from leg to leg. A leg
+// can therefore never pass a joint, however fast it moves, which happens with plain spring bones and colliders.
+import * as THREE from 'three';
+export const COLS = 20, ROWS = 4; const FINE = COLS * 3, PI2 = Math.PI * 2, TOP = 0.945, GAP = 0.012, BINS = 10;
+const V = () => new THREE.Vector3(), a = V(), b = V(), d = V(), q = new THREE.Quaternion(), R = new THREE.Quaternion(), inv = new THREE.Quaternion(), C = V(), m = new THREE.Matrix4();
+
+export class Skirt {
+  constructor(fig) {
+    this.fig = fig; this.meshes = ['skirt', 'tulle'].map((n) => fig.parts[n]).filter(Boolean); this.bones = []; this.flow = 0;
+    for (let k = 0; k < COLS; k++) for (let j = 0; j < ROWS; j++) { const x = new THREE.Bone(); x.name = `Skirt${k}_${j}`; (j ? this.bones[k * ROWS + j - 1] : fig.bones.Hips).add(x); this.bones.push(x); }
+    this.skeleton = new THREE.Skeleton([fig.bones.Hips, ...this.bones], [fig.bones.Hips, ...this.bones].map(() => new THREE.Matrix4()));
+    for (const x of this.meshes) {
+      const g = x.geometry, n = g.attributes.position.count; g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(n * 4), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(n * 4), 4));
+      x.userData.used = [...new Set(g.index.array)]; for (const y of [x, ...fig.lines.filter((l) => l.userData.of === x)]) y.bind(this.skeleton, y.bindMatrix);
+    }
+    this.p = Array.from({ length: COLS * (ROWS + 1) }, V); this.vel = this.p.map(V); this.rest = this.p.map(V); this.len = []; this.bias = new Float32Array(COLS * (ROWS + 1)); this.need = new Float32Array(COLS); this.fine = new Float32Array(FINE);
+    this.legs = ['L', 'R'].flatMap((s) => [['UpperLeg' + s, 'LowerLeg' + s], ['LowerLeg' + s, 'Foot' + s]].map(([x, y]) => ({ from: fig.bones[x], to: fig.bones[y], n: [x, y], mesh: fig.parts['leg' + s], r: new Float32Array(BINS + 1), a: V(), b: V() })));
+  }
+  // joints, weights and leg thickness for the current proportions
+  fit(long) {
+    const { fig } = this, hips = fig.now.Hips, y0 = hips.y + TOP - fig.rest.Hips.y, pos = this.meshes[0].geometry.attributes.position, pts = this.meshes.filter((x) => x.visible).flatMap((x) => x.userData.used); this.long = long;
+    let low = 9, cz = 0, c = 0; for (const i of pts) { const y = pos.getY(i); low = Math.min(low, y); if (Math.abs(y - y0) < 0.03) { cz += pos.getZ(i); c++; } } cz = c ? cz / c : hips.z; const drop = (y0 - low) / ROWS; this.centre = new THREE.Vector3(0, y0, cz).sub(hips);
+    // mean distance of the cloth from the axis, seen from every joint
+    for (let k = 0; k < COLS; k++) for (let j = 0; j <= ROWS; j++) { const t = k / COLS * PI2, y = y0 - j * drop; let s = 0, w = 1e-9; for (const i of pts) { const dy = (pos.getY(i) - y) / (drop * 0.35); if (Math.abs(dy) > 2.5) continue; const x = pos.getX(i), z = pos.getZ(i) - cz; let e = Math.abs(Math.atan2(x, z) - t); e = Math.min(e, Math.abs(PI2 - e)) / 0.14; if (e > 2.5) continue; const g = Math.exp(-dy * dy - e * e); s += g * Math.hypot(x, z); w += g; } const r = s / w; this.rest[k * (ROWS + 1) + j].set(Math.sin(t) * r, y - y0, Math.cos(t) * r); }
+    for (let k = 0; k < COLS; k++) for (let j = 0; j < ROWS; j++) { const i = k * (ROWS + 1) + j, x = this.bones[k * ROWS + j]; x.quaternion.identity(); x.position.copy(this.rest[i]); if (j) x.position.sub(this.rest[i - 1]); else x.position.add(this.centre); this.len[i + 1] = this.rest[i + 1].distanceTo(this.rest[i]); a.copy(hips).add(this.centre).add(this.rest[i]); this.skeleton.boneInverses[1 + k * ROWS + j].makeTranslation(-a.x, -a.y, -a.z); }
+    this.skeleton.boneInverses[0].makeTranslation(-hips.x, -hips.y, -hips.z);
+    for (const x of this.meshes) {
+      const { skinIndex: si, skinWeight: sw } = x.geometry.attributes, P = x.geometry.attributes.position;
+      for (const i of x.userData.used) {
+        const u = (Math.atan2(P.getX(i), P.getZ(i) - cz) / PI2 + 1) % 1 * COLS, k0 = Math.floor(u) % COLS, fu = u - Math.floor(u), v = (y0 - P.getY(i)) / drop, j = Math.max(0, Math.min(ROWS - 1, Math.floor(v))), f = v - j, side = f < 0.5 ? j - 1 : Math.min(ROWS - 1, j + 1), ws = side === j ? 0 : Math.min(1, Math.abs(f - 0.5)); 
+        const at = (k, r) => (r < 0 ? 0 : 1 + k * ROWS + r), k1 = (k0 + 1) % COLS; if (v < 0) { const h = Math.max(0, 0.5 + v); si.setXYZW(i, 0, at(k0, 0), at(k1, 0), 0); sw.setXYZW(i, 1 - h, h * (1 - fu), h * fu, 0); continue; }
+        si.setXYZW(i, at(k0, j), at(k1, j), at(k0, side), at(k1, side)); sw.setXYZW(i, (1 - fu) * (1 - ws), fu * (1 - ws), (1 - fu) * ws, fu * ws);
+      } si.needsUpdate = sw.needsUpdate = true;
+    }
+    // how thick each leg is along its bones, boots and cuffs included
+    for (const l of this.legs) { l.r.fill(0.03); const A = fig.now[l.n[0]], B = fig.now[l.n[1]], P = l.mesh.geometry.attributes.position; b.subVectors(B, A); const L = b.lengthSq(); for (const i of new Set(l.mesh.geometry.index.array)) { a.fromBufferAttribute(P, i).sub(A); const t = a.dot(b) / L; if (t < -0.03 || t > 1.03) continue; const e = Math.round(Math.min(1, Math.max(0, t)) * BINS); l.r[e] = Math.max(l.r[e], d.copy(a).addScaledVector(b, -t).length()); } l.a.copy(A); l.b.copy(B); }
+    this.scale = 1; this.bias.fill(0); C.copy(hips).add(this.centre); R.identity(); for (let j = 1; j <= ROWS; j++) { this.measure(C, y0 - j * drop, R); for (let k = 0; k < COLS; k++) { const i = k * (ROWS + 1) + j; this.bias[i] = Math.max(0, this.need[k] - Math.hypot(this.rest[i].x, this.rest[i].z)); } } this.reset();
+  }
+  reset() { this.fresh = true; for (const x of this.bones) x.quaternion.identity(); }
+  // how far the cloth has to stay from the axis at height y, for every chain
+  measure(c, y, turn) {
+    const { fine, need, scale } = this, far = 0.75 * scale;
+    for (let f = 0; f < FINE; f++) {
+      const t = f / FINE * PI2; d.set(Math.sin(t), 0, Math.cos(t)).applyQuaternion(turn); d.y = 0; d.normalize(); let r = far;
+      for (let n = 0; n < 14 && r > 0; n++) { let s = 9; const x = c.x + d.x * r, z = c.z + d.z * r;
+        for (const l of this.legs) { const ux = l.b.x - l.a.x, uy = l.b.y - l.a.y, uz = l.b.z - l.a.z, e = Math.max(0, Math.min(1, ((x - l.a.x) * ux + (y - l.a.y) * uy + (z - l.a.z) * uz) / (ux * ux + uy * uy + uz * uz))), g = e * BINS, i = Math.min(BINS - 1, g | 0), w = l.r[i] + (l.r[i + 1] - l.r[i]) * (g - i); s = Math.min(s, Math.hypot(x - l.a.x - ux * e, y - l.a.y - uy * e, z - l.a.z - uz * e) - (w + GAP) * scale); }
+        if (s < 0.002) break; r -= s; }
+      fine[f] = Math.max(0, r);
+    }
+    for (let k = 0; k < COLS; k++) { const f = k * 3, at = (n) => fine[(f + n + FINE) % FINE]; need[k] = Math.max(at(0), at(1), at(-1), 0.97 * at(2), 0.97 * at(-2)); }
+    const cs = Math.cos(PI2 / COLS); for (let n = 0; n < 8; n++) for (let k = 0; k < COLS; k++) { const x = need[(k + 1) % COLS], z = need[(k + COLS - 1) % COLS]; if (x + z > 0.01) need[k] = Math.max(need[k], 2 * x * z * cs / (x + z)); }      // cloth spans from leg to leg
+  }
+  step(dt, { wind = 0, soft = 1, time = 0 } = {}) {
+    if (!this.meshes[0].visible) return; const { p, vel, rest, len, need, bias } = this, H = this.fig.bones.Hips; H.updateWorldMatrix(true, true); const s = this.scale = H.matrixWorld.getMaxScaleOnAxis(); H.matrixWorld.decompose(a, R, b); C.copy(this.centre).applyMatrix4(H.matrixWorld);
+    for (const l of this.legs) { l.a.setFromMatrixPosition(l.from.matrixWorld); l.b.setFromMatrixPosition(l.to.matrixWorld); }
+    const carry = this.fresh ? 0 : (C.y - this.lastY) * (this.long ? 0.6 : 0.85); this.lastY = C.y;      // most of a hop or a landing the cloth simply rides along with
+    const W = ROWS + 1, most = Math.cos((this.long ? 40 : 13) * Math.PI / 180), n = Math.max(1, Math.min(4, Math.ceil(dt / 0.014))), h = dt / n, stiff = (this.long ? 62 : 120) / soft, drag = this.long ? 8.5 : 11;
+    for (let i = 0; i < p.length; i++) { a.copy(rest[i]).multiplyScalar(s).applyQuaternion(R).add(C); if (this.fresh) { p[i].copy(a); vel[i].set(0, 0, 0); } if (i % W === 0) p[i].copy(a); else p[i].y += carry; } this.fresh = false;
+    for (let r = 0; r < n; r++) for (let j = 1; j <= ROWS; j++) {
+      let y = 0; for (let k = 0; k < COLS; k++) {
+        const i = k * W + j, x = p[i], u = vel[i]; b.subVectors(rest[i], rest[i - 1]).multiplyScalar(s).applyQuaternion(R).add(p[i - 1]);
+        const l = vel[((k + 1) % COLS) * W + j], g = vel[((k + COLS - 1) % COLS) * W + j]; u.addScaledVector(b.sub(x), stiff * h); u.x += ((l.x + g.x) / 2 - u.x) * 0.2; u.y += ((l.y + g.y) / 2 - u.y) * 0.2; u.z += ((l.z + g.z) / 2 - u.z) * 0.2;
+        u.y -= 1.2 * h; u.z -= this.flow * (this.long ? 1.5 : 1.1) * j / ROWS * h; u.x += wind * h * 0.8 * (0.6 + Math.sin(time * 1.7 + k) + 0.5 * Math.sin(time * 4.1 + k * 2)); u.multiplyScalar(Math.exp(-drag * h)); (x.was ||= V()).copy(x); x.addScaledVector(u, h); this.hold(i, len[i] * s); this.near(i, most, s); y += x.y / COLS;
+      }
+      this.measure(C, y, R);
+      for (let k = 0; k < COLS; k++) {
+        const i = k * W + j, x = p[i], t = k / COLS * PI2; d.set(Math.sin(t), 0, Math.cos(t)).applyQuaternion(R); d.y = 0; d.normalize(); const min = need[k] - bias[i] * s;
+        for (let e = 0; e < 4; e++) { const out = (x.x - C.x) * d.x + (x.z - C.z) * d.z; if (out >= min) break; x.addScaledVector(d, min - out); this.hold(i, len[i] * s); }
+        vel[i].subVectors(x, x.was).divideScalar(h); if (vel[i].length() > 5) vel[i].setLength(5);
+      }
+    }
+    for (let k = 0; k < COLS; k++) { const parent = R.clone(); for (let j = 0; j < ROWS; j++) { const i = k * W + j; a.subVectors(rest[i + 1], rest[i]).normalize().applyQuaternion(R); b.subVectors(p[i + 1], p[i]).normalize(); q.setFromUnitVectors(a, b).multiply(R); inv.copy(parent).invert(); this.bones[k * ROWS + j].quaternion.copy(inv).multiply(q); parent.copy(q); } }
+  }
+  // a link leaves its rest direction only so far by itself (the legs may push it further): a short skirt never flips up
+  near(i, most, s) {
+    a.subVectors(this.rest[i], this.rest[i - 1]).normalize().applyQuaternion(R); b.subVectors(this.p[i], this.p[i - 1]).normalize(); const c = a.dot(b); if (c >= most) return;
+    b.addScaledVector(a, -c).normalize().multiplyScalar(Math.sqrt(1 - most * most)).addScaledVector(a, most); this.p[i].copy(this.p[i - 1]).addScaledVector(b, this.len[i] * s);
+  }
+  hold(i, l) { const x = this.p[i], o = this.p[i - 1]; x.sub(o).setLength(l).add(o); }
+}

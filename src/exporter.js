@@ -30,13 +30,18 @@ function compact(m) {
   if (g.morphAttributes.position?.length) { out.morphAttributes.position = g.morphAttributes.position.map(take); out.morphTargetsRelative = true; } return out;
 }
 export async function exportGLB(fig, renderer, opts, size = 2048) {
-  const bones = Object.values(fig.bones), locks = fig.hair ? fig.hair.bones.slice(1) : [], keep = [...bones, ...locks].map((b) => [b, b.quaternion.clone(), b.position.clone()]);
+  const bones = Object.values(fig.bones), locks = fig.hair ? fig.hair.bones.slice(1) : [], keep = [...bones, ...locks, ...fig.skirt.bones].map((b) => [b, b.quaternion.clone(), b.position.clone()]);
   // clips: one loop of each movement, 30 keys a second
   const clips = [], loops = { idle: 11.424, walk: 0, run: 0, dance: 7.6 }; const tracks = bones.filter((b) => !/^Hair|Side/.test(b.name));
+  // hair and skirt swing in the file too: their springs run along, first for a while unseen, so a loop ends the way it starts
+  const swing = [...(fig.hair ? locks : []), ...(fig.parts.tail.visible ? bones.filter((b) => /^Hair/.test(b.name)) : []), ...(fig.parts.skirt.visible ? fig.skirt.bones : [])];
   const legs = fig.leg.thigh + fig.leg.shin, rate = { walk: opts.speed * 0.98 / Math.sqrt(legs / 0.78), run: opts.speed * 1.42 / Math.sqrt(legs / 0.78) };
-  for (const n in loops) { const len = loops[n] || 1 / rate[n], N = Math.max(8, Math.round(len * 30)), times = [], q = tracks.map(() => []), h = []; for (let i = 0; i <= N; i++) { const t = i / N * len; times.push(t); applyPose(fig, sample(n, n === 'idle' ? t % len : t, { ...opts, leg: legs })); tracks.forEach((b, k) => b.quaternion.toArray(q[k], i * 4)); fig.bones.Hips.position.toArray(h, i * 3); }
+  for (const n in loops) { const len = loops[n] || 1 / rate[n], N = Math.max(8, Math.round(len * 30)), times = [], q = tracks.map(() => []), h = [], few = N > 60 ? 3 : 1, slow = [], sq = swing.map(() => []); fig.springs.reset(); fig.skirt.reset();
+    const at = (t) => { const p = sample(n, t, { ...opts, leg: legs }); applyPose(fig, p); if (swing.length) fig.swing(len / N, 0, { soft: opts.soft, flow: p.flow }); }; for (let i = -Math.ceil(2 / len) * N; i < 0; i++) at(((i % N) + N) % N / N * len);
+    for (let i = 0; i <= N; i++) { const t = i / N * len; times.push(t); at(t); if (i % few === 0 || i === N) { slow.push(t); swing.forEach((b, k) => sq[k].push(...b.quaternion.toArray())); } tracks.forEach((b, k) => b.quaternion.toArray(q[k], i * 4)); fig.bones.Hips.position.toArray(h, i * 3); }
     if (n === 'idle') { tracks.forEach((b, k) => { const a = new THREE.Quaternion(), b2 = new THREE.Quaternion(); for (let i = 0; i < 20; i++) { a.fromArray(q[k], (N - i) * 4); b2.fromArray(q[k], 0); a.slerp(b2, (1 - i / 20) ** 2).toArray(q[k], (N - i) * 4); } }); for (let c = 0; c < 3; c++) h[N * 3 + c] = h[c]; }
-    clips.push(new THREE.AnimationClip(n, len, [new THREE.VectorKeyframeTrack('Hips.position', times, h), ...tracks.map((b, k) => new THREE.QuaternionKeyframeTrack(b.name + '.quaternion', times, q[k]))])); }
+    { const a = new THREE.Quaternion(), b2 = new THREE.Quaternion(), E = slow.length - 1, F = Math.min(8, E >> 1); for (const x of sq) for (let i = 0; i < F; i++) { a.fromArray(x, (E - i) * 4); b2.fromArray(x, 0); a.slerp(b2, (1 - i / F) ** 2).toArray(x, (E - i) * 4); } }
+    clips.push(new THREE.AnimationClip(n, len, [...swing.map((b, k) => new THREE.QuaternionKeyframeTrack(b.name + '.quaternion', slow, sq[k])), new THREE.VectorKeyframeTrack('Hips.position', times, h), ...tracks.map((b, k) => new THREE.QuaternionKeyframeTrack(b.name + '.quaternion', times, q[k]))])); }
   for (const [b] of keep) { b.quaternion.identity(); } fig.bones.Hips.position.copy(fig.now.Hips);
   const shown = Object.values(fig.parts).filter((m) => m.visible), hair = (fig.hair?.meshes || []).filter((m) => !m.name.endsWith('-line')), own = shown.filter((m) => m.userData.ownAtlas), atlas = bake(renderer, shown.filter((m) => !own.includes(m)), size), ownMaps = own.map((m) => bake(renderer, [m], 1024)), strands = hair.find((m) => m.name === 'locks'), hairMap = strands ? bake(renderer, [strands], 1024) : null;
   const root = new THREE.Group(); root.name = opts.name || 'Character'; root.scale.setScalar(fig.group.scale.x); const hips = fig.bones.Hips, home = hips.parent; root.add(hips);
@@ -44,5 +49,5 @@ export async function exportGLB(fig, renderer, opts, size = 2048) {
   for (const m of [...shown, ...hair]) { const g = compact(m); if (!g) continue; const s = new THREE.SkinnedMesh(g, own.includes(m) ? cloth[own.indexOf(m)] : m.name === 'locks' ? lk : m.name.startsWith('tie') ? gold : m.name.startsWith('extra') ? accent : body); s.name = m.name; s.bind(m.skeleton, new THREE.Matrix4()); if (m.morphTargetDictionary && g.morphAttributes.position) { s.morphTargetDictionary = { ...m.morphTargetDictionary }; s.morphTargetInfluences = m.morphTargetInfluences.map(() => 0); } root.add(s); }
   root.updateMatrixWorld(true);
   try { return await new Promise((ok, no) => new GLTFExporter().parse(root, ok, no, { binary: true, animations: clips, onlyVisible: false })); }
-  finally { home.add(hips); for (const [b, q, p] of keep) { b.quaternion.copy(q); b.position.copy(p); } atlas.dispose(); hairMap?.dispose(); for (const t of ownMaps) t.dispose(); fig.springs.reset(); }
+  finally { home.add(hips); for (const [b, q, p] of keep) { b.quaternion.copy(q); b.position.copy(p); } atlas.dispose(); hairMap?.dispose(); for (const t of ownMaps) t.dispose(); fig.springs.reset(); fig.skirt.reset(); }
 }

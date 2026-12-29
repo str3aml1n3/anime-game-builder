@@ -160,7 +160,7 @@ const CLIP = /* glsl */`uniform vec4 uClip; uniform vec4 uHide; uniform int uCap
 export function toonMaterial(map, kind, isCap) {
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide, uniforms: { ...shared, uCap: isCap ? shared.uCap : { value: 0 }, map: { value: map }, uKind: { value: kind }, uClip: { value: new THREE.Vector4(-9, 9, 0, 0) }, uHide: { value: new THREE.Vector4(-9, 9, -9, 0) } },
-    vertexShader: `${VERT_PAR}\nvoid main() {${VERT_MAIN}\n gl_Position = place(mv); }`,
+    vertexShader: `${VERT_PAR}\nvoid main() {${VERT_MAIN}\n ${kind === KIND.skirt ? 'vec4 at = place(mv); if (dot(aRestN.xz, aRest.xz) < 0.0) { vec4 far = projectionMatrix * vec4(mv.xy, mv.z - 0.05, 1.0); at.z = far.z / far.w * at.w; } gl_Position = at; // the lining is sorted behind the cloth, bent pleats let it through' : 'gl_Position = place(mv);'}\n }`,
     fragmentShader: `precision highp float; varying vec3 vRest, vRestN, vN, vView; varying float vArm; varying vec2 vUv2, vLock; uniform vec3 uLight; uniform float uShade;
 ${CLIP}\n${FUNCS}
 void main() { if (cut(vRest)) discard;
