@@ -237,15 +237,16 @@ for sg, n in ((-1, 'R'), (1, 'L')):
     lx = {-1: (318, 322, 318), 1: (450, 446, 450)}[sg]
     J.update({'UpperLeg' + n: ('Hips', 655, lx[0], 376), 'LowerLeg' + n: ('UpperLeg' + n, 945, lx[1], 382), 'Foot' + n: ('LowerLeg' + n, 1262, lx[2], 405)})
 J.update({'Hair1': ('Head', 260, 384, 455), 'Hair2': ('Hair1', 420, 384, 495), 'Hair3': ('Hair2', 570, 384, 560)})
-# fingers: (side view column, row) of knuckle, two joints and tip, and the radii there; x comes from the hand's line in the front view
-FING = dict(Thumb=([(373, 642), (360, 655), (349, 668), (339.5, 677.5)], [7.5, 6.2, 5.4, 4.5]), Index=([(377, 668), (376, 686), (374, 700), (372.8, 707.6)], [6.9, 6.1, 5.5, 5]), Middle=([(391, 668), (391.5, 688), (393.2, 705), (394.4, 716)], [6.9, 6.1, 5.4, 5]),
-            Ring=([(404, 668), (407.4, 686), (411.4, 702), (414.2, 713)], [6.6, 5.8, 5.2, 4.7]), Pinky=([(414, 665), (420, 680.5), (426, 694), (430, 703)], [5.8, 5.1, 4.6, 4.3]))
+# fingers: (side view column, row) of knuckle, two joints and tip, the radii there (they taper), and how far each point lies towards the palm:
+# a hand at rest is an arch, not a board, and the thumb grows out of the wrist side in front of the palm. x comes from the hand's line in the front view
+FING = dict(Thumb=([(380, 638.5), (364.5, 653), (350.5, 667.5), (341, 677)], [8.2, 6.4, 5.5, 3.9], [3.5, 6, 7, 5.6]), Index=([(377, 667), (375.5, 686), (373.8, 700), (372.6, 709.2)], [6.9, 6.1, 5.1, 3.9], [0.6, 0.2, 1.0, 2.4]),
+            Middle=([(391, 666.5), (391.8, 688), (393.2, 705), (394.2, 716)], [7, 6.2, 5.2, 4], [-1.2, -0.9, 0.7, 3.0]), Ring=([(404, 667.5), (407.6, 687), (411.4, 703), (413.8, 713.4)], [6.6, 5.8, 4.9, 3.8], [-0.6, 0.2, 2.6, 5.4]), Pinky=([(414.5, 666), (420, 681), (425.5, 694.5), (429, 703.6)], [5.7, 5.0, 4.3, 3.4], [1.6, 2.6, 4.8, 7.4]))
 handX = lambda r: np.interp(r, [600, 635, 680, 725], [231, 243, 265, 297.0]); CURL = {}
 for sg, n in ((-1, 'R'), (1, 'L')):
-    inn = np.array([-sg * 0.86, -0.51, 0]); pt = lambda c, r: np.array([sg * handX(r), SOLE - r, ZC - c])
-    for f, (P_, _) in FING.items():
+    inn = np.array([-sg * 0.86, -0.51, 0]); pt = lambda c, r, k=0: np.array([sg * handX(r), SOLE - r, ZC - c]) + inn * k
+    for f, (P_, _, K_) in FING.items():
         for i in range(3):
-            c, r = P_[i]; J[f'{f}{i + 1}{n}'] = (f'{f}{i}{n}' if i else 'Hand' + n, r, CX + sg * handX(r), c); d = pt(*P_[i + 1]) - pt(c, r); to = inn if f != 'Thumb' else inn * 0.75 + np.array([0, -0.25, -0.6]); a = np.cross(d, to); CURL[f'{f}{i + 1}{n}'] = (a / np.linalg.norm(a)).round(4).tolist()      # turning about it closes the finger
+            q = pt(*P_[i], K_[i]); J[f'{f}{i + 1}{n}'] = (f'{f}{i}{n}' if i else 'Hand' + n, SOLE - q[1], CX + q[0], ZC - q[2]); d = pt(*P_[i + 1], K_[i + 1]) - q; to = inn if f != 'Thumb' else inn * 0.75 + np.array([0, -0.25, -0.6]); a = np.cross(d, to); CURL[f'{f}{i + 1}{n}'] = (a / np.linalg.norm(a)).round(4).tolist()      # turning about it closes the finger
     J.update({'HairSide1' + n: ('Hair1', 335, 384 + sg * 110, 462), 'HairSide2' + n: ('HairSide1' + n, 455, 384 + sg * 185, 492), 'HairSide3' + n: ('HairSide2' + n, 575, 384 + sg * 235, 522)})
 BN = list(J); JP = np.array([(c - CX, SOLE - r, ZC - z) for _, r, c, z in J.values()], float)
 ramp = lambda a, lo, hi: (lambda t: t * t * (3 - 2 * t))(np.clip((a - lo) / (hi - lo), 0, 1))
@@ -431,10 +432,10 @@ def caps(p, P, rad):
     return out
 def glove():
     """One glove from scratch (her left, then mirrored): flared cuff open at the top, palm, five separate fingers."""
-    s = 1.15; r_ = np.arange(740, 588, -s); x_ = np.arange(196, 326, s); z_ = np.arange(-58, 60, s); p = np.stack(np.meshgrid(x_, SOLE - r_, z_, indexing='ij'), -1); pt = lambda c, r: np.array([handX(r), SOLE - r, ZC - c])
+    s = 1.15; r_ = np.arange(740, 588, -s); x_ = np.arange(196, 326, s); z_ = np.arange(-58, 60, s); p = np.stack(np.meshgrid(x_, SOLE - r_, z_, indexing='ij'), -1); inn = np.array([-0.86, -0.51, 0]); pt = lambda c, r, k=0: np.array([handX(r), SOLE - r, ZC - c]) + inn * k; line = {f: [pt(*q, k) for q, k in zip(P, K)] for f, (P, _, K) in FING.items()}
     wr = pt(392, 632); palm = None
-    for f, c0, r0 in (('Index', 383, 7.5), ('Middle', 389, 8), ('Ring', 395, 8), ('Pinky', 401, 7.5)): q = caps(p, [pt(c0, 630), pt(*FING[f][0][0])], [r0, FING[f][1][0]]); palm = q if palm is None else smin(palm, q, 5.0)
-    palm = smin(palm, caps(p, [pt(384, 638), pt(372, 646)], [8, 7.5]), 6.0); F_ = [caps(p, [pt(*q) for q in FING[f][0]], FING[f][1]) for f in FING]; f = palm
+    for f, c0, r0 in (('Index', 383, 7.5), ('Middle', 389, 8), ('Ring', 395, 8), ('Pinky', 401, 7.5)): q = caps(p, [pt(c0, 630), line[f][0]], [r0, FING[f][1][0]]); palm = q if palm is None else smin(palm, q, 5.0)
+    palm = smin(palm, caps(p, [pt(388, 634, 2), line['Thumb'][0], line['Thumb'][0] * 0.35 + line['Thumb'][1] * 0.65], [7.5, 8.2, 6.6]), 7.0); F_ = [caps(p, line[f], FING[f][1]) for f in FING]; f = palm
     hand = None
     for q in F_: k = smin(palm, q, 4.5); hand = k if hand is None else np.minimum(hand, k)
     top = np.array([232.5, SOLE - 601.5, ZC - 394]); d = top - wr; L_ = np.linalg.norm(d); d = d / L_; e1 = np.cross(d, [0, 0, 1.]); e1 /= np.linalg.norm(e1); e2 = np.cross(e1, d); q = p - wr; h = q @ d; a, b = q @ e1, q @ e2; k = np.clip(h / L_, -0.3, 1.1); fl = np.maximum(k, 0) ** 1.35
@@ -444,13 +445,16 @@ def glove():
     for _ in range(4): v = v + 0.5 * (A @ v - v); v = v - 0.52 * (A @ v - v)
     v, t = thin(v, t, 11000); v = v.astype(float)
     if ((v - v.mean(0)) * normals(v, t)).sum() < 0: t = t[:, ::-1]
-    D_ = np.stack([caps(v, [pt(*q) for q in FING[k][0]], FING[k][1]) for k in FING], 1); who = D_.argmin(1); own = D_.min(1); w = np.zeros((len(v), len(BN), 2), np.float32); inn = np.array([-0.86, -0.51, 0])
+    D_ = np.stack([caps(v, line[k], FING[k][1]) for k in FING], 1); who = D_.argmin(1); own = D_.min(1); w = np.zeros((len(v), len(BN), 2), np.float32); soft = np.zeros(len(v))
     for si, n in ((0, 'L'), (1, 'R')):
         hd = ramp(-((v - pt(393, 635)) @ d), -8, 7); w[:, BN.index('LowerArm' + n), si] = 1 - hd; left = hd.copy()
         for i, k in enumerate(FING):
-            P = [pt(*q) for q in FING[k][0]]; me = who == i
+            P = line[k]; me = who == i; d0 = P[1] - P[0]; soft = np.where(me, 1 - ramp((v - P[0]) @ d0 / np.linalg.norm(d0), *((4, 13) if i == 0 else (1, 9))), soft)
             for j in range(3): dd = P[j + 1] - P[j]; dd = dd / np.linalg.norm(dd); q = ramp((v - P[j]) @ dd, -4.5 if j == 0 else -3.2, 5 if j == 0 else 3.2) * me; nm = BN.index((f'{k}{j}' if j else 'Hand') + n); w[:, nm, si] += left * (1 - q) * me; left = np.where(me, left * q, left)
             w[:, BN.index(f'{k}3{n}'), si] += left * me
+    A = sp.coo_matrix((np.ones(len(t) * 3), (t.ravel(), np.roll(t, 1, 1).ravel())), shape=(len(v),) * 2); A = ((A + A.T) > 0).astype(np.float32).tocsr(); A = sp.diags(1 / np.maximum(np.asarray(A.sum(1)).ravel(), 1)) @ A
+    for si in (0, 1):      # the palm gives way softly between thumb and fingers: without this each finger drags its own hard-edged patch of palm
+        for _ in range(14): w[..., si] += soft[:, None] * 0.7 * (A @ w[..., si] - w[..., si])
     h, a, b = (v - wr) @ d, (v - wr) @ e1, (v - wr) @ e2; at_ = np.stack([L_ - h, a, b, own], 1); W2 = np.concatenate([w[..., 0], w[..., 1]]); tree = __import__('scipy.spatial', fromlist=['cKDTree']).cKDTree(np.concatenate([v, v * [-1, 1, 1]]))
     def colour(p, n, a):
         sg = np.sign(p[:, 0]); q = p * [1, 1, 1]; q[:, 0] *= sg; nn = n.copy(); nn[:, 0] *= sg; ax_, r, z = a[:, 0], SOLE - p[:, 1], p[:, 2]; pin = nn @ inn; put = lambda c, m, k: c * (1 - np.clip(m, 0, 1)[:, None]) + np.clip(m, 0, 1)[:, None] * np.array(k, float)
