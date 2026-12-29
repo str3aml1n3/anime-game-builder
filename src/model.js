@@ -59,6 +59,7 @@ class Figure {
     }
     // the clasps at the ends of the braces were baked with the stars: they belong to the braces and go with them
     { const c = this.parts.charms.geometry, b = this.parts.braces.geometry, s = this.shapes.find((x) => x.geos.includes(c)), I = c.index.array, on = [], off = []; if (s.geos.includes(b)) { for (let i = 0; i < I.length; i += 3) { const t = [I[i], I[i + 1], I[i + 2]], clasp = t.every((k) => { const x = Math.abs(s.p0[k * 3]), y = s.p0[k * 3 + 1]; return x > 0.052 && x < 0.073 && y > 1.001 && y < 1.019; }); (clasp ? off : on).push(...t); } for (const k of off) s.part[k] = 'braces'; c.setIndex(on); b.setIndex([...b.index.array, ...off]); } else console.warn('clasps stay with the stars'); }
+    this.palm();
     const B = this.bones, C = (x, y, z) => new THREE.Vector3(x, y, z);
     this.baseColliders = [{ bone: B.Head, a: C(0, 0.10, 0.0), r: 0.098, src: 'Head' }, { bone: B.Neck, a: C(0, 0.02, -0.005), r: 0.047, src: 'Neck' }];
     for (const s of ['L', 'R']) this.springs.add([B['HairSide1' + s], B['HairSide2' + s], B['HairSide3' + s]], { stiff: 70, drag: 9, gravity: 0, collide: false, tag: 'hers' });
@@ -72,6 +73,17 @@ class Figure {
     for (const j in of) { const b = this.bones[s.joints[j]], o = b.getWorldPosition(new THREE.Vector3()), side = s.joints[j].slice(-1), hand = this.bones['Hand' + side].getWorldPosition(new THREE.Vector3()), p = new THREE.Vector3(), v = (i, a) => new THREE.Vector3().fromArray(a, i * 3), dir = v(of[j].reduce((m, i) => (p.copy(v(i, s.p0)).sub(o).length() > v(m, s.p0).sub(o).length() ? i : m), of[j][0]), s.p0).sub(o), L = dir.length(); dir.normalize(); void hand;
       const back = dir.clone().cross(new THREE.Vector3().fromArray(b.userData.curl)).normalize(); if (back.x * (side === 'L' ? 1 : -1) < 0) back.negate(); for (const i of of[j]) { A[i * 2] = Math.max(0, 1 - (L - v(i, s.p0).sub(o).dot(dir)) / 0.016); A[i * 2 + 1] = v(i, s.n0).dot(back); } }
     return A; }
+  // palm and wrist: the outer palm and the ball of the thumb end in a ledge at the wrist, their shape is evened out into the forearm
+  palm() {
+    const g = this.parts.glove.geometry, s = this.shapes.find((x) => x.geos.includes(g)), I = g.index.array, id = new Map(), at = new Map(), who = []; for (const i of I) if (!at.has(i)) { const k = [0, 1, 2].map((c) => Math.round(s.p0[i * 3 + c] * 1e5)).join(); if (!id.has(k)) { id.set(k, who.length); who.push([]); } at.set(i, id.get(k)); who[id.get(k)].push(i); }
+    const near = who.map(() => new Set()); for (let i = 0; i < I.length; i += 3) for (let c = 0; c < 3; c++) { const a = at.get(I[i + c]), b = at.get(I[i + (c + 1) % 3]); if (a !== b) { near[a].add(b); near[b].add(a); } }
+    const share = who.map(([i]) => { const w = {}; for (let c = 0; c < 4; c++) { const n = s.joints[s.si.getComponent(i, c)].replace(/[LR]$/, ''); w[n] = (w[n] || 0) + s.sw.getComponent(i, c); } return w; });
+    const wrist = { L: this.rest.HandL, R: this.rest.HandR }, tip = { L: this.rest.Middle1L, R: this.rest.Middle1R }, k = who.map(([i], q) => { const p = new THREE.Vector3().fromArray(s.p0, i * 3), h = p.x > 0 ? 'L' : 'R', d = tip[h].clone().sub(wrist[h]), t = p.sub(wrist[h]).dot(d) / d.lengthSq(), up = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); }; return up(-0.45, -0.15, t) * (1 - up(0.62, 0.85, t)) * (1 - (share[q].Thumb2 || 0) - (share[q].Thumb3 || 0)); });
+    let P = who.map(([i]) => [0, 1, 2].map((c) => s.p0[i * 3 + c])); for (let r = 0; r < 30; r++) P = P.map((p, i) => { if (k[i] <= 0) return p; const m = near[i].size, a = [0, 0, 0]; for (const q of near[i]) for (let c = 0; c < 3; c++) a[c] += P[q][c] / m; return p.map((x, c) => x + (a[c] - x) * 0.5 * k[i]); });
+    const N = who.map(() => new THREE.Vector3()), A = new THREE.Vector3(), B = new THREE.Vector3(); for (let i = 0; i < I.length; i += 3) { const [a, b, c] = [0, 1, 2].map((q) => at.get(I[i + q])); A.fromArray(P[b]).sub(B.fromArray(P[a])); B.fromArray(P[c]).sub(new THREE.Vector3().fromArray(P[a])); A.cross(B); for (const q of [a, b, c]) N[q].add(A); }
+    N.forEach((n, i) => { if (k[i] > 0) { n.normalize(); for (const v of who[i]) { A.fromArray(s.n0, v * 3); if (n.dot(A) < 0) B.copy(n).negate(); else B.copy(n); A.lerp(B, Math.min(1, k[i] * 2)).normalize().toArray(s.n0, v * 3); } } });
+    P.forEach((p, i) => { if (k[i] > 0) for (const v of who[i]) for (let c = 0; c < 3; c++) s.p0[v * 3 + c] = p[c]; });
+  }
   outline(m, kind) { const l = new THREE.SkinnedMesh(m.geometry, lineMaterial(kind, m.name === 'cap')); l.bind(m.skeleton, m.bindMatrix); l.frustumCulled = false; l.userData.of = m; l.name = m.name + '-line'; this.lines.push(l); m.parent.add(l); if (l.morphTargetInfluences) this.faces.push(l); return l; }
 
   // ---------------------------------------------------------------- everything the panel sets
