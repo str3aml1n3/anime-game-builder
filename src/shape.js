@@ -17,6 +17,8 @@ export function faceShape(p, s, hair = false) {
 export function bodyShape(p, s, arm) {
   if (!s?.body || p.y > NECK + 0.03) return p; const f = sm(-0.02, 0.07, p.z), k = row(s.body, p.y, 2) * (1 - f) + row(s.body, p.y, 1) * f; p.x *= 1 + (k - 1) * (1 - Math.min(1, arm * 1.6)); p.y += rise(s, p.y) * (1 - Math.min(1, arm * 1.6)); return p;
 }
+// a jacket hangs from the widest place above: its table never falls faster than cloth does
+const HUNG = new WeakMap(); export function hung(s) { if (!s?.body) return s; if (!HUNG.has(s.body)) { const t = []; let a = 0, b = 0; for (let y = 1.31; y > 0.84; y -= 0.02) { a = Math.max(row(s.body, y, 1), a - 0.018); b = Math.max(row(s.body, y, 2), b - 0.045); t.unshift([y, a, b]); } HUNG.set(s.body, { ...s, body: t }); } return HUNG.get(s.body); }
 // a higher or lower waistline: metres up at each height
 export const rise = (s, y, skirt = false) => (s?.rise ? row(s.rise, y) : 0) + (skirt && s?.high ? s.high * Math.min(1, Math.max(0, (y - 0.80) / 0.14)) : 0);      // only its upper part is drawn up, over the hips it stays as it falls
 
@@ -28,7 +30,7 @@ const back = (s, y) => 1 / (s?.face ? row(s.face, EYE + y) : 1);
 const worn = (s, y) => back(s, y) / (s?.hair ? row(s.hair, EYE + y) : 1);      // the glasses go through the same rule as the hair
 export function drawn(s) {
   const L = s?.look, at = ([x, y, w = 0]) => [x * back(s, y), EYE + y, w]; if (!L) return null;
-  return { brow: L.brow?.map(at), crease: L.crease?.map(at), wing: L.wing?.map(at), mole: L.mole && at(L.mole).slice(0, 2), nose: L.nose?.[1] || 0, teeth: L.mouth?.[3] || 0, lens: L.lens && [L.lens[0] * worn(s, L.lens[1]), EYE + L.lens[1], L.lens[2] * worn(s, L.lens[1]), ...L.lens.slice(3)], low: L.low, mix: L.mix || 0, ink: L.ink || 0 };
+  return { brow: L.brow?.map(at), crease: L.crease?.map(at), wing: L.wing?.map(at), mole: L.mole && at(L.mole).slice(0, 2), nose: L.nose?.[1] || 0, teeth: L.mouth?.[3] || 0, lens: L.lens && [L.lens[0] * worn(s, L.lens[1]), EYE + L.lens[1], L.lens[2] * worn(s, L.lens[1]), ...L.lens.slice(3)], low: L.low, mix: L.mix || 0, tone: L.tone || 0, ink: L.ink || 0 };
 }
 export function features(p, s, lash = false) {
   const L = s?.look; if (!L || p.z < 0) return p;

@@ -20,7 +20,7 @@ vec3 plaid(vec2 p, vec3 a, vec3 b) {
 float edge(float d) { float w = clamp(fwidth(d) * 0.7, 0.0002, 0.004); return 1.0 - smoothstep(-w, w, d); }      // 1 inside
 float dash(float v, float n) { return step(0.32, fract(v * n)); }
 vec3 castTop(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
-  vec3 b = toS(uStyle == 8 ? cJacket : cTop), ac = toS(cMain), wh = toS(cSecond), ink = b * vec3(0.20, 0.17, 0.26), d = b * vec3(0.66, 0.62, 0.74); float f = step(0.0, r.z), ax = abs(r.x), tor = step(lk.x, 0.5), y = r.y, e = lk.y, neck = tor * step(1.22, y), up = y - uHemY;
+  vec3 b = toS(uStyle == 8 ? cJacket : cTop), ac = toS(cMain), wh = toS(cSecond), ink = b * tint(vec3(0.20, 0.17, 0.26)), d = b * tint(vec3(0.66, 0.62, 0.74)); float f = step(0.0, r.z), ax = abs(r.x), tor = step(lk.x, 0.5), y = r.y, e = lk.y, neck = tor * step(1.22, y), up = y - uHemY;
   vec3 col = cel(b, n, 0.42); float line = 0.0;
   if (uStyle == 5) {                             // the trims follow the cut itself, not distances stored per corner
     { float v = r.z < 0.0 ? 9.0 : (ax - max(0.0, y - 1.264) * 0.66) * 0.83 / 0.058 + max(0.0, 1.264 - y) * 0.55 / 0.058; e = max(0.0, min(e, min(length(vec2(ax / 0.0792, min(0.0, y - 1.376) / 0.024)) - 1.0, v) * 0.059)); }
@@ -76,12 +76,15 @@ float petals(vec2 p, float R) { float l = length(p), a = atan(p.y, p.x), e = R *
 float scroll(vec2 p) { float g = 0.0; g = max(g, petals(p - vec2(0.046, -0.010), 0.0150)); g = max(g, petals(p - vec2(0.068, 0.006), 0.0125)); g = max(g, petals(p - vec2(0.088, -0.012), 0.0165)); g = max(g, petals(p - vec2(0.112, 0.004), 0.0130)); g = max(g, petals(p - vec2(0.133, -0.008), 0.0120)); g = max(g, petals(p - vec2(0.153, 0.002), 0.0090)); return g; }
 vec3 castFace(vec3 o, vec3 r) {
   if (r.z < 0.0) return o; float w = 0.0145, t = clamp(1.0 - pow(abs(r.x) / w, 2.0), 0.0, 1.0), up = 0.0042 * sqrt(t) - 0.0010 * exp(-pow(r.x / 0.0030, 2.0)), y = r.y - 1.4415;
-  float lip = step(0.001, t) * smoothstep(-0.0056 * t - 0.0006, -0.0056 * t + 0.0002, y) * (1.0 - smoothstep(up - 0.0004, up + 0.0004, y)); o = mix(o, toS(cLips) * mix(0.80, 1.0, step(y, 0.0)), lip * uLips * smoothstep(0.30, 0.55, dot(o, LUM)));
+  float lip = step(0.001, t) * smoothstep(-(0.0056 + 0.0030 * uTone) * t - 0.0006, -(0.0056 + 0.0030 * uTone) * t + 0.0002, y) * (1.0 - smoothstep(up - 0.0004, up + 0.0004, y)); o = mix(o, toS(cLips) * mix(0.80, 1.0, step(y, 0.0)), lip * uLips * smoothstep(0.30, 0.55, dot(o, LUM)));
   if (uBrow[0].z > 0.0) { vec2 q = vec2(abs(r.x), r.y); vec3 hair = toS(cHair); o = mix(o, mix(vec3(0.20, 0.10, 0.10), hair, 0.38) * 0.80, stroke(uBrow, q)); if (uCrease[0].z > 0.0) o = mix(o, o * vec3(0.50, 0.30, 0.30), stroke(uCrease, q)); if (uWing[1].z > 0.0) o = mix(o, toS(cLips), 0.85 * stroke(uWing, q)); }
   if (uNose > 0.0) { vec2 q = r.xy - vec2(-0.0012, 1.4660); float h = 0.016 + 0.018 * uNose, w = 0.0045 + 0.0065 * uNose, t = clamp(q.y / h, 0.0, 1.0), wide = w * (t < 0.28 ? t / 0.28 : (1.0 - t) / 0.72), in_ = step(q.x, 0.0006 * uNose) * step(-wide, q.x) * step(0.0, q.y) * step(q.y, h); o = mix(o, o * vec3(0.82, 0.62, 0.58), min(1.0, uNose * 1.0) * in_); }
-  if (uTeeth > 0.0) { float u = r.x / 0.0100, v = 0.0023 * (1.0 - u * u), g = step(abs(u), 1.0), yy = r.y - 1.4409; o = mix(o, vec3(0.30, 0.05, 0.07), g * step(abs(yy), v + 0.0004)); o = mix(o, vec3(0.985, 0.97, 0.97), g * step(abs(yy), v - 0.0002)); }
+  if (uTeeth > 0.0) { float u = r.x / 0.0100, v = (0.0023 - 0.0006 * uTone) * (1.0 - u * u), g = step(abs(u), 1.0), yy = r.y - 1.4409 - 0.0004 * uTone; o = mix(o, vec3(0.30, 0.05, 0.07), g * step(abs(yy), v + 0.0004)); o = mix(o, vec3(0.985, 0.97, 0.97), g * step(abs(yy), v - 0.0002)); }
+  if (uTone > 0.0) o = mix(o, vec3(1.0, 0.78, 0.74), 0.75 * uTone * uLips * edge(length((r.xy - vec2(0.0022, 1.4362)) / vec2(3.0, 1.0)) - 0.0008));      // light on the lower lip
   if (uInk > 0.0) { vec2 q = (vec2(abs(r.x), r.y) - vec2(0.0440, 1.5080)) / vec2(0.0270, 0.0115); o = mix(o, o * vec3(0.80, 0.63, 0.60), 0.42 * uInk * smoothstep(1.0, 0.35, length(q))); }      // eye shadow
   vec2 m = uMole > 0 ? uMoleAt : vec2(9.0); o = mix(o, vec3(0.24, 0.13, 0.12), 1.0 - smoothstep(0.0009, 0.0014, length(r.xy - m)));
+  if (uTone > 0.0) { float up2 = r.y - 1.5098 + (abs(r.x) - 0.0452) * (abs(r.x) - 0.0452) * 15.0, u2 = abs(r.x) - 0.0452; o = mix(o, vec3(0.07, 0.05, 0.05), uTone * band(up2, -0.006, -0.0012 + 0.05 * max(0.0, u2)) * step(-0.0175, u2) * step(u2, 0.026)); }      // liner along the upper lid
+  if (uTone > 0.0) { vec2 q = vec2(abs(r.x), r.y); o = mix(o, o * vec3(0.93, 0.60, 0.55), 0.50 * uTone * smoothstep(0.0050, 0.0, abs(length((q - vec2(0.047, 1.4925)) / vec2(1.45, 1.0)) - 0.0140)) * step(0.030, q.x)); }      // reddened lids all round the eye
   vec2 b = (vec2(abs(r.x), r.y) - vec2(0.040, 1.4640)) / vec2(0.024, 0.0105); return mix(o, o * vec3(1.0, 0.66, 0.67), uRosy * exp(-dot(b, b))); }
 
 // --- drawn folds: flat shadows with one clear edge, laid out by hand in rest coordinates like the shadows in the drawings ---
@@ -96,7 +99,7 @@ float folds(vec3 r, vec3 n, float arm, vec2 lk) {
   if (top && (uKind != 11 || lk.x < 0.5)) {
     float wob = 0.10 * sin(y * 52.0 + 2.0 * sin(y * 23.0)) + 0.05 * sin(y * 131.0); s = edge((turn + 0.04 + wob) * 0.05);
     if (f > 0.5) {
-      float line = 1.146 - 2.1 * ax * exp(-ax * 24.0) * 0.35 + 3.4 * max(0.0, ax - 0.055) * max(0.0, ax - 0.055) * 2.0, deep = 0.017 + 0.010 * sin(ax * 70.0 + clamp(r.x / 0.03, -1.0, 1.0)) + 0.10 * max(0.0, ax - 0.05) + 0.010 * clamp(r.x / 0.03, -1.0, 1.0);
+      float line = 1.146 - 2.1 * ax * exp(-ax * 24.0) * 0.35 + 3.4 * max(0.0, ax - 0.055) * max(0.0, ax - 0.055) * 2.0, deep = 0.017 + 0.010 * sin(ax * 70.0 + clamp(r.x / 0.03, -1.0, 1.0)) + 0.10 * max(0.0, ax - 0.05) + 0.010 * clamp(r.x / 0.03, -1.0, 1.0); if (uTone > 0.0 && uKind == 0) deep += 0.022 * uTone;
       if (uStyle == 4 && uKind == 11) { float arch = 1.176 - 9.0 * (ax - 0.060) * (ax - 0.060) + 0.004 * side; s = max(s, edge(y - arch) * step(1.050, y)); s *= 1.0 - wedge(vec2(r.x, y), vec2(-0.004, 1.134), vec2(0.062, 1.168), 0.0045, 0.004); }
       else s = max(s, edge(max(y - line, line - deep - y)) * step(0.01, uUnder));
       s = max(s, wedge(p, vec2(0.140, 1.262), vec2(0.072 + 0.008 * side, 1.243), 0.0055, 0.004)); s = max(s, wedge(p, vec2(0.140, 1.238), vec2(0.092 - 0.010 * side, 1.196), 0.0045, -0.004));
@@ -119,8 +122,14 @@ float folds(vec3 r, vec3 n, float arm, vec2 lk) {
       s = max(s, wedge(p, vec2(0.040, 0.520), vec2(0.105, 0.500 + 0.006 * side), 0.0060, -0.004)); s = max(s, wedge(p, vec2(0.130, 0.488), vec2(0.066, 0.470), 0.0060, 0.004)); s = max(s, wedge(p, vec2(0.044, 0.470), vec2(0.100, 0.444), 0.0050, -0.003)); s = max(s, wedge(p, vec2(0.128, 0.150), vec2(0.066, 0.165), 0.0060, 0.004)); s = max(s, wedge(p, vec2(0.046, 0.125), vec2(0.106, 0.130), 0.0055, 0.004)); }
     if (uKind == 10 && uBottom == 5) { s = max(s, wedge(p, vec2(0.155, 0.945), vec2(0.050 + 0.02 * side, 0.925), 0.0055, -0.004)); s = max(s, wedge(p, vec2(0.155, 0.900), vec2(0.075 - 0.02 * side, 0.868), 0.0055, 0.004)); s = max(s, wedge(p, vec2(0.150, 0.800), vec2(0.060, 0.822), 0.0050, 0.004)); } }
   return s; }
+// skin of the neck and chest: the jaw's shadow falls to one side, collar bones as two short lines
+vec3 neckline(vec3 c, vec3 r, vec3 n) {
+  if (r.y < 1.20 || r.z < -0.03) return c; vec2 p = vec2(abs(r.x), r.y); float s = edge(1.372 + 0.62 * r.x + 0.010 * sin(r.x * 60.0) - r.y) * step(1.320, r.y); s = max(s, edge(1.400 + 0.10 * abs(r.x) - r.y)) * step(-0.030, r.z);
+  float bone = max(wedge(p, vec2(0.012, 1.3390), vec2(0.082, 1.3560), 0.0016, -0.0050), 0.7 * wedge(p, vec2(0.010, 1.3400), vec2(0.022, 1.3720), 0.0012, 0.003));
+  return c * mix(vec3(1.0), vec3(0.72, 0.40, 0.33), max(0.95 * s, 0.85 * bone) * uTone) * mix(vec3(1.0), mix(vec3(0.86, 0.70, 0.64), vec3(1.0), smoothstep(-0.30, 0.45, dot(n, vec3(-0.10, 0.45, 0.80)))), uTone); }
 vec3 folded(vec3 c, vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {      // c is linear
-  bool cami = uKind == 0 && uTop == 5 && r.y > 0.95 && arm < 0.5 && topMask(r, arm, 5) > 0.5; if (!(uKind == 11 || uKind == 10 || uKind == 14 && lk.x < 1.5 || cami)) return c;
-  uv0 = uv; if (uKind == 11 && uStyle == 4 && lk.x < 1.5) return c * mix(vec3(1.0), mix(vec3(0.54, 0.47, 0.64), vec3(0.42, 0.47, 0.60), smoothstep(0.35, 0.75, dot(c, LUM))), folds(r, n, arm, lk));
-  return c * mix(vec3(1.0), mix(vec3(0.54, 0.47, 0.64), vec3(0.64, 0.62, 0.77), smoothstep(0.35, 0.75, dot(c, LUM))), folds(r, n, arm, lk)); }
+  bool cami = uKind == 0 && uTop == 5 && r.y > 0.95 && arm < 0.5 && topMask(r, arm, 5) > 0.5; if (!(uKind == 11 || uKind == 10 || uKind == 14 && lk.x < 1.5 || cami)) return uTone > 0.0 && uKind == 0 && arm < 0.5 ? neckline(c, r, n) : c;
+  uv0 = uv; c *= mix(vec3(1.0), mix(vec3(0.50, 0.48, 0.47), vec3(1.10), smoothstep(-0.50, 0.75, dot(n, vec3(-0.10, 0.60, 0.72)))), uTone);      // painted, not flat: a wash from light to shade
+  if (uKind == 11 && uStyle == 4 && lk.x < 1.5) return c * mix(vec3(1.0), mix(vec3(0.54, 0.47, 0.64), vec3(0.42, 0.47, 0.60), smoothstep(0.35, 0.75, dot(c, LUM))), folds(r, n, arm, lk));
+  return c * mix(vec3(1.0), tint(mix(vec3(0.54, 0.47, 0.64), vec3(0.64, 0.62, 0.77), smoothstep(0.35, 0.75, dot(c, LUM)))), folds(r, n, arm, lk)); }
 `;
