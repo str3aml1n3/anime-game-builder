@@ -13,7 +13,7 @@ const c = (h) => new THREE.Color(h);       // sRGB hex -> linear working colour
 export const shared = {                      // one set of uniforms for the whole figure
   cHair: { value: c('#7a48b0') }, cHairTip: { value: c('#7a48b0') }, cEye: { value: c('#9a5fc4') }, cSkin: { value: c('#ffe6dc') },
   cMain: { value: c('#4c1f8f') }, cSecond: { value: c('#ffffff') }, cGold: { value: c('#e8b647') }, cTop: { value: c('#f7f7fb') }, cLeg: { value: c('#4c1f8f') }, cShoe: { value: c('#4c1f8f') }, cBottom: { value: c('#6a38c4') }, cJacket: { value: c('#3a4560') }, cBelt: { value: c('#5a3a28') },
-  uStyle: { value: 0 }, uHemY: { value: 0.9 }, uEnd: { value: 1 }, uTop: { value: 0 }, uLeg: { value: 0 }, uBottom: { value: 0 }, uGlove: { value: 1 }, uShoe: { value: 0 }, uSlit: { value: 0 }, uSoft: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uLook: { value: new THREE.Vector2() }, uIris: { value: 1 }, uBlush: { value: 0 }, uKeep: { value: new THREE.Vector4(1, 1, 1, 1) }, uFringe: { value: 0 }, uCap: { value: 0 },
+  uStyle: { value: 0 }, uHemY: { value: 0.9 }, uEnd: { value: 1 }, uTop: { value: 0 }, uLeg: { value: 0 }, uBottom: { value: 0 }, uGlove: { value: 1 }, uShoe: { value: 0 }, uSlit: { value: 0 }, uTorso: { value: null }, uFrom: { value: [0, 1, 2].map(() => new THREE.Matrix4()) }, uBack: { value: [0, 1, 2].map(() => new THREE.Matrix4()) }, uCapsA: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -9, 0, 0.01)) }, uCapsB: { value: Array.from({ length: 6 }, () => new THREE.Vector3(0, -9, 0)) }, uSoft: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uLook: { value: new THREE.Vector2() }, uIris: { value: 1 }, uBlush: { value: 0 }, uKeep: { value: new THREE.Vector4(1, 1, 1, 1) }, uFringe: { value: 0 }, uCap: { value: 0 },
   uSway: { value: new THREE.Vector3() }, uHip: { value: new THREE.Vector3() }, uSwirl: { value: 0 }, uFall: { value: [new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, -1, 0)] },
   uArmA: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uArmB: { value: [new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 1, 0)] }, uArmN: { value: [new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 0, -1)] },      // upper arms: shoulder + radius, elbow, the way hair gives way
   uLight: { value: new THREE.Vector3(0.45, 0.6, 0.66).normalize() }, uShade: { value: 1 },
@@ -193,6 +193,16 @@ vec3 drape(vec3 p) {
   }
   return p;
 }`;
+// every point of a strand stays outside her arms and her clothed torso (outline.js). Inside points are not all put on one depth: the deeper one stays the deeper one, or the edge lines flicker through
+const CLEAR = /* glsl */`
+uniform sampler2D uTorso; uniform mat4 uFrom[3], uBack[3]; uniform vec4 uCapsA[6]; uniform vec3 uCapsB[6];
+float outside(float r, float need, float g) { return r < need ? need + g * g / (g + need - r) : r + g * exp((need - r) / 0.030); }
+vec3 clear(vec3 p) {
+  for (int i = 0; i < 6; i++) { vec3 a = uCapsA[i].xyz, e = uCapsB[i] - a, c = a + e * clamp(dot(p - a, e) / max(dot(e, e), 1e-6), 0.0, 1.0), d = p - c; float l = max(length(d), 1e-4), R = uCapsA[i].w; if (l < R + 0.06) p = c + d / l * outside(l, R, 0.006); }
+  vec3 q = (uBack[2] * vec4(p, 1.0)).xyz; float w = smoothstep(1.00, 1.12, q.y); vec3 h = mix((uBack[0] * vec4(p, 1.0)).xyz, (uBack[1] * vec4(p, 1.0)).xyz, smoothstep(0.93, 1.01, q.y)); q = mix(h, q, w); if (q.y > 1.385 || q.y < 0.79) return p;
+  vec2 f = q.xz - vec2(0.0, 0.028); float r = max(length(f), 1e-4); vec2 t = texture2D(uTorso, vec2(atan(f.x, f.y) / 6.2831853 + 0.5 / 48.0, (clamp((q.y - 0.80) / 0.585, 0.0, 1.0) * 39.0 + 0.5) / 40.0)).xy; if (r > t.x + 0.09) return p;
+  float k = (outside(r, t.x, 0.009) - r) / (1.0 + t.y * t.y) * (1.0 - smoothstep(1.355, 1.385, q.y)) * smoothstep(0.79, 0.83, q.y); vec3 d = vec3(f.x / r, -t.y, f.y / r) * k; mat3 B = mat3(uFrom[0]) * (1.0 - smoothstep(0.93, 1.01, q.y)) + mat3(uFrom[1]) * smoothstep(0.93, 1.01, q.y); return p + (B * (1.0 - w) + mat3(uFrom[2]) * w) * d;
+}`;
 // a big shirt lags behind her: uSway = how far the hem is left behind (metres), uSwirl = the turn it still has to make. Towards the body it only goes as far as there is room
 const SWAY = /* glsl */`
 uniform vec3 uSway, uHip; uniform float uSwirl, uWide;
@@ -220,6 +230,9 @@ const VERT_MAIN = /* glsl */`
   #ifdef DRAPED
   transformed = drape(transformed);
   #endif
+  #ifdef CLEARS
+  transformed = clear(transformed);
+  #endif
   #ifdef SWAYS
   #ifdef USE_SKINNING
   transformed = hang(transformed, (bindMatrixInverse * (skinMatrix * (bindMatrix * vec4(0.0, -aHang, 0.0, 0.0)))).xyz);
@@ -236,7 +249,7 @@ const CLIP = /* glsl */`uniform vec4 uClip; uniform vec4 uHide; uniform int uCap
   bool cut(vec3 r) { return worn(r) || r.y < uClip.x || r.y > uClip.y || (uCap == 2 && r.y < 1.405) || (uCap == 1 && r.y < 1.424 + 0.022 * smoothstep(0.02, 0.10, abs(r.x))); }`;
 
 const SOFT = `#define SOFT\nuniform vec3 uSoft[2];\n`;      // the chest follows her movement a moment late, clothes and all (soften() in model.js)
-const vert = (kind) => (kind === KIND.skin || kind === KIND.cloth || kind === KIND.top ? SOFT : '') + (kind === KIND.hair ? `#define DRAPED\n${VERT_PAR}${DRAPE}` : kind === KIND.top ? `#define SWAYS\n${VERT_PAR}${SWAY}${HANG}` : VERT_PAR);
+const vert = (kind) => (kind === KIND.skin || kind === KIND.cloth || kind === KIND.top ? SOFT : '') + (kind === KIND.hair ? `#define DRAPED\n#define CLEARS\n${VERT_PAR}${DRAPE}${CLEAR}` : kind === KIND.lock ? `#define CLEARS\n${VERT_PAR}${CLEAR}` : kind === KIND.top ? `#define SWAYS\n${VERT_PAR}${SWAY}${HANG}` : VERT_PAR);
 export function toonMaterial(map, kind, isCap) {
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide, uniforms: { ...shared, uCap: isCap ? shared.uCap : { value: 0 }, map: { value: map }, uKind: { value: kind }, uWide: { value: 0 }, uRobe: { value: 0 }, uClip: { value: new THREE.Vector4(-9, 9, 0, 0) }, uHide: { value: new THREE.Vector4(-9, 9, -9, 0) } },
