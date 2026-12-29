@@ -18,4 +18,4 @@ export function bodyShape(p, s, arm) {
   if (!s?.body || p.y > NECK + 0.03) return p; const f = sm(-0.02, 0.07, p.z), k = row(s.body, p.y, 2) * (1 - f) + row(s.body, p.y, 1) * f; p.x *= 1 + (k - 1) * (1 - Math.min(1, arm * 1.6)); p.y += rise(s, p.y) * (1 - Math.min(1, arm * 1.6)); return p;
 }
 // a higher or lower waistline: metres up at each height
-export const rise = (s, y, skirt = false) => (s?.rise ? row(s.rise, y) : 0) + (skirt && s?.high ? s.high : 0);
+export const rise = (s, y, skirt = false) => (s?.rise ? row(s.rise, y) : 0) + (skirt && s?.high ? s.high * Math.min(1, Math.max(0, (y - 0.80) / 0.14)) : 0);      // only its upper part is drawn up, over the hips it stays as it falls

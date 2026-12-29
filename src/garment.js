@@ -5,7 +5,7 @@ import * as THREE from 'three';
 
 const HALF = 26, SEAM = 9, ZC = 0.022, TOP = 0.972, CROTCH = 0.803, LEGC = 0.084;
 // hide = the leg below this height is seen, the rest is inside the cloth
-export const CUTS = { hoops: { hem: 0.575, step: 0.012, hide: 0.60 }, pencil: { hide: 0.665 }, shorts: { hem: 0.715, step: 0.011, hide: 0.735 }, trousers: { hem: 0.098, step: 0.018, hide: 0.135 }, tucked: { hem: 0.688, step: 0.012, hide: 0.720 } };
+export const CUTS = { hoops: { hem: 0.575, step: 0.012, hide: 0.60 }, pencil: { hide: 0.800 }, shorts: { hem: 0.715, step: 0.011, hide: 0.735 }, trousers: { hem: 0.098, step: 0.018, hide: 0.135 }, tucked: { hem: 0.688, step: 0.012, hide: 0.720 } };
 CUTS.belt = CUTS.shorts;      // the belt is laid round the waist of the same cut
 export const cutOf = (o) => (['shorts', 'hoops', 'pencil'].includes(o.bottom) ? o.bottom : o.bottom === 'trousers' ? (o.legs === 'boots' ? 'tucked' : 'trousers') : null);
 
