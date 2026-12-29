@@ -3,6 +3,7 @@
 Newest first. What was looked at, what was taken, what is worth trying.
 
 ## 2026-12-29
+- Layered clothes: Roblox and others hide the surfaces an outer layer covers ([hidden surface removal for layered clothing](https://patents.google.com/patent/US12190427), a patent, so not copied); avatar makers on X do the same by hand, [deleting the body mesh under a garment](https://x.com/usa_tewi_inaba/status/1830085443788161098). Our older `uHide` rule now also trims the shirt inside a jacket.
 - [Open Shoe Designer](https://sourceforge.net/projects/openshoedesigner/) (read about only, nothing taken): shoes are built round a last, a smooth stand-in for the foot. `shoes.js` makes its last from the outline of all of the foot above each height, which irons out the base mesh's heel and arch.
 - X: [Nyanneco Shoelace Tool](https://x.com/CGWjp/status/1990910952565584023), a Blender add-on for modelled laces. Ours are painted; real ones would be a later step.
 - [GarmentCode](https://arxiv.org/html/2306.03642v2) (sewing patterns as parametric parts that share an edge; read only, no code taken): our shirt collar is likewise a part driven by the neck edge. It is a stand plus a leaf that walks down the measured slope of the shoulders for a set length (`shirtCollar()`).

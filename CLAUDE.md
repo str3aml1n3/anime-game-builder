@@ -25,6 +25,7 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - Shirt collar (`shirtCollar()` in tops.js) lies on a table of the skin's reach round the neck (`neckline()`): the neck leans and the chest slopes, a plain ring sinks into it. The sweep must run in the same direction as the other collars or its normals point inwards.
 - Trousers under a loose top are sorted 4 cm deeper near the hem (`place()` in paint.js, `uClip.zw`), so the hem wins in a run. A plain GLB viewer has no such rule.
 - Sneakers (`shoes.js`): the leg starts at `SHOE.hide`; the exporter drops whole leg triangles below it (a half-hidden one stuck out of the heel). They replace the painted heels only when no boots are worn (`uShoe`).
+- Top variants are named `style-fit` (`long`, `belt` over a skirt, `tuck` into trousers); ask `hemOf(name)` for the hem, not `STYLES[..].hem`. The belt (`layBelt()` in garment.js) is strips laid on the trousers' waist rings; `aLock.x` = leather, loop or metal. A negative `uClip.w` sorts a shirt's collar points over the jacket and its back inside it.
 - Atlas bake: tiny triangles miss every pixel centre, so it is painted several times with small shifts, then grown 14 px. Check with `tools/check/export.js`.
 
 ## Paid and shared services

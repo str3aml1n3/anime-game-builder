@@ -13,10 +13,11 @@ export const STYLES = {
   jacket: { id: 2, hem: [0.925, 0.985], sleeve: 0.955, ease: 0.021, arm: [0.017, 0.019], fall: 0.13, neck: 1.22, cuff: true, open: true, collar: true },
   shirt: { id: 3, hem: [0.888, 0.985], sleeve: 0.965, ease: 0.013, arm: [0.010, 0.017], fall: 0.10, neck: 0.86, cuff: true, plain: true, points: true },
 };
-export const topName = (style, o) => `${style}-${o.bottom === 'skirt' || o.bottom === 'long' ? 'belt' : 'long'}`;
+export const topName = (style, o) => `${style}-${o.bottom === 'skirt' || o.bottom === 'long' ? 'belt' : style === 'shirt' && o.tuck ? 'tuck' : 'long'}`;
+export const TUCK = 0.952, hemOf = (name) => { const [style, fit] = name.split('-'); return fit === 'tuck' ? TUCK : STYLES[style].hem[fit === 'belt' ? 1 : 0]; };
 
 export function cutTop(s, S, index, name) {
-  const [style, fit] = name.split('-'), st = STYLES[style], belt = fit === 'belt', hem = st.hem[belt ? 1 : 0], N = s.part.length;
+  const [style, fit] = name.split('-'), st = STYLES[style], belt = fit === 'belt', tuck = fit === 'tuck', hem = hemOf(name), N = s.part.length;
   // ---- cut: a list of corners [x, y, z, arm, weights as {joint: w}], welded by place
   const P = [], key = new Map(), of = (i) => { const p = [S.p[i * 3], S.p[i * 3 + 1], S.p[i * 3 + 2]], k = p.map((v) => Math.round(v * 2e4)).join(); if (!key.has(k)) { const w = {}; for (let c = 0; c < 4; c++) { const v = s.sw.array[i * 4 + c]; if (v) w[s.si.array[i * 4 + c]] = v; } key.set(k, P.length); P.push({ p, a: s.arm[i], w }); } return key.get(k); };
   let tri = []; for (let k = 0; k < index.length; k += 3) { const t = [of(index[k]), of(index[k + 1]), of(index[k + 2])]; if (t[0] !== t[1] && t[1] !== t[2] && t[0] !== t[2]) tri.push(t); }
@@ -31,25 +32,25 @@ export function cutTop(s, S, index, name) {
   const T = V.map((v) => armT(v.p[0], v.p[1])), far = V.map((v, i) => { const [x, y, z] = v.p, d = []; if (v.a < 0.5) { d.push(y - hem, Math.max(0, neckR(v.p)) * 0.058 * st.neck); if (st.open && z > 0.03) d.push(Math.abs(x) - gap(y)); } else d.push((st.sleeve - T[i]) * DL); return Math.max(0, Math.min(...d)); });
   // ---- the outline the torso hangs in
   const rows = [], Y0 = hem - 0.01, dy = 0.012, pts = []; for (let i = 0; i < N; i++) { const q = s.part[i]; if (q === 'body' && s.arm[i] < 0.5) pts.push([S.p[i * 3], S.p[i * 3 + 1], S.p[i * 3 + 2]]); else if ((q === 'legL' || q === 'legR') && s.p0[i * 3 + 1] < 0.885) pts.push([s.p0[i * 3], s.p0[i * 3 + 1], s.p0[i * 3 + 2]]); }
-  for (let y = Y0; y < 1.36; y += dy) rows.push(reach(pts.filter((p) => Math.abs(p[1] - y) < 0.011 && Math.abs(p[0]) < 0.15).map((p) => [p[0], p[2]]), 0, ZC)); blur(rows, 2);
+  for (let y = Y0; y < 1.36; y += dy) rows.push(reach(pts.filter((p) => Math.abs(p[1] - y) < 0.011 && Math.abs(p[0]) < 0.15).map((p) => [p[0], p[2]]), 0, ZC)); blur(rows, 2); const skin = rows.map((r) => r.slice());
   for (let r = rows.length - 2 - Math.round(0.12 / dy); r >= 0; r--) for (let k = 0; k < DIR; k++) rows[r][k] = Math.max(rows[r][k], rows[r + 1][k] - dy * st.fall); blur(rows, 3);
-  const R = (y, a) => { const t = clamp((y - Y0) / dy, 0, rows.length - 1.001), i = Math.floor(t); return at(rows[i], a) + (at(rows[i + 1], a) - at(rows[i], a)) * (t - i); };
+  const R = (y, a, rows_ = rows) => { const t = clamp((y - Y0) / dy, 0, rows.length - 1.001), i = Math.floor(t); return at(rows_[i], a) + (at(rows_[i + 1], a) - at(rows_[i], a)) * (t - i); };
   const nrm = () => { const M = V.map(() => [0, 0, 0]); for (const t of tri) { const [a, b, c] = t.map((i) => V[i].p), u = [0, 1, 2].map((k) => b[k] - a[k]), w = [0, 1, 2].map((k) => c[k] - a[k]), m = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; for (const i of t) for (let k = 0; k < 3; k++) M[i][k] += m[k]; } return M.map((m) => { const l = Math.hypot(...m) || 1; return m.map((x) => x / l); }); };
   const spread = (F, rounds) => { for (let r = 0; r < rounds; r++) { const old = F.map((x) => [...x]); F.forEach((x, i) => { if (adj[i].length) for (let c = 0; c < x.length; c++) { let m = 0; for (const j of adj[i]) m += old[j][c]; x[c] += (m / adj[i].length - x[c]) * 0.6; } }); } return F; };
   const n0 = spread(nrm(), 6), rest = V.map((v) => [...v.p]), band = st.cuff && !st.plain ? 0.045 : 0;
   const move = V.map((v, i) => { const [x, y, z] = v.p, a = sm(0.05, 0.75, v.a), up = sm(1.235, 1.325, y), t = T[i];
     // torso: out to the hanging outline; a ribbed hem gathers it again
-    const ang = Math.atan2(x, z - ZC), r = Math.hypot(x, z - ZC) || 1e-6, want = R(y, ang) + st.ease + (belt ? 0.024 * sm(hem + 0.10, hem, y) : (st.points ? 0.016 : 0.010) * sm(1.02, 0.94, y)) - (band ? 0.010 * (1 - sm(0, band * 1.15, y - hem)) : 0), g = Math.max(0.003, want - r), T3 = [Math.sin(ang) * g, 0, Math.cos(ang) * g], thin = Math.min(1, Math.max(0, neckR(v.p)) * 1.6 + 0.45), S3 = n0[i].map((c) => c * (st.ease * 0.72) * thin);
+    const ang = Math.atan2(x, z - ZC), r = Math.hypot(x, z - ZC) || 1e-6, want0 = R(y, ang) + st.ease + (tuck ? 0.007 * sm(1.08, 1.01, y) : (belt ? 0.024 * sm(hem + 0.10, hem, y) : (st.points ? 0.016 : 0.010) * sm(1.02, 0.94, y)) ) - (band ? 0.010 * (1 - sm(0, band * 1.15, y - hem)) : 0), inn = tuck ? sm(1.005, 0.976, y) : 0, want = want0 + (R(y, ang, skin) + 0.0015 - want0) * inn, g = Math.max(inn ? 0.001 : 0.003, want - r), T3 = [Math.sin(ang) * g, 0, Math.cos(ang) * g], thin = Math.min(1, Math.max(0, neckR(v.p)) * 1.6 + 0.45), S3 = n0[i].map((c) => c * (st.ease * 0.72) * thin);
     // arm: away from the arm's own axis, wider towards the opening, gathered at a cuff
     const open = clamp(t / st.sleeve), e = (st.arm[0] + (st.arm[1] - st.arm[0]) * open - (st.cuff ? 0.011 * sm(st.sleeve - 0.12, st.sleeve - 0.06, t) : 0)) * (0.8 + 0.2 * sm(0, 0.2, t)), sx = Math.sign(x), cx = sx * (A[0] + D[0] * t), cy = A[1] + D[1] * t, q = [x - cx, y - cy, z - ARMZ], l = Math.hypot(...q) || 1, A3 = [0, 1, 2].map((c) => (q[c] / l * 0.75 + n0[i][c] * 0.25) * e);
     return [0, 1, 2].map((c) => (T3[c] * (1 - up) + S3[c] * up) * (1 - a) + A3[c] * a); });
   spread(move, 9); V.forEach((v, i) => { for (let c = 0; c < 3; c++) v.p[c] += move[i][c]; });
   for (let r = 0; r < 14; r++) { const old = V.map((v) => [...v.p]); V.forEach((v, i) => { if (rim[i].length > 2 || (rim[i].length && r > 4)) return; for (const c of rim[i].length ? [0, 2] : [0, 1, 2]) { let m = 0; for (const j of adj[i]) m += old[j][c]; v.p[c] += (m / adj[i].length - v.p[c]) * 0.45; } }); }
   // never closer to the skin than a few millimetres
-  V.forEach((v, i) => { const d = [0, 1, 2].reduce((m, c) => m + (v.p[c] - rest[i][c]) * n0[i][c], 0), min = Math.max(st.id === 2 ? 0.011 : 0.006, 0.8 * [0, 1, 2].reduce((m, c) => m + move[i][c] * n0[i][c], 0)); if (d < min) for (let c = 0; c < 3; c++) v.p[c] += n0[i][c] * (min - d); });
+  V.forEach((v, i) => { const d = [0, 1, 2].reduce((m, c) => m + (v.p[c] - rest[i][c]) * n0[i][c], 0), min = Math.max(st.id === 2 ? 0.011 : tuck ? 0.0015 + 0.0045 * sm(0.98, 1.0, rest[i][1]) : 0.006, 0.8 * [0, 1, 2].reduce((m, c) => m + move[i][c] * n0[i][c], 0)); if (d < min) for (let c = 0; c < 3; c++) v.p[c] += n0[i][c] * (min - d); });
   // below the waist the cloth lies on the thighs: take part of their weights, or a raised leg comes through the hem
   const leg = []; for (let i = 0; i < N; i++) if (s.part[i] === 'legL' && s.p0[i * 3 + 1] > 0.84 && s.p0[i * 3 + 1] < 0.93) leg.push(i); const flip = s.joints.map((n) => s.joints.indexOf(n.replace(/([LR])$/, (x) => (x === 'L' ? 'R' : 'L'))));
-  if (!belt) for (const v of V) { const k = (st.points ? 0.97 : 0.85) * sm(0.99, 0.91, v.p[1]) * (v.a < 0.5 ? 1 : 0); if (!k) continue; const x = Math.abs(v.p[0]); let best = 0, bd = 9; for (const i of leg) { const d = (s.p0[i * 3] - x) ** 2 + (s.p0[i * 3 + 1] - Math.min(0.92, v.p[1])) ** 2 + (s.p0[i * 3 + 2] - v.p[2]) ** 2; if (d < bd) { bd = d; best = i; } }
+  if (!belt && !tuck) for (const v of V) { const k = (st.points ? 0.97 : 0.85) * sm(0.99, 0.91, v.p[1]) * (v.a < 0.5 ? 1 : 0); if (!k) continue; const x = Math.abs(v.p[0]); let best = 0, bd = 9; for (const i of leg) { const d = (s.p0[i * 3] - x) ** 2 + (s.p0[i * 3 + 1] - Math.min(0.92, v.p[1])) ** 2 + (s.p0[i * 3 + 2] - v.p[2]) ** 2; if (d < bd) { bd = d; best = i; } }
     const w = {}; for (const j in v.w) w[j] = v.w[j] * (1 - k); const side = 0.5 + 0.5 * sm(0, 0.05, x); for (let c = 0; c < 4; c++) { const j = s.si.array[best * 4 + c], y = s.sw.array[best * 4 + c] * k; if (!y) continue; const [a, b] = v.p[0] >= 0 ? [j, flip[j]] : [flip[j], j]; w[a] = (w[a] || 0) + y * side; w[b] = (w[b] || 0) + y * (1 - side); } v.w = w; }
   const joints = [...new Set(V.flatMap((v) => Object.keys(v.w)))], W = spread(V.map((v) => joints.map((j) => v.w[j] || 0)), 5), Nn = nrm();
   // ---- to a geometry: own texture layout (torso and sleeves unrolled), uv seams split
