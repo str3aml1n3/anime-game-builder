@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KIND, PART_KIND, TOPS, LEGS, BOTTOMS, shared, toonMaterial, lineMaterial, clothOffset } from './paint.js';
 import { build, UP } from './hair.js';
 import { MIRA } from './presets.js';
+import { CUTS, cutOf, cutBottoms } from './garment.js';
 import { Springs } from './springs.js';
 
 const NO_LINE = /^(eyes|lash|mouth|charms|crown|braces|trim|cuff.)$/, HER_HAIR = ['tail', 'loose'], ARM = /Arm|Hand|Thumb|Index|Middle|Ring|Pinky/;
@@ -55,18 +56,27 @@ class Figure {
 
   // ---------------------------------------------------------------- everything the panel sets
   apply(o, changed = 'all') {
-    this.o = o; const col = (u, h) => shared[u].value.set(h);
+    this.o = o; const cut = cutOf(o); if (cut) this.tailor(cut); const col = (u, h) => shared[u].value.set(h);
     col('cHair', o.hairColor); col('cHairTip', o.hairTip); col('cEye', o.eyeColor); col('cSkin', o.skin); col('cMain', o.main); col('cSecond', o.second); col('cGold', o.gold); col('cTop', o.topColor); col('cLeg', o.legColor); col('cShoe', o.shoeColor); col('cBottom', o.bottomColor);
     shared.uKeep.value.set(o.hairColor === MIRA.hairColor && o.hairTip === MIRA.hairTip, o.eyeColor === MIRA.eyeColor, o.main === MIRA.main, o.bottomColor === MIRA.bottomColor).multiplyScalar(1); shared.uFringe.value = o.fringe === 'hers' ? 0 : 1; shared.uTop.value = TOPS.indexOf(o.top); shared.uLeg.value = LEGS.indexOf(o.legs); shared.uBottom.value = BOTTOMS.indexOf(o.bottom); shared.uGlove.value = o.gloves ? 1 : 0; shared.uCap.value = UP.has(o.back) ? 1 : o.back === 'bob' ? 2 : 0;
     const skirt = o.bottom === 'skirt' || o.bottom === 'long', hers = o.top === 'hers', boots = o.legs === 'boots', trousers = o.bottom === 'trousers';
-    const show = { skirt, tulle: o.bottom === 'skirt' && o.frill, bow: o.bow, trim: hers, braces: hers && o.braces && skirt, crown: o.crown, cuffL: boots && !trousers, cuffR: boots && !trousers, fringe: o.fringe === 'hers', tail: o.back === 'hers', loose: o.back === 'hers' };
+    const show = { skirt, tulle: o.bottom === 'skirt' && o.frill, bow: o.bow, trim: hers, braces: hers && o.braces && skirt, crown: o.crown, cuffL: boots && !trousers, cuffR: boots && !trousers, ...Object.fromEntries(Object.keys(CUTS).map((n) => [n, n === cut])), fringe: o.fringe === 'hers', tail: o.back === 'hers', loose: o.back === 'hers' };
     for (const n in this.parts) this.parts[n].visible = show[n] ?? true;
     // charms = belt stars, boot stars and earrings in one part: keep the heights that belong to what she wears
     const c = this.parts.charms.material.uniforms.uClip.value; c.set(skirt ? (boots ? -9 : 0.8) : 1.2, 9, 0, 0); if (boots && trousers) c.x = 1.2;
-    for (const n of ['legL', 'legR']) this.parts[n].material.uniforms.uClip.value.y = o.bottom === 'long' ? 0.52 : 9;      // thighs would push through a long skirt mid-stride
+    for (const n of ['legL', 'legR']) this.parts[n].material.uniforms.uClip.value.y = cut ? CUTS[cut].hide : o.bottom === 'long' ? 0.52 : 9;      // thighs would push through a long skirt mid-stride
+    this.parts.body.material.uniforms.uClip.value.x = cut ? 0.940 : -9;      // hips and thighs are inside the cloth
     for (const l of this.lines) { const m = l.userData.of; l.visible = m.visible && o.outline; l.material.uniforms.uClip.value.copy(m.material.uniforms.uClip.value); }
     if (changed !== 'color') { this.reshape(); this.restyle(); }
     this.group.scale.setScalar(o.height / 166);
+  }
+
+  // shorts and trousers: made the first time they are worn, then kept
+  tailor(cut) {
+    if (this.parts[cut]) return; const from = this.parts.body, b = this.shapes.find((x) => x.geos.includes(from.geometry)), g = cutBottoms(b, cut), n = g.attributes.position.count, A = (k) => g.attributes[k];
+    const s = { pos: A('position'), nor: A('normal'), p0: A('position').array.slice(), n0: A('normal').array.slice(), joints: b.joints, si: A('skinIndex'), sw: A('skinWeight'), part: new Array(n).fill(cut), morph: [], geos: [g], arm: new Float32Array(n) };
+    s.aRest = new THREE.BufferAttribute(s.p0.slice(), 3); s.aRestN = new THREE.BufferAttribute(s.n0.slice(), 3); g.setAttribute('aRest', s.aRest); g.setAttribute('aRestN', s.aRestN); g.setAttribute('aArm', new THREE.BufferAttribute(s.arm, 1)); this.shapes.push(s);
+    const m = new THREE.SkinnedMesh(g, toonMaterial(this.map, KIND.pants)); m.name = cut; m.frustumCulled = false; m.userData.ownAtlas = true; from.parent.add(m); m.bind(from.skeleton, from.bindMatrix); this.parts[cut] = m; this.outline(m, KIND.pants); this.shapeKey = null;
   }
 
   // proportions: every bone scales its own segment (length and thickness), children move along; skinning blends the seams

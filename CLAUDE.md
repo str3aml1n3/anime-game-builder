@@ -20,6 +20,9 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - Morph textures are cached per geometry: after changing deltas call `geometry.dispose()`.
 - A hosted artifact blocks `<a download>`: `give()` in main.js uses the `downloads` capability there.
 
+- Shorts and trousers are own meshes (`garment.js`, built once per cut, own atlas in the export); body and legs inside them are clipped by `uClip`. No lips on open edges: their outline shell came out ragged, the edge line is painted.
+- Atlas bake: tiny triangles miss every pixel centre, so it is painted several times with small shifts, then grown 14 px. Check with `tools/check/export.js`.
+
 ## Paid and shared services
 - Meshy was declined by the user: don't spend its credits. If a Colab runtime is used, always stop it when done or on failure.
 - Artifact: `python3 tools/artifact.py /tmp/site` makes the copy to host (model as .json parts; the emulator answered 415 for .glb).

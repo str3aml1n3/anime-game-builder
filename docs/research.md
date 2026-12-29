@@ -3,6 +3,9 @@
 Newest first. What was looked at, what was taken, what is worth trying.
 
 ## 2026-12-29
+- [MeshTailor](https://discourse.threejs.org/t/meshtailor-fit-clothes-and-gear-onto-any-3d-body-in-the-browser/98266) (MIT per its page; read only): simulates a thinned net of ~2,600 points and lets the full garment follow the nearest net triangle. Worth trying for loose tops and long skirts.
+- [Robust skin weight transfer](https://www.dgp.toronto.edu/~rinat/projects/RobustSkinWeightsTransfer/preprint.pdf): copy weights only where the nearest skin is a sure match, spread the rest over the cloth. `garment.js` uses the simple form (nearest skin, then smoothing).
+- X, web search limited to x.com: nothing new on shorts beyond commission posts.
 - [pixiv/three-vrm](https://github.com/pixiv/three-vrm) (MIT): the VRM spring-bone model (inertia, rest direction, gravity, sphere/capsule colliders) and MToon's lit/shade split are the
   patterns behind `springs.js` and `paint.js` (own code). Its loader is the route to VRM export.
 - [M3-org/CharacterStudio](https://m3-org.github.io/characterstudio-docs/docs/about) (MIT): character = manifest of traits, colour picker, GLB/VRM export, logic apart from the UI. Same split here: a character is one flat settings object.

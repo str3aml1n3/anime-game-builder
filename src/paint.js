@@ -3,7 +3,7 @@
 // coordinates, so they follow the body whatever its proportions or pose. The same GLSL bakes a new atlas for the GLB export.
 import * as THREE from 'three';
 
-export const KIND = { skin: 0, hair: 1, eyes: 2, cloth: 3, lock: 4, leg: 5, glove: 6, head: 7, solid: 8, skirt: 9 };
+export const KIND = { skin: 0, hair: 1, eyes: 2, cloth: 3, lock: 4, leg: 5, glove: 6, head: 7, solid: 8, skirt: 9, pants: 10 };
 export const PART_KIND = { body: 0, glove: 6, bow: 3, trim: 3, legR: 5, legL: 5, cuffR: 3, cuffL: 3, skirt: 9, tulle: 9, charms: 3, cap: 1, fringe: 1, tail: 1, loose: 1, crown: 3, braces: 3, head: 7, eyes: 2, lash: 8, mouth: 8 };
 export const TOPS = ['hers', 'crop', 'tee', 'sweater', 'bodysuit'];
 export const LEGS = ['boots', 'knee', 'thighsocks', 'kneesocks', 'tights', 'bare'];
@@ -52,6 +52,13 @@ vec3 paint(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
     float s = 0.5 + 0.5 * sin(lk.x * 18.0 + sin(lk.x * 7.0) * 2.0), ring = band(lk.y + 0.02 * sin(lk.x * 31.0), 0.16, 0.24);
     vec3 col = sHair * mix(vec3(0.80, 0.75, 0.90), vec3(1.0), smoothstep(0.35, 0.55, s)); col = mix(col * vec3(0.72, 0.64, 0.86), col, smoothstep(-0.25, -0.15, n.y * 0.4 + n.z * 0.35 + 0.18));
     col = mix(col, vec3(1.0), 0.42 * ring * step(0.35, s)); return toL(col * mix(0.82, 1.0, smoothstep(0.0, 0.12, lk.y))); }
+  if (uKind == 10) {                             // shorts and trousers: waistband, fly, pockets, side seams, hem
+    vec3 b = toS(cBottom), d = b * vec3(0.66, 0.62, 0.74), col = cel(b, n, 0.60); float f = step(0.0, r.z), ax = abs(r.x);
+    float seam = 1.0 - smoothstep(0.004, 0.007, abs(lk.x - 0.5)), fly = f * step(ax, 0.0010) * band(r.y, 0.862, 0.950), flap = f * band(r.x, 0.0135, 0.0157) * band(r.y, 0.885, 0.950) + f * band(length(vec2(r.x, r.y - 0.885)), 0.0135, 0.0157) * step(r.y, 0.885) * step(0.0, r.x);
+    float pd = dot(vec2(ax, r.y) - vec2(0.075, 0.950), normalize(vec2(0.055, 0.050))), pocket = f * (1.0 - smoothstep(0.0009, 0.0017, abs(pd))) * band(r.y, 0.898, 0.950) * step(lk.x, 0.5);
+    col = mix(col, d, clamp(max(max(seam * step(r.y, 0.950), max(fly, flap)), max(pocket, max(band(r.y, 0.9485, 0.9505), band(lk.y, 0.0125, 0.0142)))), 0.0, 1.0));
+    col = mix(col, b * vec3(0.20, 0.17, 0.26), max(1.0 - smoothstep(0.0014, 0.0020, lk.y), smoothstep(0.9700, 0.9706, r.y)));      // drawn line along the open edges
+    return toL(col); }
   if (uKind == 1) return toL(uKeep.x < 0.5 ? swap(px, vec3(0.50, 0.31, 0.70), sHair) : px);
   float gold = smoothstep(0.42, 0.52, h.y) * smoothstep(0.055, 0.075, h.x) * (1.0 - smoothstep(0.16, 0.18, h.x));
   float vio = smoothstep(0.24, 0.34, h.y) * smoothstep(0.62, 0.66, h.x) * (1.0 - smoothstep(0.86, 0.90, h.x));
@@ -75,16 +82,16 @@ vec3 paint(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
       vec3 cloth = cel(uLeg == 1 ? sh : cl, n, 0.10); cloth = mix(cloth, uLeg == 1 ? sGold : mix(cl, vec3(1.0), 0.35), band(r.y, hem - 0.020, hem - 0.008));
       o = mix(o, cloth, m); if (uLeg != 1) { float top = 0.085 - 0.035 * smoothstep(0.0, 0.05, r.z); o = mix(o, cel(sh, n, 0.05), 1.0 - smoothstep(top - 0.001, top + 0.001, r.y)); }
       o = mix(o, sh * 0.42, 1.0 - smoothstep(0.010, 0.012, r.y)); }
-    float b = uBottom == 2 ? step(0.775, r.y) : uBottom == 3 ? step(uLeg == 0 ? 0.70 : 0.10, r.y) : 0.0; if (b > 0.0) o = cel(toS(cBottom), n, 0.10);
-    if (uBottom == 2) o = mix(o, toS(cBottom) * 0.7, band(r.y, 0.775, 0.783)); return toL(o); }
+    return toL(o); }
   if (uKind == 0) {
     float t = topMask(r, arm, uTop);
     if (uTop != 0) {
-      vec2 e = topEdges(uTop); vec3 tc = toS(cTop); o = bare; vec3 cloth = cel(tc, n, 0.08); float at = armT(r);
+      vec2 e = topEdges(uTop); vec3 tc = toS(cTop); o = bare; vec3 cloth = cel(tc, n, 0.50); float at = armT(r);
       vec3 rib = sMain; float hem = arm > 0.5 ? band(at, e.y - 0.05, e.y - 0.02) : (uTop == 4 ? 0.0 : band(r.y, e.x + 0.010, e.x + 0.020));
       if (uTop == 4) hem = band(r.y, 1.368, 1.40); cloth = mix(cloth, rib, hem); o = mix(o, cloth, t); }
-    if (r.y < 0.935 && arm < 0.5) { vec3 bc = uBottom >= 2 ? toS(cBottom) : uTop == 4 ? toS(cTop) : mix(px, swap(px, vec3(0.28, 0.13, 0.55), toS(cBottom)), 1.0 - uKeep.w); o = uBottom >= 2 || uTop == 4 ? cel(bc, n, 0.10) : bc; }
-    if (uBottom >= 2 && arm < 0.5) o = mix(o, toS(cBottom) * 0.62, band(r.y, 0.935, 0.965)); }
+    if (uTop == 0 && uBottom >= 2 && arm < 0.5 && r.y < 1.06) o = mix(o, bare, 1.0 - smoothstep(1.036, 1.056, r.y));      // her skirt's waistband is drawn on the body
+    if (r.y < 0.935 && arm < 0.5) { vec3 bc = uTop == 4 ? toS(cTop) : mix(px, swap(px, vec3(0.28, 0.13, 0.55), toS(cBottom)), 1.0 - uKeep.w); o = uTop == 4 ? cel(bc, n, 0.10) : bc; }
+  }
   return toL(o);
 }`;
 export const PAINT_GLSL = FUNCS;
@@ -135,9 +142,9 @@ void main() { if (cut(vRest)) discard; gl_FragColor = vec4(mix(vec3(0.047, 0.012
 }
 // atlas bake: the mesh is laid out by its UVs and painted once
 export function bakeMaterial(src) {
-  return new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthTest: false, depthWrite: false, uniforms: src.uniforms,
+  return new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthTest: false, depthWrite: false, uniforms: { ...src.uniforms, uGrow: { value: new THREE.Vector2() } },
     vertexShader: `attribute vec3 aRest, aRestN; attribute float aArm; attribute vec2 aLock; varying vec3 vRest, vRestN; varying float vArm; varying vec2 vUv2, vLock;
-uniform vec2 uGrow; void main() { vRest = aRest; vRestN = aRestN; vArm = aArm; vUv2 = uv; vLock = aLock; gl_Position = vec4(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, 0.0, 1.0); }`,
+uniform vec2 uGrow; void main() { vRest = aRest; vRestN = aRestN; vArm = aArm; vUv2 = uv; vLock = aLock; gl_Position = vec4(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, 0.0, 1.0); gl_Position.xy += uGrow; }`,
     fragmentShader: `precision highp float; varying vec3 vRest, vRestN; varying float vArm; varying vec2 vUv2, vLock; ${FUNCS}
 void main() { gl_FragColor = vec4(toS(paint(vUv2, vRest, normalize(vRestN), vArm, vLock)), 1.0); }` });
 }
@@ -149,11 +156,9 @@ export function clothOffset(part, x, y, z, arm, o) {
   if (part === 'body') {
     if (o.top === 'crop' || o.top === 'tee' || o.top === 'sweater') { const [hem, sl, k] = { crop: [1.085, 0.30, 0.005], tee: [0.90, 0.36, 0.005], sweater: [0.90, 0.985, 0.007] }[o.top];
       if (arm > 0.5) { if (t < sl) d = (k + 0.007 * Math.max(0, Math.min(1, t / sl))) * edge((sl - t) * 0.44); } else if (y > hem && y < 1.40) d = k * edge(y - hem) * (o.top === 'sweater' ? edge(1.40 - y) : edge((Math.hypot(x / 0.072, (y - 1.372) / 0.052) - 1) * 0.06)); }
-    if (y < 0.96 && arm < 0.5 && (o.bottom === 'shorts' || o.bottom === 'trousers')) d = Math.max(d, 0.004 * edge(0.96 - y));
   }
   if (part.startsWith('leg')) {
     if (o.legs === 'knee') d = 0.004 * edge(0.469 - y); if (o.legs === 'thighsocks') d = 0.0012 * edge(0.701 - y); if (o.legs === 'kneesocks') d = 0.0012 * edge(0.441 - y);
-    if (o.bottom === 'shorts' && y > 0.775) d = (0.004 + (0.91 - y) * 0.06) * edge(y - 0.775, 0.006); if (o.bottom === 'trousers' && y > (o.legs === 'boots' ? 0.70 : 0.10)) d = (0.006 + Math.max(0, 0.45 - y) * 0.035) * edge(y - (o.legs === 'boots' ? 0.70 : 0.10), 0.006);
   }
   return d;
 }
