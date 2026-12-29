@@ -3,6 +3,8 @@
 Newest first. What was looked at, what was taken, what is worth trying.
 
 ## 2026-12-29
+- [MakeHuman's MakeClothes](https://static.makehumancommunity.org/assets/creatingassets/makeclothes/clothes.html): clothes are tied to body faces and the body under them is hidden ("delete group"). `tops.js` does both: weights come from the cut skin, `uHide` drops the skin inside.
+- X: [a hoodie whose hood is invisible from inside, at 82k polygons](https://x.com/imgloomie/status/2041309472283406842): our cloth is drawn on both sides and joined to ~6k triangles.
 - [MeshTailor](https://discourse.threejs.org/t/meshtailor-fit-clothes-and-gear-onto-any-3d-body-in-the-browser/98266) (MIT per its page; read only): simulates a thinned net of ~2,600 points and lets the full garment follow the nearest net triangle. Worth trying for loose tops and long skirts.
 - [Robust skin weight transfer](https://www.dgp.toronto.edu/~rinat/projects/RobustSkinWeightsTransfer/preprint.pdf): copy weights only where the nearest skin is a sure match, spread the rest over the cloth. `garment.js` uses the simple form (nearest skin, then smoothing).
 - X, web search limited to x.com: nothing new on shorts beyond commission posts.

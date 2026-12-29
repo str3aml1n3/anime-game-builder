@@ -8,20 +8,20 @@ const HALF = 26, SEAM = 9, ZC = 0.022, TOP = 0.972, CROTCH = 0.803, LEGC = 0.084
 export const CUTS = { shorts: { hem: 0.715, step: 0.011, hide: 0.735 }, trousers: { hem: 0.098, step: 0.018, hide: 0.135 }, tucked: { hem: 0.688, step: 0.012, hide: 0.720 } };
 export const cutOf = (o) => (o.bottom === 'shorts' ? 'shorts' : o.bottom === 'trousers' ? (o.legs === 'boots' ? 'tucked' : 'trousers') : null);
 
-const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), sm = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), sm = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 function hull(P) {
   P.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const half = (L) => { const h = []; for (const p of L) { while (h.length > 1) { const [a, b] = [h[h.length - 2], h[h.length - 1]]; if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break; h.pop(); } h.push(p); } h.pop(); return h; };
   return [...half(P), ...half([...P].reverse())];
 }
 // distance from the centre to the hull in 72 directions; angle 0 = front (+z), growing towards +x
-const DIR = 72;
-function reach(P, cx, cz) {
+export const DIR = 72;
+export function reach(P, cx, cz) {
   const H = hull(P), out = new Float32Array(DIR); for (let i = 0; i < DIR; i++) { const a = i / DIR * 2 * Math.PI, dx = Math.sin(a), dz = Math.cos(a);
     for (let k = 0; k < H.length; k++) { const p = H[k], q = H[(k + 1) % H.length], ex = q[0] - p[0], ez = q[1] - p[1], det = dx * ez - dz * ex; if (Math.abs(det) < 1e-9) continue; const px = p[0] - cx, pz = p[1] - cz, t = (px * ez - pz * ex) / det, u = (px * dz - pz * dx) / det; if (t > 0 && u >= -1e-6 && u <= 1 + 1e-6) out[i] = Math.max(out[i], t); } }
   return out;
 }
-const at = (r, a) => { const t = ((a / (2 * Math.PI)) % 1 + 1) % 1 * DIR, i = Math.floor(t); return r[i % DIR] + (r[(i + 1) % DIR] - r[i % DIR]) * (t - i); };
-const blur = (rows, n) => { for (let k = 0; k < n; k++) { const c = rows.map((r) => r.slice()); for (let y = 0; y < rows.length; y++) { const a = c[Math.max(0, y - 1)], b = c[Math.min(rows.length - 1, y + 1)]; for (let i = 0; i < DIR; i++) rows[y][i] = c[y][i] * 0.4 + (a[i] + b[i]) * 0.2 + (c[y][(i + 1) % DIR] + c[y][(i + DIR - 1) % DIR]) * 0.1; } } };
+export const at = (r, a) => { const t = ((a / (2 * Math.PI)) % 1 + 1) % 1 * DIR, i = Math.floor(t); return r[i % DIR] + (r[(i + 1) % DIR] - r[i % DIR]) * (t - i); };
+export const blur = (rows, n) => { for (let k = 0; k < n; k++) { const c = rows.map((r) => r.slice()); for (let y = 0; y < rows.length; y++) { const a = c[Math.max(0, y - 1)], b = c[Math.min(rows.length - 1, y + 1)]; for (let i = 0; i < DIR; i++) rows[y][i] = c[y][i] * 0.4 + (a[i] + b[i]) * 0.2 + (c[y][(i + 1) % DIR] + c[y][(i + DIR - 1) % DIR]) * 0.1; } } };
 
 // s: the figure's vertex arrays that hold body and legs; returns { geometry (rest space), joints as in s }
 export function cutBottoms(s, cut) {

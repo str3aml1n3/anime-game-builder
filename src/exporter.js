@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { bakeMaterial } from './paint.js';
+import { armT } from './tops.js';
 import { sample, applyPose } from './motion.js';
 
 function bake(renderer, meshes, size) {
@@ -20,7 +21,8 @@ function bake(renderer, meshes, size) {
 // only the vertices a part uses, without what its rules hide
 function compact(m) {
   const g = m.geometry, clip = m.material.uniforms.uClip?.value, cap = m.material.uniforms.uCap?.value, rest = g.attributes.aRest, map = new Map(), idx = [], ix = g.index.array;
-  const hid = (i) => { const y = rest.getY(i); return clip && (y < clip.x || y > clip.y) || cap === 2 && y < 1.405 || cap === 1 && y < 1.424 + 0.022 * Math.min(1, Math.max(0, (Math.abs(rest.getX(i)) - 0.02) / 0.08)); };
+  const hide = m.material.uniforms.uHide?.value, arm = g.attributes.aArm;
+  const hid = (i) => { const y = rest.getY(i); return hide && (arm.getX(i) > (hide.x > 0 ? 0.12 : 0.5) ? armT(rest.getX(i), y) < hide.x : y > hide.y && y < hide.z && Math.abs(rest.getX(i)) >= hide.w) || clip && (y < clip.x || y > clip.y) || cap === 2 && y < 1.405 || cap === 1 && y < 1.424 + 0.022 * Math.min(1, Math.max(0, (Math.abs(rest.getX(i)) - 0.02) / 0.08)); };
   for (let k = 0; k < ix.length; k += 3) { if (hid(ix[k]) && hid(ix[k + 1]) && hid(ix[k + 2])) continue; for (let c = 0; c < 3; c++) { const i = ix[k + c]; if (!map.has(i)) map.set(i, map.size); idx.push(map.get(i)); } }
   if (!idx.length) return null; const out = new THREE.BufferGeometry(), keys = [...map.keys()], take = (a) => { const n = a.itemSize, arr = new a.array.constructor(keys.length * n); keys.forEach((i, j) => { for (let c = 0; c < n; c++) arr[j * n + c] = a.array[i * n + c]; }); return new THREE.BufferAttribute(arr, n, a.normalized); };
   for (const n of ['position', 'normal', 'uv', 'skinIndex', 'skinWeight']) if (g.attributes[n]) out.setAttribute(n, take(g.attributes[n])); out.setIndex(idx);
