@@ -238,10 +238,15 @@ vec3 sway(vec3 p, vec3 n) {
 const HANG = /* glsl */`
 attribute float aHang; uniform vec3 uFall[2]; uniform float uRobe;
 vec3 hang(vec3 p, vec3 was) {
-  if (uRobe > 1.5 && aLock.x > 0.5 && aLock.x < 1.5 && uv.y > 0.66) return vec3(0.0, -50.0, 0.0);      // the neural cloth draws the sleeves
-  if (uRobe * aHang <= 0.0) return p; p += (aRest.x > 0.0 ? uFall[0] : uFall[1]) * aHang - was;
+  if (uRobe * aHang <= 0.0) return p; p += (aRest.x > 0.0 ? uFall[0] : uFall[1]) * aHang - was; if (uRobe > 1.5) return p;      // the neural cloth keeps them off the hips itself
   vec2 r = p.xz - uHip.xz; float l = length(r), R = 0.150 + 0.30 * clamp(uHip.y + 0.06 - p.y, 0.0, 0.26); return l < R && p.y < uHip.y + 0.10 ? vec3(uHip.x + r.x / max(l, 0.001) * R, p.y, uHip.z + r.y / max(l, 0.001) * R) : p;      // outside the hips and the skirt
 }`;
+// loose clothes with the neural cloth: a coarse sheet (neural.js) says how far each place is from where the skeleton puts it, and how its surface is turned
+const SHEET = /* glsl */`#define SHEET
+attribute vec3 aSheet, aShare; uniform highp sampler2D tSheet; uniform float uSheet;
+vec3 sheet(float down) { vec3 s = vec3(0.0); for (int k = 0; k < 3; k++) { int i = int(aSheet[k] + 0.5); s += aShare[k] * texelFetch(tSheet, ivec2(i % 64, i / 64 + int(down)), 0).xyz; } return s; }
+`;
+const NONE = new THREE.DataTexture(new Float32Array(4), 1, 1, THREE.RGBAFormat, THREE.FloatType); NONE.needsUpdate = true;
 const VERT_MAIN = /* glsl */`
   #include <beginnormal_vertex>
   #include <skinbase_vertex>
@@ -262,6 +267,9 @@ const VERT_MAIN = /* glsl */`
   #endif
   transformed = sway(transformed, normalize(objectNormal));
   #endif
+  #ifdef SHEET
+  if (uSheet > 0.5) { transformed += sheet(0.0); objectNormal = normalize(objectNormal + sheet(uSheet)); }
+  #endif
   #ifdef SOFT
   if (aArm < 0.5) { vec3 c = vec3(abs(aRest.x) - 0.062, aRest.y - 1.205, aRest.z - 0.085) / vec3(0.072, 0.074, 0.080); float k = exp(-dot(c, c)) * smoothstep(0.0, 0.06, aRest.z) * (1.0 - smoothstep(1.27, 1.31, aRest.y)); transformed += k * mix(uSoft[1], uSoft[0], smoothstep(-0.03, 0.03, aRest.x)); }
   #endif
@@ -272,10 +280,10 @@ const CLIP = /* glsl */`uniform vec4 uClip; uniform vec4 uHide; uniform int uCap
   bool cut(vec3 r) { return worn(r) || r.y < uClip.x || r.y > uClip.y || (uCap == 2 && r.y < 1.405) || (uCap == 1 && r.y < 1.424 + 0.022 * smoothstep(0.02, 0.10, abs(r.x)) + 0.045 * smoothstep(0.070, 0.105, abs(r.x)) * smoothstep(-0.05, -0.02, r.z)); }`;
 
 const SOFT = `#define SOFT\nuniform vec3 uSoft[2];\n`;      // the chest follows her movement a moment late, clothes and all (soften() in model.js)
-const vert = (kind) => (kind === KIND.skin || kind === KIND.cloth || kind === KIND.top ? SOFT : '') + (kind === KIND.hair ? `#define DRAPED\n#define CLEARS\n${VERT_PAR}${DRAPE}${CLEAR}` : kind === KIND.lock ? `#define CLEARS\n${VERT_PAR}${CLEAR}` : kind === KIND.top ? `#define SWAYS\n${VERT_PAR}${SWAY}${HANG}` : VERT_PAR);
+const vert = (kind) => (kind === KIND.skin || kind === KIND.cloth || kind === KIND.top ? SOFT : '') + (kind === KIND.top || kind === KIND.skirt || kind === KIND.hakama || kind === KIND.pants ? SHEET : '') + (kind === KIND.hair ? `#define DRAPED\n#define CLEARS\n${VERT_PAR}${DRAPE}${CLEAR}` : kind === KIND.lock ? `#define CLEARS\n${VERT_PAR}${CLEAR}` : kind === KIND.top ? `#define SWAYS\n${VERT_PAR}${SWAY}${HANG}` : VERT_PAR);
 export function toonMaterial(map, kind, isCap) {
   return new THREE.ShaderMaterial({
-    side: THREE.DoubleSide, uniforms: { ...shared, uCap: isCap ? shared.uCap : { value: 0 }, map: { value: map }, uKind: { value: kind }, uWide: { value: 0 }, uRobe: { value: 0 }, uClip: { value: new THREE.Vector4(-9, 9, 0, 0) }, uHide: { value: new THREE.Vector4(-9, 9, -9, 0) } },
+    side: THREE.DoubleSide, uniforms: { ...shared, uCap: isCap ? shared.uCap : { value: 0 }, map: { value: map }, uKind: { value: kind }, uWide: { value: 0 }, uRobe: { value: 0 }, tSheet: { value: NONE }, uSheet: { value: 0 }, uClip: { value: new THREE.Vector4(-9, 9, 0, 0) }, uHide: { value: new THREE.Vector4(-9, 9, -9, 0) } },
     vertexShader: `${vert(kind)}\nvoid main() {${VERT_MAIN}\n ${kind === KIND.skirt ? 'vec4 at = place(mv); if (dot(aRestN.xz, aRest.xz) < 0.0) { vec4 far = projectionMatrix * vec4(mv.xy, mv.z - 0.05, 1.0); at.z = far.z / far.w * at.w; } gl_Position = at; // the lining is sorted behind the cloth, bent pleats let it through' : 'gl_Position = place(mv);'}\n }`,
     fragmentShader: `precision highp float; varying vec3 vRest, vRestN, vN, vView; varying float vArm; varying vec2 vUv2, vLock; uniform vec3 uLight; uniform float uShade;
 ${CLIP}\n${FUNCS}
@@ -293,7 +301,7 @@ void main() { if (cut(vRest)) discard;
 // drawn outline: the same skin, a little fatter, dark, seen only from inside
 export function lineMaterial(kind, isCap) {
   const hair = kind === 1 || kind === 4;
-  return new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { ...shared, uCap: isCap ? shared.uCap : { value: 0 }, uWide: { value: 0 }, uRobe: { value: 0 }, uClip: { value: new THREE.Vector4(-9, 9, 0, 0) }, uHide: { value: new THREE.Vector4(-9, 9, -9, 0) }, uHair: { value: hair ? 1 : 0 } },
+  return new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { ...shared, uCap: isCap ? shared.uCap : { value: 0 }, uWide: { value: 0 }, uRobe: { value: 0 }, tSheet: { value: NONE }, uSheet: { value: 0 }, uClip: { value: new THREE.Vector4(-9, 9, 0, 0) }, uHide: { value: new THREE.Vector4(-9, 9, -9, 0) }, uHair: { value: hair ? 1 : 0 } },
     vertexShader: `${vert(kind)}\nvoid main() {${VERT_MAIN}
  mv.xyz += vn * clamp(-mv.z * ${hair ? '0.0003' : '0.00046'}, 0.0003, 0.0034); mv.xyz *= 1.0 + ${hair ? '0.002' : kind === 6 ? '0.0002' : '0.018'} / max(0.1, -mv.z); gl_Position = place(mv); }`,
     fragmentShader: `precision highp float; varying vec3 vRest; varying float vArm; uniform vec3 cHair; uniform float uHair; ${CLIP}
