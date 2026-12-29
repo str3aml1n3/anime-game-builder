@@ -84,6 +84,7 @@ export function extra(kind, back, fringe) {
 function loop(s) { const g = new THREE.SphereGeometry(1, 20, 14), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = (p.getX(i) + 1) / 2, w = 0.30 + 0.70 * smooth(Math.min(1, t * 1.25)); p.setXYZ(i, s * (0.004 + 0.044 * t), p.getY(i) * 0.0245 * w + 0.005 * t, p.getZ(i) * 0.0095 * w + 0.004 * Math.sin(t * Math.PI)); } if (s < 0) { const x = g.index.array; for (let i = 0; i < x.length; i += 3) [x[i], x[i + 1]] = [x[i + 1], x[i]]; } g.computeVertexNormals(); return g; }
 function tail(s) { const g = new THREE.BoxGeometry(1, 1, 1, 4, 10, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = 0.5 - p.getY(i), u = p.getX(i), w = 0.010 + 0.012 * t, cut = t > 0.99 ? 0.008 * (1 - Math.abs(u) * 2) : 0; p.setXYZ(i, s * (0.003 + 0.026 * t) + u * w, -0.004 - 0.058 * t + cut, p.getZ(i) * 0.004 - 0.002 + 0.006 * Math.sin(t * 3)); } g.computeVertexNormals(); return g; }
 
+const wide = (W, u) => { const x = u * (W.length - 1), i = Math.min(W.length - 2, Math.floor(x)); return Math.max(0.0004, W[i] + (W[i + 1] - W[i]) * (x - i)); };
 // locks -> one geometry (+ bone chains). joint list: { p, parent (-1 = head) }
 export function build(style, skinTo) {
   const { locks, ties } = design(style), pos = [], nor = [], uv = [], lk = [], si = [], sw = [], idx = [], joints = [], chains = [], solid = [];
@@ -93,8 +94,8 @@ export function build(style, skinTo) {
     if (L.joints) { for (let k = 0; k <= L.joints; k++) { const at = len * (0.10 + 0.90 * k / L.joints); let i = 1; while (i < n - 1 && cum[i] < at) i++; const f = Math.min(1, (at - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1])); js.push(joints.length); joints.push({ p: L.pts[i - 1].clone().lerp(L.pts[i], f), parent: k ? joints.length - 1 : -1 }); } chains.push(js); if (L.even) braidTip = js[js.length - 1]; }
     for (let i = 0; i < n; i++) {
       const t = cum[i] / len; T.subVectors(L.pts[Math.min(n - 1, i + 1)], L.pts[Math.max(0, i - 1)]).normalize();
-      if (L.core) N.subVectors(L.pts[i], L.core[i]); else N.subVectors(L.pts[i], q.set(C.x, Math.min(C.y, L.pts[i].y), C.z)); N.addScaledVector(T, -N.dot(T)); if (N.lengthSq() < 1e-8) N.set(0, 0, -1); N.normalize(); B.crossVectors(T, N).normalize();
-      const w = L.w * (L.even ? 1 - 0.45 * t : (0.55 + 0.45 * smooth(Math.min(1, t * 4))) * (L.blunt ? 1 - (1 - L.blunt) * Math.max(0, t - 0.8) / 0.2 * 1 : Math.max(0.02, 1 - Math.max(0, (t - 0.38) / 0.62) ** 2.1))), h = L.h * Math.min(1, w / L.w + 0.12);
+      if (L.core) N.subVectors(L.pts[i], L.core[i]); else if (L.around) N.subVectors(L.pts[i], L.around); else N.subVectors(L.pts[i], q.set(C.x, Math.min(C.y, L.pts[i].y), C.z)); N.addScaledVector(T, -N.dot(T)); if (N.lengthSq() < 1e-8) N.set(0, 0, -1); N.normalize(); B.crossVectors(T, N).normalize();
+      const w = L.ws ? wide(L.ws, i / (n - 1)) : L.w * (L.even ? 1 - 0.45 * t : (0.55 + 0.45 * smooth(Math.min(1, t * 4))) * (L.blunt ? 1 - (1 - L.blunt) * Math.max(0, t - 0.8) / 0.2 * 1 : Math.max(0.02, 1 - Math.max(0, (t - 0.38) / 0.62) ** 2.1))), h = L.h * Math.min(1, w / L.w + 0.12);
       for (let s = 0; s <= S; s++) { const a = s / S * Math.PI * 2, c = Math.cos(a), z = Math.sin(a), out = z > 0 ? h : h * 0.45; q.copy(L.pts[i]).addScaledVector(B, c * w).addScaledVector(N, z * out - (c * c) * h * 0.35); pos.push(q.x, q.y, q.z);
         q.set(0, 0, 0).addScaledVector(B, c / w * 0.006).addScaledVector(N, z / Math.max(out, 0.002) * 0.006).normalize(); nor.push(q.x, q.y, q.z);
         uv.push((li + 0.06 + 0.88 * s / S) / total, 0.02 + 0.80 * t); lk.push(s / S + (L.seed || 0) * 0.37, L.dull ? 0.3 + 0.7 * t : t);

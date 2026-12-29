@@ -30,6 +30,7 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - Each girl has `shape` in `cast.js` (`src/shape.js`): face and body width per height, skull, eye distance, waistline (`rise`), a skirt drawn up to the waist (`high`), hair width. It works in rest coordinates before the skin is moved, on hair and garments too. `null` = no change (Mira).
 - `under` = the drawn shadow under the bust: from the front it is the only thing that shows it. 0 for Sonya and Minie.
 - What is drawn on a face is in `shape.look` (brows, lid crease, mouth, nose, mole, glasses, eye shadow, two iris colours), metres on the finished face from the point between the eyes. A new key also needs a line in `seen()` in main.js, or a reload drops it. `shape.skirt` = width of the skirt per height, after everything else.
+- Traced hair (`src/castHair2.js`): each lock is a table `[x, y, half width, z]` in mm on the finished head (x from the middle, y from the eyes, drawing turned so that the eyes are level); `sheet()` fills between traced edges, `bring()` undoes the girl's shape so any head can wear it. Ends that show from the side go under a band or on down the back, a row of blunt ends looks cut. Compare front, both sides and back beside the drawing at the same scale.
 - `PENCIL.hide` and `CUTS.pencil.hide` are the same height; a different one leaves a gap between skirt and tights.
 
 ## Traps

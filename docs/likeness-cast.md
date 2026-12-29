@@ -23,14 +23,16 @@ Only the front drawing is original art; the side and back sheets came from an im
 
 | | whole outline | hair | skin | top | bottom | jacket |
 |---|---|---|---|---|---|---|
-| Viv | 0.75 → 0.86 | 0.44 → 0.53 | 0.37 → 0.62 | 0.38 → 0.75 | 0.37 → 0.89 | 0.11 → 0.46 |
-| Petya | 0.73 → 0.81 | 0.49 → 0.62 | 0.55 → 0.61 | 0.60 → 0.64 | not drawn | |
+| Viv | 0.75 → 0.88 | 0.44 → 0.60 | 0.37 → 0.62 | 0.38 → 0.75 | 0.37 → 0.89 | 0.11 → 0.46 |
+| Petya | 0.73 → 0.84 | 0.49 → 0.77 | 0.55 → 0.61 | 0.60 → 0.64 | not drawn | |
 | Sonya | 0.82 → 0.90 | 0.58 → 0.73 | 0.51 → 0.55 | 0.57 → 0.85 | 0.53 → 0.81 | |
 | Dona | 0.85 → 0.87 | 0.22 → 0.50 | 0.38 → 0.55 | 0.53 → 0.68 | 0.73 → 0.91 | |
-| Yuzuriha | 0.87 → 0.91 | 0.22 → 0.37 | 0.36 → 0.60 | 0.59 → 0.65 | 0.49 → 0.69 | |
+| Yuzuriha | 0.87 → 0.93 | 0.22 → 0.43 | 0.36 → 0.60 | 0.59 → 0.65 | 0.49 → 0.69 | |
 | Minie | 0.89 → 0.92 | 0.30 → 0.49 | 0.60 → 0.67 | 0.43 → 0.63 | hidden | |
 
 Since 2026-12-29 the model stands in the pose of the drawing (`poses.json`: arms, hips, shoulders, head tilt), so a tilted hip is no longer read as a wide one. The pose is only for the check.
+
+Hair of Viv, Petya and Yuzuriha is traced lock by lock (`src/castHair2.js`). Their numbers stay lower than they look: the ends lie over cloth and move with the springs.
 
 Faces (`face.js` + `face.py`): mean distance between drawn and modelled lines in mm, before → now. Where a mouth is drawn open (Dona) or hair hangs over the eyes (Dona, Yuzuriha) the number stays high; look at the sheet.
 
