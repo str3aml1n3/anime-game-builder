@@ -1,0 +1,64 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { loadFigure } from './model.js';
+import { shared } from './paint.js';
+import { sample, blend, applyPose, MOVES } from './motion.js';
+import { Face } from './face.js';
+import { MIRA, PRESETS, preset, surprise } from './presets.js';
+import { Panel } from './ui.js';
+
+const KEY = 'anime-model-builder-v1', $ = (id) => document.getElementById(id), stage = $('stage'), msg = $('msg'), q = new URLSearchParams(location.search);
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: false }); r.setPixelRatio(Math.min(2, devicePixelRatio)); stage.prepend(r.domElement);
+const SKY = 0x9fd8e6, scene = new THREE.Scene(); scene.background = new THREE.Color(SKY); scene.fog = new THREE.Fog(SKY, 6, 13);
+const cam = new THREE.PerspectiveCamera(26, 1, 0.05, 60), ctl = new OrbitControls(cam, r.domElement); ctl.enableDamping = true; ctl.minDistance = 0.45; ctl.maxDistance = 9; ctl.maxPolarAngle = 1.72;
+// floor: a tiled path that runs under her feet while she walks
+const tile = document.createElement('canvas'); tile.width = tile.height = 128; { const x = tile.getContext('2d'); x.fillStyle = '#79bfd2'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#84c8da'; x.fillRect(0, 0, 64, 64); x.fillRect(64, 64, 64, 64); }
+const path = new THREE.CanvasTexture(tile); path.colorSpace = THREE.SRGBColorSpace; path.wrapS = path.wrapT = THREE.RepeatWrapping; path.repeat.set(30, 30); path.anisotropy = 8;
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshBasicMaterial({ map: path })); floor.rotation.x = -Math.PI / 2; floor.position.y = -0.002; scene.add(floor);
+const sh = document.createElement('canvas'); sh.width = sh.height = 128; { const x = sh.getContext('2d'), g = x.createRadialGradient(64, 64, 4, 64, 64, 62); g.addColorStop(0, 'rgba(20,50,80,.55)'); g.addColorStop(0.5, 'rgba(20,50,80,.28)'); g.addColorStop(1, 'rgba(20,50,80,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); }
+const shadow = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.72), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sh), transparent: true, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.001; scene.add(shadow);
+
+let fig = null, panel = null, view = 'body', still = null, bones = null; const face = new Face();
+const app = window.app = {
+  o: { ...MIRA, outline: true }, preset: 'Mira', live: { move: 'idle', mood: 'neutral', talk: false, custom: {}, joints: {}, joint: 'Head', speed: 1, stride: 1, sway: 1, soft: 1, wind: 0.15 },
+  change(what) { this.dirty = this.dirty === 'shape' ? 'shape' : what; this.preset = ''; this.keep(); },
+  load(n) { this.o = { ...preset(n), outline: true }; this.preset = n; this.dirty = 'shape'; this.keep(); }, surprise() { this.o = { ...surprise(), outline: true }; this.preset = ''; this.dirty = 'shape'; this.keep(); },
+  paste(text) { this.o = clean(JSON.parse(text)); this.preset = ''; this.dirty = 'shape'; this.keep(); }, keep() { try { localStorage.setItem(KEY, JSON.stringify(this.o)); } catch { /* private mode: not kept */ } },
+  move(m) { if (m === this.live.move) return; from = pose; fade = 0; this.live.move = m; t0 = clock; },
+  onTab(n) { free = false; setView(n === 'Face' || n === 'Hair' ? 'face' : 'body'); if (bones) bones.visible = n === 'Rig'; },
+  async exportGLB() { const { exportGLB } = await import('./exporter.js'); const buf = await exportGLB(fig, r, { ...this.live, name: this.o.name }); await give(this.o.name, 'glb', new Blob([buf], { type: 'model/gltf-binary' })); return `Saved ${(buf.byteLength / 1048576).toFixed(1)} MB with bones, nine face shapes and four movements.`; },
+  async savePNG() { r.render(scene, cam); const b = await new Promise((ok) => r.domElement.toBlob(ok, 'image/png')); await give(this.o.name, 'png', b); return 'Picture saved.'; },
+  get fig() { return fig; }, cam, ctl, face, springs: () => fig.springs, set still(t) { still = t; }, get ready() { return !!fig; }, get pose() { return pose; }, r, scene,
+  // checks: one exact frame, whatever the machine's speed
+  step({ yaw = 0.3, face: close = false, y = 0, d = 0 } = {}) { r.setAnimationLoop(null); view = ''; frame(last + 16); setView(close ? 'face' : 'body'); goal.on = 0; if (y) goal.t.y = y; ctl.target.copy(goal.t); const k = d || goal.d; cam.position.set(Math.sin(yaw) * k, goal.t.y + 0.05 * k, Math.cos(yaw) * k); for (let i = 0; i < 3; i++) frame(last + 16); },
+};
+function clean(x) { if (!x || typeof x !== 'object') throw new Error('These settings could not be read.'); const o = { ...MIRA, outline: true }; for (const k in MIRA) if (typeof x[k] === typeof MIRA[k] && (typeof x[k] !== 'number' || (Number.isFinite(x[k]) && (k === 'height' ? x[k] >= 150 && x[k] <= 185 : x[k] >= 0.4 && x[k] <= 2.5))) && (!/^#/.test(MIRA[k]) || /^#[0-9a-f]{6}$/i.test(x[k]))) o[k] = x[k]; return o; }
+async function give(name, ext, blob) { const filename = (name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'character') + '.' + ext, d = await window.claude?.use?.('downloads'); if (d) return d.save({ filename, data: blob }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+
+function size() { const w = stage.clientWidth, h = stage.clientHeight; r.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+const goal = { t: new THREE.Vector3(0, 0.86, 0), d: 4.4, on: 0 };
+function setView(v) { if (v === view && goal.on === 0) return; view = v; const k = fig ? app.o.height / 166 * (fig.now.Head.y + 0.27 * app.o.head) / 1.698 : 1, y = v === 'face' && fig ? (fig.now.Head.y + 0.085) * app.o.height / 166 : 0.85 * k; goal.t.set(0, y, 0); const tall = v === 'face' ? 0.50 : 1.86 * k; goal.d = Math.max(tall, (v === 'face' ? 0.42 : 1.0) / cam.aspect) / (2 * Math.tan(13 * Math.PI / 180)); goal.on = 1; }
+new ResizeObserver(() => { size(); const v = view; view = ''; setView(v); }).observe(stage);
+let free = false; ctl.addEventListener('start', () => { goal.on = 0; free = true; });
+
+let clock = 0, last = 0, t0 = 0, pose = null, from = null, fade = 1, blushNow = 0; const dir = new THREE.Vector3();
+function frame(now) {
+  const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now; clock += dt; if (!fig) return;
+  if (app.dirty) { fig.apply(app.o, app.dirty === 'color' ? 'color' : 'all'); app.dirty = null; if (!free) { const v = view; view = ''; setView(v); } }
+  const o = { ...app.live, leg: fig.leg.thigh + fig.leg.shin }, t = still ?? clock - t0; pose = sample(app.live.move, t, o); if (from && fade < 1 && still === null) { fade = Math.min(1, fade + dt / 0.38); pose = blend(from, pose, fade * fade * (3 - 2 * fade)); }
+  // her face turns a little toward you
+  dir.copy(cam.position).sub(fig.group.position); const yaw = Math.atan2(dir.x, dir.z) * 180 / Math.PI, g = Math.abs(yaw) > 105 ? 0 : Math.max(-22, Math.min(22, yaw * 0.5)); look += (g - look) * (still === null ? 1 - Math.exp(-dt * 4) : 1); const x = { ...app.live.joints }; for (const [n, k] of [['Neck', 0.35], ['Head', 0.65]]) x[n] = [(x[n]?.[0] || 0), (x[n]?.[1] || 0) + look * k, (x[n]?.[2] || 0)];
+  applyPose(fig, pose, x); if (still === null || app.settle) for (let i = 0; i < (app.settle || 1); i++) fig.swing(still === null ? dt : 0.02, clock, { soft: app.live.soft, wind: app.live.wind * 3, flow: pose.flow });
+  blushNow = face.update(fig, clock, still === null ? dt : null, { mood: app.live.mood, talk: app.live.talk, custom: app.live.custom, extra: app.live.mood === 'neutral' ? pose.mood : null }); shared.uBlush.value = blushNow;
+  if (pose.flow && still === null) path.offset.y = (path.offset.y - pose.flow * dt * (app.o.height / 166)) % 1; const lift = Math.min(pose.feet.L[1], pose.feet.R[1]); shadow.position.x = pose.root[0]; shadow.material.opacity = 1 - Math.min(0.6, lift * 4);
+  if (goal.on) { const k = still === null ? 1 - Math.exp(-dt * 6) : 1; dir.copy(cam.position).sub(ctl.target); const d = dir.length() + (goal.d - dir.length()) * k; ctl.target.lerp(goal.t, k); cam.position.copy(ctl.target).add(dir.setLength(d)); if (Math.abs(d - goal.d) < 0.004 && ctl.target.distanceTo(goal.t) < 0.002) goal.on = 0; }
+  ctl.update(); r.render(scene, cam);
+}
+let look = 0;
+try { const s = localStorage.getItem(KEY); if (s && !q.has('fresh')) { app.o = clean(JSON.parse(s)); app.preset = ''; } } catch { /* unreadable: start from Mira */ }
+if (q.has('preset') && PRESETS[q.get('preset')]) app.load(q.get('preset')); app.dirty = 'shape';
+size(); cam.position.set(1.4, 1.15, 4.2); ctl.target.copy(goal.t); panel = new Panel(app);
+r.setAnimationLoop(frame);
+loadFigure('assets/models/mira.glb', (e) => { if (e.loaded) msg.textContent = `Loading Mira… ${(e.loaded / 1048576).toFixed(1)} MB`; }).then((f) => {
+  fig = f; fig.apply(app.o); scene.add(fig.group); app.dirty = null; bones = new THREE.SkeletonHelper(fig.group); bones.material.depthTest = false; bones.material.vertexColors = false; bones.material.color = new THREE.Color(0xff2f7e); bones.material.linewidth = 2; bones.visible = panel.tab === 'Rig'; scene.add(bones); view = ''; setView('body'); cam.position.copy(goal.t).add(new THREE.Vector3(0.30, 0.10, 0.95).setLength(goal.d)); ctl.target.copy(goal.t); goal.on = 0; msg.remove();
+}).catch((e) => { console.error(e); msg.textContent = 'Mira could not be loaded. Reload the page to try again.'; });

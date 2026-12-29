@@ -1,0 +1,166 @@
+// A character: Mira's drawn mesh (assets/models/mira.glb) as the base, re-proportioned on its own skeleton, dressed and painted by rule.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { KIND, PART_KIND, TOPS, LEGS, BOTTOMS, shared, toonMaterial, lineMaterial, clothOffset } from './paint.js';
+import { build, extra, UP } from './hair.js';
+import { MIRA } from './presets.js';
+import { CUTS, cutOf, cutBottoms } from './garment.js';
+import { STYLES, topName, hemOf, cutTop } from './tops.js';
+import { SHOE, cutShoes } from './shoes.js';
+import { Springs } from './springs.js';
+import { Skirt } from './skirt.js';
+
+const NO_LINE = /^(eyes|lash|mouth|charms|crown|braces|trim|cuff.)$/, HER_HAIR = ['tail', 'loose'], ARM = /Arm|Hand|Thumb|Index|Middle|Ring|Pinky/;
+const v = new THREE.Vector3(), w = new THREE.Vector3();
+
+export async function loadFigure(url, onProgress) {
+  const keep = window.createImageBitmap; window.createImageBitmap = undefined;      // load the atlas through an <img>: a hosted page may refuse fetch(blob:)
+  try {
+    const l = new GLTFLoader(), g = document.documentElement.dataset.model === 'parts' ? await l.parseAsync(await fromParts(url, onProgress), '') : await new Promise((ok, no) => l.load(url, ok, onProgress, no)); return new Figure(g.scene);
+  } finally { window.createImageBitmap = keep; }
+}
+// a hosted artifact may refuse .glb: tools/artifact.py ships it as base64 lines in <url>.0.json, .1.json …
+async function fromParts(url, onProgress) {
+  const out = []; let loaded = 0;
+  for (let i = 0, n = 1; i < n; i++) {
+    const r = await fetch(`${url}.${i}.json`); if (!r.ok) throw new Error(`model part ${i}: ${r.status}`);
+    const [count, ...lines] = await r.json(); n = count;
+    for (const line of lines) { const b = Uint8Array.from(atob(line), (c) => c.charCodeAt(0)); out.push(b); loaded += b.length; }
+    onProgress?.({ loaded });
+  }
+  return new Blob(out).arrayBuffer();
+}
+
+class Figure {
+  constructor(root) {
+    this.group = new THREE.Group(); this.group.add(root); this.root = root; this.bones = {}; this.parts = {}; this.lines = []; this.faces = []; this.springs = new Springs(); this.hair = null;
+    const meshes = []; root.traverse((o) => { if (o.isBone) this.bones[o.name] = o; if (o.isSkinnedMesh) meshes.push(o); });
+    root.updateMatrixWorld(true); this.rest = {}; for (const n in this.bones) this.rest[n] = this.bones[n].getWorldPosition(new THREE.Vector3()); this.now = {}; for (const n in this.rest) this.now[n] = this.rest[n].clone();
+    this.order = Object.keys(this.bones).sort((a, b) => this.depth(a) - this.depth(b)); this.skeletons = [...new Set(meshes.map((m) => m.skeleton))]; this.map = meshes[0].material.map; this.map.anisotropy = 4;
+    // parts of one mesh share their vertex arrays: prepare and reshape each array once
+    this.shapes = [];
+    for (const m of meshes) {
+      const name = m.material.name, kind = PART_KIND[name], g = m.geometry; let s = this.shapes.find((x) => x.pos === g.attributes.position);
+      if (!s) { const n = g.attributes.position.count; s = { pos: g.attributes.position, nor: g.attributes.normal, p0: g.attributes.position.array.slice(), n0: g.attributes.normal.array.slice(), joints: m.skeleton.bones.map((b) => b.name), si: g.attributes.skinIndex, sw: g.attributes.skinWeight, part: new Array(n), morph: (g.morphAttributes.position || []).map((a) => ({ a, d0: a.array.slice() })), geos: [] };
+        const arm = new Float32Array(n), isArm = s.joints.map((j) => ARM.test(j)); for (let i = 0; i < n; i++) for (let c = 0; c < 4; c++) if (isArm[s.si.getComponent(i, c)]) arm[i] += s.sw.getComponent(i, c);
+        s.arm = arm; s.aRest = new THREE.BufferAttribute(s.p0.slice(), 3); s.aRestN = new THREE.BufferAttribute(s.n0.slice(), 3); s.aArm = new THREE.BufferAttribute(arm, 1); s.aLock = new THREE.BufferAttribute(new Float32Array(n * 2), 2); this.shapes.push(s); }
+      for (const i of g.index.array) s.part[i] = name; s.geos.push(g);
+      g.setAttribute('aRest', s.aRest); g.setAttribute('aRestN', s.aRestN); g.setAttribute('aArm', s.aArm); g.setAttribute('aLock', s.aLock); g.deleteAttribute('tangent');
+      m.material = toonMaterial(this.map, kind, name === 'cap'); m.frustumCulled = false; m.name = name; this.parts[name] = m; if (m.morphTargetInfluences) this.faces.push(m);
+      if (!NO_LINE.test(name)) this.outline(m, kind);
+    }
+    const B = this.bones, C = (x, y, z) => new THREE.Vector3(x, y, z);
+    this.baseColliders = [{ bone: B.Head, a: C(0, 0.10, 0.0), r: 0.098, src: 'Head' }, { bone: B.Neck, a: C(0, 0.02, -0.005), r: 0.047, src: 'Neck' }, { bone: B.Chest, a: C(-0.07, 0.10, -0.012), to: B.Chest, b: C(0.07, 0.10, -0.012), r: 0.068, src: 'Chest' }, { bone: B.Spine, a: C(0, 0.0, -0.005), to: B.Chest, b: C(0, 0.06, -0.005), r: 0.088, src: 'Chest' }, { bone: B.Hips, a: C(-0.05, -0.02, -0.02), to: B.Hips, b: C(0.05, -0.02, -0.02), r: 0.125, src: 'Hips' }];
+    for (const s of ['L', 'R']) this.springs.add([B['HairSide1' + s], B['HairSide2' + s], B['HairSide3' + s]], { stiff: 70, drag: 9, gravity: 0, collide: false, tag: 'hers' });
+    this.springs.add([B.Hair1, B.Hair2, B.Hair3], { stiff: 95, drag: 11, gravity: 0, collide: false, tag: 'hers' }); this.skirt = new Skirt(this);
+  }
+  depth(n) { let d = 0, b = this.bones[n]; while (b.parent?.isBone) { b = b.parent; d++; } return d; }
+  outline(m, kind) { const l = new THREE.SkinnedMesh(m.geometry, lineMaterial(kind, m.name === 'cap')); l.bind(m.skeleton, m.bindMatrix); l.frustumCulled = false; l.userData.of = m; l.name = m.name + '-line'; this.lines.push(l); m.parent.add(l); if (l.morphTargetInfluences) this.faces.push(l); return l; }
+
+  // ---------------------------------------------------------------- everything the panel sets
+  apply(o, changed = 'all') {
+    if (o.jacket && STYLES[o.top] && o.top !== 'shirt') o = { ...o, top: 'tee' };      // a jacket goes over a fitted top or the shirt
+    if (o.jacket && o.top === 'shirt') o = { ...o, tuck: true };
+    o = { ...o, loose: !!(o.jacket || STYLES[o.top]) }; const sneakers = o.shoes === 'sneakers' && o.legs !== 'boots' && o.legs !== 'knee'; this.o = o; const cut = cutOf(o), worn = [cut, STYLES[o.top] && topName(o.top, o), o.jacket && topName('jacket', o), sneakers && 'sneakers', o.belt && cut && (!STYLES[o.top] || o.top === 'shirt' && o.tuck) && 'belt'].filter(Boolean); for (const n of worn) this.tailor(n); const col = (u, h) => shared[u].value.set(h);
+    col('cHair', o.hairColor); col('cHairTip', o.hairTip); col('cEye', o.eyeColor); col('cSkin', o.skin); col('cMain', o.main); col('cSecond', o.second); col('cGold', o.gold); col('cTop', o.topColor); col('cJacket', o.jacketColor); col('cLeg', o.legColor); col('cShoe', o.shoeColor); col('cBelt', o.beltColor); col('cBottom', o.bottomColor);
+    shared.uKeep.value.set(o.hairColor === MIRA.hairColor && o.hairTip === MIRA.hairTip, o.eyeColor === MIRA.eyeColor, o.main === MIRA.main, o.bottomColor === MIRA.bottomColor).multiplyScalar(1); shared.uFringe.value = o.fringe === 'hers' ? 0 : 1; shared.uTop.value = TOPS.indexOf(STYLES[o.top] ? 'tee' : o.top); shared.uLeg.value = LEGS.indexOf(o.legs); shared.uBottom.value = BOTTOMS.indexOf(o.bottom); shared.uGlove.value = o.gloves ? 1 : 0; shared.uShoe.value = sneakers ? 1 : 0; shared.uCap.value = UP.has(o.back) ? 1 : o.back === 'bob' ? 2 : 0;
+    const skirt = o.bottom === 'skirt' || o.bottom === 'long', hers = o.top === 'hers', boots = o.legs === 'boots', trousers = o.bottom === 'trousers';
+    const show = { skirt, tulle: o.bottom === 'skirt' && o.frill, bow: o.bow, trim: hers, braces: hers && o.braces && skirt, crown: o.crown, cuffL: boots && !trousers, cuffR: boots && !trousers, ...Object.fromEntries(Object.keys(this.parts).filter((n) => this.parts[n].userData.ownAtlas).map((n) => [n, worn.includes(n)])), fringe: o.fringe === 'hers', tail: o.back === 'hers', loose: o.back === 'hers' };
+    for (const n in this.parts) this.parts[n].visible = show[n] ?? true;
+    const t0 = STYLES[o.top];
+    // charms = belt stars, boot stars and earrings in one part: keep the heights that belong to what she wears
+    const c = this.parts.charms.material.uniforms.uClip.value; c.set(skirt ? (boots ? -9 : 0.8) : 1.2, 9, 0, 0); if (boots && trousers) c.x = 1.2;
+    for (const n of ['legL', 'legR']) this.parts[n].material.uniforms.uClip.value.x = sneakers ? SHOE.hide : -9;
+    for (const n of ['legL', 'legR']) this.parts[n].material.uniforms.uClip.value.y = cut ? CUTS[cut].hide : o.bottom === 'long' ? 0.60 : 9;      // hips and upper thighs stay inside a long skirt
+    this.parts.body.material.uniforms.uClip.value.x = cut || o.bottom === 'long' ? 0.940 : -9; if (cut) { const h = STYLES[o.top] && !topName(o.top, o).endsWith('tuck') ? STYLES[o.top].hem[0] : 0; this.parts[cut].material.uniforms.uClip.value.set(-9, h ? h + 0.022 : 9, h ? h - 0.02 : 0, h ? 0.04 : 0); }      // hips and thighs are inside the cloth
+    { const j = o.jacket && STYLES.jacket, t = STYLES[o.top], sleeve = Math.max(j ? j.sleeve : -9, t ? t.sleeve : -9); this.parts.body.material.uniforms.uHide.value.set(sleeve - 0.03, t ? hemOf(topName(o.top, o)) + 0.03 : j && hers ? 1.12 : 9, t ? 1.27 : j && hers ? 1.36 : -9, t ? 0 : 0.064);
+      this.parts.charms.material.uniforms.uHide.value.set(-9, t ? 0.9 : 9, t ? 1.1 : -9, 0); }
+    this.parts.skirt.material.uniforms.uClip.value.y = t0 ? hemOf(topName(o.top, o)) + 0.006 : 9;      // the waistband under a loose top
+    if (t0) { const u = this.parts[topName(o.top, o)].material.uniforms; u.uClip.value.x = topName(o.top, o).endsWith('tuck') ? 0.966 : -9; u.uClip.value.w = o.jacket ? -0.024 : 0; if (o.jacket) u.uHide.value.set(STYLES.jacket.sleeve - 0.03, 0.9, 1.315, 0.066); else u.uHide.value.set(-9, 9, -9, 0); }
+    for (const l of this.lines) { const m = l.userData.of; l.visible = m.visible && o.outline; for (const u of ['uClip', 'uHide']) l.material.uniforms[u].value.copy(m.material.uniforms[u].value); }
+    if (changed !== 'color') { this.reshape(); this.restyle(); }
+    this.group.scale.setScalar(o.height / 166);
+  }
+
+  // shorts, trousers, loose tops and sneakers: made the first time they are worn, then kept
+  tailor(cut) {
+    if (this.parts[cut]) return; const from = this.parts.body, b = this.shapes.find((x) => x.geos.includes(from.geometry)), top = STYLES[cut.split('-')[0]], shoes = cut === 'sneakers', belt = cut === 'belt', g = shoes ? cutShoes(b) : top ? cutTop(b, this.smooth(b), from.geometry.index.array, cut) : cutBottoms(b, cut), kind = shoes ? KIND.shoe : belt ? KIND.belt : top ? KIND.top : KIND.pants, n = g.attributes.position.count, A = (k) => g.attributes[k];
+    const s = { pos: A('position'), nor: A('normal'), p0: A('position').array.slice(), n0: A('normal').array.slice(), joints: b.joints, si: A('skinIndex'), sw: A('skinWeight'), part: new Array(n).fill(cut), morph: [], geos: [g], arm: g.userData.arm || new Float32Array(n) };
+    s.aRest = new THREE.BufferAttribute(s.p0.slice(), 3); s.aRestN = new THREE.BufferAttribute(s.n0.slice(), 3); g.setAttribute('aRest', s.aRest); g.setAttribute('aRestN', s.aRestN); g.setAttribute('aArm', new THREE.BufferAttribute(s.arm, 1)); this.shapes.push(s);
+    const m = new THREE.SkinnedMesh(g, toonMaterial(this.map, kind)); m.name = cut; if (top) m.material.uniforms.uStyle = { value: top.id }; if (top) m.material.uniforms.uEnd = { value: top.sleeve }; if (top) m.material.uniforms.uHemY = { value: hemOf(cut) }; m.frustumCulled = false; m.userData.ownAtlas = true; from.parent.add(m); m.bind(from.skeleton, from.bindMatrix); this.parts[cut] = m; this.outline(m, kind); this.shapeKey = null;
+  }
+
+  // proportions: every bone scales its own segment (length and thickness), children move along; skinning blends the seams
+  segment(n) {
+    const o = this.o, d = (x, y, z) => ({ dir: null, s: [x, y, z] }), along = (child, len, thick) => ({ dir: w.subVectors(this.rest[child], this.rest[n]).normalize().clone(), len, thick });
+    const side = n.slice(-1), hand = /^(Hand|Thumb|Index|Middle|Ring|Pinky)/.test(n);
+    if (n === 'Head' || n.startsWith('Hair')) return d(o.head, o.head, o.head); if (n === 'Neck') return d(1, o.neck, 1); if (n === 'Chest') return d(o.shoulders, o.torso, (1 + o.shoulders) / 2);
+    if (n === 'Spine') return d(o.waist, o.torso, (1 + o.waist) / 2); if (n === 'Hips') return d(o.hips, 1, (1 + o.hips) / 2);
+    if (n.startsWith('UpperArm')) return along('LowerArm' + side, o.arms, o.armWidth); if (n.startsWith('LowerArm')) return along('Hand' + side, o.arms, (1 + o.armWidth) / 2); if (hand) return d(o.hands, o.hands, o.hands);
+    if (n.startsWith('UpperLeg')) return along('LowerLeg' + side, o.legs_, o.thighs); if (n.startsWith('LowerLeg')) return along('Foot' + side, o.legs_, o.calves); if (n.startsWith('Foot')) return d(o.feet, o.feet, o.feet); return d(1, 1, 1);
+  }
+  matrixOf(n) { const g = this.segment(n), m = new THREE.Matrix3(); if (!g.dir) return m.set(g.s[0], 0, 0, 0, g.s[1], 0, 0, 0, g.s[2]); const { x, y, z } = g.dir, k = g.len - g.thick, t = g.thick; return m.set(t + k * x * x, k * x * y, k * x * z, k * y * x, t + k * y * y, k * y * z, k * z * x, k * z * y, t + k * z * z); }
+  reshape() {
+    const o = this.o, key = JSON.stringify([o.head, o.neck, o.shoulders, o.torso, o.waist, o.hips, o.arms, o.armWidth, o.hands, o.legs_, o.thighs, o.calves, o.feet, o.bust, o.eyes, o.jaw, o.top, o.jacket, o.loose, o.bottom, o.legs, o.gloves, UP.has(o.back), o.skirtLength, o.skirtFlare, o.frill]); if (key === this.shapeKey) return; this.shapeKey = key;
+    const M = {}, P1 = this.now; for (const n of this.order) { M[n] = this.matrixOf(n); const p = this.bones[n].parent; if (p?.isBone) P1[n].subVectors(this.rest[n], this.rest[p.name]).applyMatrix3(M[p.name]).add(P1[p.name]); else P1[n].copy(this.rest[n]); }
+    const lift = Math.min(P1.FootL.y - this.rest.FootL.y * o.feet, P1.FootR.y - this.rest.FootR.y * o.feet); for (const n of this.order) P1[n].y -= lift;      // soles stay on the floor
+    for (const n of this.order) { const p = this.bones[n].parent; this.bones[n].position.copy(P1[n]); if (p?.isBone) this.bones[n].position.sub(P1[p.name]); }
+    for (const s of this.skeletons) s.bones.forEach((b, i) => s.boneInverses[i].makeTranslation(-P1[b.name].x, -P1[b.name].y, -P1[b.name].z)); this.M = M;
+    const eyeC = [0.034, 1.492], fall = (x, y) => { const e = ((Math.abs(x) - eyeC[0]) / 0.030) ** 2 + ((y - eyeC[1]) / 0.026) ** 2; return Math.exp(-e * e); };
+    const skirtTop = 0.945, len = o.bottom === 'long' ? 4.2 * o.skirtLength : o.skirtLength, flare = o.skirtFlare * (o.bottom === 'long' ? 0.92 : 1);
+    for (const s of this.shapes) {
+      const plain = o.top !== 'hers', S0 = plain && this.smooth(s), up = UP.has(o.back); const { si, sw, part, arm } = s, p0 = S0 ? S0.p : s.p0, n0 = S0 ? S0.n : s.n0; if (s.plain !== !!S0) { s.plain = !!S0; s.aRest.array.set(p0); s.aRestN.array.set(n0); s.aRest.needsUpdate = s.aRestN.needsUpdate = true; } const pos = s.pos.array, nor = s.nor.array, m9 = s.joints.map((n) => M[n].elements), a0 = s.joints.map((n) => this.rest[n]), a1 = s.joints.map((n) => P1[n]), J = si.array, W = sw.array, wk = sw.normalized ? 1 / (W instanceof Uint8Array ? 255 : 65535) : 1;
+      for (let i = 0, k = 0; k < p0.length; i++, k += 3) {
+        let x = p0[k], y = p0[k + 1], z = p0[k + 2], nx = n0[k], ny = n0[k + 1], nz = n0[k + 2]; const pt = part[i]; if (!pt) continue;
+        if (o.bust !== 1 && (pt === 'body' || pt === 'bow' || pt === 'braces' || pt === 'trim' || pt.includes('-')) && arm[i] < 0.5) { const bx = x < 0 ? -0.062 : 0.062, cx = x - bx, cy = y - 1.215, cz = z - 0.085, f = Math.exp(-((cx / 0.072) ** 2 + (cy / 0.078) ** 2 + (cz / 0.095) ** 2)) * Math.min(1, Math.max(0, (z + 0.01) / 0.05)); const g = (o.bust - 1) * f; x += cx * g * 0.55; y += cy * g * 0.5 - g * 0.006; z += (z - 0.02) * g * 0.85; }
+        if (pt === 'glove' && !o.gloves && y > 0.900) {      // no glove: its flared cuff goes inside the wrist
+          const sx = Math.sign(x), t = (1.14 - y) / 0.222, ax = sx * (0.218 + 0.094 * t), az = -0.024 + 0.014 * t, d = Math.hypot(x - ax, z - az), r = 0.0225 - 0.012 * Math.min(1, (y - 0.900) / 0.03); if (d > r) { x = ax + (x - ax) * r / d; z = az + (z - az) * r / d; } }
+        if (pt === 'cap' && up && y < 1.52) { const k = Math.min(1, (1.52 - y) / 0.08); x *= 1 - 0.20 * k; if (z < 0) z *= 1 - 0.16 * k; }      // hair pulled up: the nape follows the skull
+        if ((pt === 'skirt' || pt === 'tulle') && y < skirtTop) { const t = (skirtTop - y); const r = 1 + (flare - 1) * Math.min(1, t / 0.12) + (len - 1) * t * 0.9 * (o.bottom === 'long' ? 0.30 : 1); const e = Math.min(t, 0.095); y = skirtTop - t - e * (len - 1) * 1.28; x *= r; z *= r; }
+        if (pt === 'bow' && o.top === 'shirt') { z += 0.029; y += 0.004; }      // the bow lies on the collar
+        const c = clothOffset(pt, x, y, z, arm[i], o); if (c) { x += nx * c; y += ny * c; z += nz * c; }
+        if (pt === 'head' || pt === 'eyes' || pt === 'lash') { if (o.eyes !== 1 && z > 0) { const f = pt === 'head' ? fall(x, y) : 1, g = (o.eyes - 1) * f, cx = x < 0 ? -eyeC[0] : eyeC[0]; x += (x - cx) * g; y += (y - eyeC[1]) * g; } if (o.jaw !== 1 && y < 1.475) { const g = (o.jaw - 1) * Math.min(1, (1.475 - y) / 0.05) * Math.min(1, Math.max(0, (z + 0.03) / 0.06)); x *= 1 + g; } }
+        let px = 0, py = 0, pz = 0, qx = 0, qy = 0, qz = 0;
+        for (let c2 = 0; c2 < 4; c2++) { const wt = W[i * 4 + c2] * wk; if (!wt) continue; const j = J[i * 4 + c2], e = m9[j], A = a0[j], B = a1[j], dx = x - A.x, dy = y - A.y, dz = z - A.z;
+          px += wt * (B.x + e[0] * dx + e[3] * dy + e[6] * dz); py += wt * (B.y + e[1] * dx + e[4] * dy + e[7] * dz); pz += wt * (B.z + e[2] * dx + e[5] * dy + e[8] * dz); qx += wt * nx / Math.max(0.2, e[0]); qy += wt * ny / Math.max(0.2, e[4]); qz += wt * nz / Math.max(0.2, e[8]); }
+        pos[k] = px; pos[k + 1] = py; pos[k + 2] = pz; const l = Math.hypot(qx, qy, qz) || 1; nor[k] = qx / l; nor[k + 1] = qy / l; nor[k + 2] = qz / l;
+      }
+      s.pos.needsUpdate = s.nor.needsUpdate = true;
+      if (s.morph.length && s.headKey !== o.head + '/' + o.eyes) { s.headKey = o.head + '/' + o.eyes; for (const { a, d0 } of s.morph) { for (let k = 0; k < d0.length; k += 3) { const f = p0[k + 2] > 0 ? 1 + (o.eyes - 1) * fall(p0[k], p0[k + 1]) : 1; for (let c = 0; c < 3; c++) a.array[k + c] = d0[k + c] * o.head * f; } a.needsUpdate = true; } for (const g of s.geos) g.dispose(); }   // morph textures are rebuilt from the new deltas
+    }
+    this.springs.colliders = this.baseColliders.map((c) => { const k = c.src === 'Head' ? o.head : c.src === 'Hips' ? o.hips : c.src.startsWith('Upper') ? o.armWidth : c.src === 'Neck' ? 1 : (o.waist + o.shoulders) / 2; return { ...c, a: c.a.clone().multiplyScalar(c.src === 'Head' ? o.head : 1), r: c.r * k }; });
+    this.leg = { thigh: P1.UpperLegL.distanceTo(P1.LowerLegL), shin: P1.LowerLegL.distanceTo(P1.FootL) }; this.springs.reset(); this.hairKey = null; if (this.parts.skirt.visible) this.skirt.fit(o.bottom === 'long');
+  }
+  // the body without the frills and seams that are modelled into it: what another top is worn over
+  smooth(s) {
+    if (s.soft) return s.soft; const on = s.part.map((p) => p === 'body'), key = new Map(), id = new Int32Array(on.length).fill(-1), P = []; if (!on.includes(true)) return null;
+    for (let i = 0; i < on.length; i++) if (on[i]) { const k = [0, 1, 2].map((c) => Math.round(s.p0[i * 3 + c] * 2e4)).join(); if (!key.has(k)) { key.set(k, P.length / 3); P.push(s.p0[i * 3], s.p0[i * 3 + 1], s.p0[i * 3 + 2]); } id[i] = key.get(k); }
+    const g = this.parts.body.geometry.index.array, n = P.length / 3, near = Array.from({ length: n }, () => new Set()), tri = []; for (let k = 0; k < g.length; k += 3) { const [a, b, c] = [id[g[k]], id[g[k + 1]], id[g[k + 2]]]; if (a === b || b === c || a === c) continue; tri.push(a, b, c); near[a].add(b).add(c); near[b].add(a).add(c); near[c].add(a).add(b); }
+    const adj = near.map((x) => [...x]), wt = new Float32Array(n); for (let i = 0; i < n; i++) { const x = Math.abs(P[i * 3]), y = P[i * 3 + 1]; wt[i] = Math.min(1, Math.max(0, (1.375 - y) / 0.03)) * Math.min(1, Math.max(0, (0.15 - x) / 0.03)) * Math.min(1, Math.max(0, (y - 0.86) / 0.02)); }
+    let A = Float32Array.from(P), B = A.slice(); for (let r = 0; r < 90; r++) { for (let i = 0; i < n; i++) { if (!wt[i] || !adj[i].length) continue; const L = adj[i]; for (let c = 0; c < 3; c++) { let m = 0; for (const j of L) m += A[j * 3 + c]; B[i * 3 + c] = A[i * 3 + c] + (m / L.length - A[i * 3 + c]) * 0.6 * wt[i]; } } [A, B] = [B, A]; for (let i = 0; i < n * 3; i++) if (!wt[(i / 3) | 0]) B[i] = A[i]; }
+    const N = new Float32Array(n * 3); for (let k = 0; k < tri.length; k += 3) { const [a, b, c] = [tri[k] * 3, tri[k + 1] * 3, tri[k + 2] * 3], ux = A[b] - A[a], uy = A[b + 1] - A[a + 1], uz = A[b + 2] - A[a + 2], vx = A[c] - A[a], vy = A[c + 1] - A[a + 1], vz = A[c + 2] - A[a + 2], m = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]; for (const j of [a, b, c]) for (let q = 0; q < 3; q++) N[j + q] += m[q]; }
+    for (let i = 0; i < n; i++) { const l = Math.hypot(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]) || 1; for (let c = 0; c < 3; c++) N[i * 3 + c] /= l; }
+    for (let r = 0; r < 24; r++) for (let i = 0; i < n; i++) if (wt[i]) for (let c = 0; c < 3; c++) { let m = 0; for (const j of adj[i]) m += N[j * 3 + c]; N[i * 3 + c] += (m / adj[i].length - N[i * 3 + c]) * 0.7; }
+    const p = s.p0.slice(), nn = s.n0.slice(); for (let i = 0; i < on.length; i++) { const j = id[i]; if (j < 0 || !wt[j]) continue; const l = Math.hypot(N[j * 3], N[j * 3 + 1], N[j * 3 + 2]) || 1; for (let c = 0; c < 3; c++) { p[i * 3 + c] = A[j * 3 + c]; nn[i * 3 + c] = N[j * 3 + c] / l; } } return (s.soft = { p, n: nn });
+  }
+  // a point of the head's rest space -> current proportions
+  toHead(p) { return p.sub(this.rest.Head).multiplyScalar(this.o.head).add(this.now.Head); }
+  restyle() {
+    const o = this.o, style = { back: o.back, fringe: o.fringe, length: o.hairLength, volume: o.hairVolume, extra: o.hairExtra }, key = JSON.stringify(style); if (key === this.hairKey) return; this.hairKey = key;
+    if (this.hair) { for (const m of this.hair.meshes) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } for (const b of this.hair.roots) b.removeFromParent(); this.lines = this.lines.filter((l) => !this.hair.meshes.includes(l)); this.hair = null; } this.springs.clear('locks'); this.springs.reset();
+    const H = this.bones.Head, made = build(style) || (o.hairExtra !== 'none' && { joints: [], chains: [], rings: [] }); if (!made) return; const bones = [H], at = made.joints.map((j) => this.toHead(j.p.clone())), roots = [];
+    made.joints.forEach((j, i) => { const b = new THREE.Bone(); b.name = 'Lock' + i; b.position.copy(at[i]).sub(j.parent < 0 ? this.now.Head : at[j.parent]); (j.parent < 0 ? H : bones[j.parent + 1]).add(b); if (j.parent < 0) roots.push(b); bones.push(b); });
+    const inv = [this.now.Head, ...at].map((p) => new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z)), sk = new THREE.Skeleton(bones, inv), meshes = [], parent = this.parts.head.parent;
+    const finish = (g, kind, name) => { const p = g.attributes.position, n = p.count; g.setAttribute('aRest', p.clone()); g.setAttribute('aRestN', g.attributes.normal.clone()); g.setAttribute('aArm', new THREE.BufferAttribute(new Float32Array(n), 1)); if (!g.attributes.aLock) g.setAttribute('aLock', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); if (!g.attributes.skinIndex) { const w4 = new Float32Array(n * 4); for (let i = 0; i < n; i++) w4[i * 4] = 1; g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(n * 4), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(w4, 4)); }
+      for (let i = 0; i < n; i++) { this.toHead(v.fromBufferAttribute(p, i)); p.setXYZ(i, v.x, v.y, v.z); } const m = new THREE.SkinnedMesh(g, toonMaterial(this.map, kind)); m.name = name; m.frustumCulled = false; m.bind(sk, new THREE.Matrix4()); parent.add(m); meshes.push(m); return m; };
+    if (made.geometry) { const l = this.outline(finish(made.geometry, KIND.lock, 'locks'), KIND.lock); l.visible = o.outline; meshes.push(l); }
+    made.rings.forEach((g, i) => { const m = finish(g, KIND.solid, 'tie' + i); m.material.dispose(); m.material = tieMaterial('cGold'); });
+    extra(o.hairExtra, o.back, o.fringe).forEach((g, i) => { const m = finish(g, KIND.solid, 'extra' + i); m.material.dispose(); m.material = tieMaterial('cMain'); const l = this.outline(m, KIND.solid); l.visible = o.outline; meshes.push(l); });
+    this.hair = { meshes, roots, bones };
+    for (const c of made.chains) this.springs.add(c.map((i) => bones[i + 1]), { stiff: c.length > 4 ? 60 : 95, drag: c.length > 4 ? 8.5 : 11, gravity: 1.2, radius: 0.012, tag: 'locks' });
+  }
+  // everything that swings: hair and skirt
+  swing(dt, time, { soft = 1, wind = 0, flow = 0 } = {}) { this.springs.softness = soft; this.springs.wind = wind; this.springs.step(dt, time); this.skirt.flow = flow; this.skirt.step(dt, { wind, soft, time }); }
+  setFace(name, x) { for (const m of this.faces) { const i = m.morphTargetDictionary[name]; if (i !== undefined) m.morphTargetInfluences[i] = x; } }
+}
+function tieMaterial(color) { return new THREE.ShaderMaterial({ uniforms: { ...shared, cSolid: shared[color], uClip: { value: new THREE.Vector4(-9, 9, 0, 0) }, uHide: { value: new THREE.Vector4(-9, 9, -9, 0) } }, vertexShader: `#include <common>\n#include <skinning_pars_vertex>\nvarying vec3 vN; void main() {\n#include <beginnormal_vertex>\n#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\n vN = normalize((modelMatrix * vec4(objectNormal, 0.0)).xyz); gl_Position = projectionMatrix * modelViewMatrix * vec4(transformed, 1.0); }`, fragmentShader: `uniform vec3 cSolid, uLight; varying vec3 vN; void main() { float l = dot(normalize(vN), uLight); gl_FragColor = vec4(cSolid * mix(0.45, 1.0, smoothstep(-0.12, -0.04, l)) + 0.35 * step(0.86, l), 1.0);\n#include <colorspace_fragment>\n}` }); }

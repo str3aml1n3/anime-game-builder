@@ -1,0 +1,36 @@
+# Anime Model Builder: notes for Claude
+
+Browser character builder (static ES modules, three.js r170 vendored, no build). Read `README.md` for the layout.
+
+- **Look before you ship**: `python3 -m http.server 8130 --bind 127.0.0.1`, then `NODE_PATH=$(npm root -g) node tools/check/shots.js out.jpg '[{"preset":"Runner","yaw":0.4},{"yaw":2.4,"face":true}]'`
+  makes a contact sheet (`o` settings, `live` movement/mood, `still` moment, `yaw`, `face` close-up). Check front, back, side, close-up and mid-walk.
+- **Before every push**: `node tools/check/app.js <out> 390 844` and `<out> 1280 760` (taps the real page, foot sliding, GLB export and re-import).
+- The user reads on a phone. Short, plain replies; screenshots as JPEG.
+- This repository is **public**. The dating game's repository is private: bring over only what the user asked for. Wholesome content only here:
+  every character is an adult and always dressed (there is deliberately no "nothing" option for tops or bottoms).
+- New setting = a default in `MIRA` (`src/presets.js`), a control in `TABS` (`src/ui.js`), its use in `model.js` / `paint.js`; if it moves vertices, add it to `key` in `reshape()`.
+- Log research in `docs/research.md`, plans in `docs/roadmap.md`.
+
+## Traps
+- Spring chains: each link feeds the next, so drag must stay near 2·√stiffness or hair whips itself apart at the tips.
+- Garment rules use rest-pose coordinates (`aRest`). When the body is smoothed for another top, `aRest` must be the smoothed copy or hems turn ragged.
+- Cloth offsets fade in over 1 cm from a hem; a hard step shows the mesh's triangles as teeth.
+- Mira's own tops are modelled into the body mesh (frill, seams): `smooth()` removes them under any other top.
+- The model faces +Z; thigh pitch negative = forward, shin positive = back. Feet targets are offsets from the rest ankle.
+- Morph textures are cached per geometry: after changing deltas call `geometry.dispose()`.
+- A hosted artifact blocks `<a download>`: `give()` in main.js uses the `downloads` capability there.
+
+- Shorts and trousers are own meshes (`garment.js`, built once per cut, own atlas in the export); body and legs inside them are clipped by `uClip`. No lips on open edges: their outline shell came out ragged, the edge line is painted.
+- Loose tops (`tops.js`): cut from the smoothed body, short edges joined first (the frill's slivers tear otherwise). The shell carries the body's own arm weight per vertex, or bust and arm rules split its seam. Skin inside is dropped by `uHide`; the exporter's `hid()` repeats the same rule. The jacket's opening is written twice: `gap()` in tops.js, `uGap()` in paint.js.
+- Shirt collar (`shirtCollar()` in tops.js) lies on a table of the skin's reach round the neck (`neckline()`): the neck leans and the chest slopes, a plain ring sinks into it. The sweep must run in the same direction as the other collars or its normals point inwards.
+- Trousers under a loose top are sorted 4 cm deeper near the hem (`place()` in paint.js, `uClip.zw`), so the hem wins in a run. A plain GLB viewer has no such rule.
+- Sneakers (`shoes.js`): the leg starts at `SHOE.hide`; the exporter drops whole leg triangles below it (a half-hidden one stuck out of the heel). They replace the painted heels only when no boots are worn (`uShoe`).
+- Top variants are named `style-fit` (`long`, `belt` over a skirt, `tuck` into trousers); ask `hemOf(name)` for the hem, not `STYLES[..].hem`. The belt (`layBelt()` in garment.js) is strips laid on the trousers' waist rings; `aLock.x` = leather, loop or metal. A negative `uClip.w` sorts a shirt's collar points over the jacket and its back inside it.
+- Hair on the skull goes through `over()` in hair.js (azimuth/elevation stops), not a spline through 3D points: that cut corners and left a flat crown. Hair accessories (`extra()`) sit on the procedural fringe; Mira's own hair is 2 cm lower (`low`).
+- Skirt (`skirt.js`): own skeleton (hips + 20 x 4 bones), weights rebuilt in `fit()` after every reshape; `reshape()` still uses the original weights. `near()` limits how far a link swings by itself: without it a hop flips a short skirt up. Its lining is sorted 5 cm deeper (toonMaterial), bent pleats let it through as black specks. Body above 0.60 is hidden in a long skirt.
+- Check anything on springs with `tools/check/motion.js` (running time), shots.js shows settled poses only.
+- Atlas bake: tiny triangles miss every pixel centre, so it is painted several times with small shifts, then grown 14 px. Check with `tools/check/export.js`.
+
+## Paid and shared services
+- Meshy was declined by the user: don't spend its credits. If a Colab runtime is used, always stop it when done or on failure.
+- Artifact: `python3 tools/artifact.py /tmp/site` makes the copy to host (model as .json parts; the emulator answered 415 for .glb).

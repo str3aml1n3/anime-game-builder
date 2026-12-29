@@ -1,6 +1,6 @@
-one_liner: "A Codex skill for building playable anime neighborhoods."
-tags: [gamedev, codex, 3d]
-kind: skill
+one_liner: "Build a rigged 3D anime character in the browser and export it."
+tags: [threejs, 3d, anime, character-creator]
+kind: app
 demo_url: null
 publishable: false
 project: null

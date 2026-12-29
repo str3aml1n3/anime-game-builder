@@ -1,0 +1,206 @@
+// One shader paints every part of a character. The drawn atlas stays the source of the look; colours are swapped by what a
+// pixel *is* (violet cloth, white cloth, gold, skin), and garments the drawing does not have are painted by rule in rest-pose
+// coordinates, so they follow the body whatever its proportions or pose. The same GLSL bakes a new atlas for the GLB export.
+import * as THREE from 'three';
+
+export const KIND = { skin: 0, hair: 1, eyes: 2, cloth: 3, lock: 4, leg: 5, glove: 6, head: 7, solid: 8, skirt: 9, pants: 10, top: 11, shoe: 12, belt: 13 };
+export const PART_KIND = { body: 0, glove: 6, bow: 3, trim: 3, legR: 5, legL: 5, cuffR: 3, cuffL: 3, skirt: 9, tulle: 9, charms: 3, cap: 1, fringe: 1, tail: 1, loose: 1, crown: 3, braces: 3, head: 7, eyes: 2, lash: 8, mouth: 8 };
+export const TOPS = ['hers', 'crop', 'tee', 'sweater', 'bodysuit'];
+export const LEGS = ['boots', 'knee', 'thighsocks', 'kneesocks', 'tights', 'bare'];
+export const BOTTOMS = ['skirt', 'long', 'shorts', 'trousers'];
+
+const c = (h) => new THREE.Color(h);       // sRGB hex -> linear working colour
+export const shared = {                      // one set of uniforms for the whole figure
+  cHair: { value: c('#7a48b0') }, cHairTip: { value: c('#7a48b0') }, cEye: { value: c('#9a5fc4') }, cSkin: { value: c('#ffe6dc') },
+  cMain: { value: c('#4c1f8f') }, cSecond: { value: c('#ffffff') }, cGold: { value: c('#e8b647') }, cTop: { value: c('#f7f7fb') }, cLeg: { value: c('#4c1f8f') }, cShoe: { value: c('#4c1f8f') }, cBottom: { value: c('#6a38c4') }, cJacket: { value: c('#3a4560') }, cBelt: { value: c('#5a3a28') },
+  uStyle: { value: 0 }, uHemY: { value: 0.9 }, uEnd: { value: 1 }, uTop: { value: 0 }, uLeg: { value: 0 }, uBottom: { value: 0 }, uGlove: { value: 1 }, uShoe: { value: 0 }, uBlush: { value: 0 }, uKeep: { value: new THREE.Vector4(1, 1, 1, 1) }, uFringe: { value: 0 }, uCap: { value: 0 },
+  uLight: { value: new THREE.Vector3(0.45, 0.6, 0.66).normalize() }, uShade: { value: 1 },
+};
+
+const FUNCS = /* glsl */`
+uniform vec3 cHair, cHairTip, cEye, cSkin, cMain, cSecond, cGold, cTop, cLeg, cShoe, cBottom, cJacket, cBelt;
+uniform float uBlush; uniform vec4 uKeep; uniform int uFringe, uTop, uLeg, uBottom, uGlove, uKind, uStyle, uShoe;
+uniform sampler2D map;
+const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
+vec3 toS(vec3 c) { return mix(c * 12.92, 1.055 * pow(max(c, vec3(1e-5)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+vec3 toL(vec3 c) { return mix(c / 12.92, pow((max(c, vec3(0.0)) + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
+vec3 hsv(vec3 c) { vec4 K = vec4(0., -1./3., 2./3., -1.); vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g)); vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r)); float d = q.x - min(q.w, q.y); return vec3(abs(q.z + (q.w - q.y) / (6. * d + 1e-6)), d / (q.x + 1e-6), q.x); }
+// keep the drawing's light and dark, change the colour: works on sRGB values, like a painter's colour layer
+vec3 swap(vec3 px, vec3 was, vec3 want) {
+  float l = dot(px, LUM) / max(dot(was, LUM), 0.02); vec3 dark = want * mix(vec3(0.62, 0.55, 0.74), vec3(1.0), clamp(l, 0.0, 1.0)) * clamp(l, 0.0, 1.0);
+  return l < 1.0 ? dark : mix(want, vec3(1.0), clamp((l - 1.0) * 0.55, 0.0, 0.85)); }
+vec3 cel(vec3 col, vec3 n, float soft) {          // flat colour with one drawn shadow, for painted garments
+  float s = smoothstep(-0.02, 0.05, n.y * 0.62 + n.z * 0.16 + 0.24 + soft); return mix(col * vec3(0.74, 0.68, 0.86), col, s); }
+float band(float v, float a, float b) { return smoothstep(a - 0.0012, a + 0.0012, v) * (1.0 - smoothstep(b - 0.0012, b + 0.0012, v)); }
+
+// 0 where the top leaves skin, 1 where it covers; t = how far along the arm (0 shoulder .. 1 wrist)
+float armT(vec3 r) { vec2 a = vec2(0.126, 1.316), d = vec2(0.186, -0.398); return dot(vec2(abs(r.x), r.y) - a, d) / dot(d, d); }
+vec2 topEdges(int top) { return top == 1 ? vec2(1.085, 0.30) : top == 2 ? vec2(0.90, 0.36) : top == 3 ? vec2(0.90, 0.985) : vec2(0.80, -1.0); }
+float topMask(vec3 r, float arm, int top) {
+  if (top == 0) return 0.0; vec2 e = topEdges(top); float t = armT(r);
+  float torso = band(r.y, e.x, top == 4 ? 1.385 : top == 3 ? 1.40 : 1.405);
+  if (top < 4 && top != 3) torso *= smoothstep(-0.0015, 0.0015, length(vec2(r.x / 0.072, (r.y - 1.372) / 0.052)) - 1.0);     // round neck
+  if (top == 4) return torso * (1.0 - smoothstep(0.139, 0.142, abs(r.x) + max(0.0, r.y - 1.235) * 0.50)) * (1.0 - step(0.5, arm));
+  return arm > 0.5 ? 1.0 - smoothstep(e.y - 0.004, e.y + 0.004, t) : torso; }
+float legMask(float y, int leg) { return leg == 1 ? 1.0 - smoothstep(0.468, 0.470, y) : leg == 2 ? 1.0 - smoothstep(0.700, 0.702, y) : leg == 3 ? 1.0 - smoothstep(0.440, 0.442, y) : leg == 4 ? 1.0 : 0.0; }
+
+uniform float uHemY, uEnd; float uGap(float y) { return 0.034 + 0.030 * smoothstep(1.10, 1.34, y); }      // same opening as tops.js
+vec3 paint(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
+  vec3 px = toS(texture2D(map, uv).rgb), o = px, h = hsv(px);
+  vec3 sHair = mix(toS(cHairTip), toS(cHair), smoothstep(0.85, 1.42, r.y)), sSkin = toS(cSkin), sMain = toS(cMain), sSec = toS(cSecond), sGold = toS(cGold);
+  if (uKind == 8) return texture2D(map, uv).rgb;
+  if (uKind == 4) {                              // procedural lock: strands along it, a ring of light, darker roots and sides
+    float s = 0.5 + 0.5 * sin(lk.x * 18.0 + sin(lk.x * 7.0) * 2.0), ring = band(lk.y + 0.02 * sin(lk.x * 31.0), 0.16, 0.24);
+    vec3 col = sHair * mix(vec3(0.80, 0.75, 0.90), vec3(1.0), smoothstep(0.35, 0.55, s)); col = mix(col * vec3(0.72, 0.64, 0.86), col, smoothstep(-0.25, -0.15, n.y * 0.4 + n.z * 0.35 + 0.18));
+    col = mix(col, vec3(1.0), 0.42 * ring * step(0.35, s)); return toL(col * mix(0.82, 1.0, smoothstep(0.0, 0.12, lk.y))); }
+  if (uKind == 11) {                             // loose tops: 0 T-shirt, 1 hoodie, 2 open jacket, 3 shirt
+    vec3 b = toS(uStyle == 2 ? cJacket : cTop), d = b * vec3(0.66, 0.62, 0.74), ac = sMain; float f = step(0.0, r.z), ax = abs(r.x), line = 0.0, neck = step(1.25, r.y) * step(lk.x, 0.5), e = lk.x > 1.5 || neck > 0.5 ? lk.y : lk.x > 0.5 ? (uEnd - armT(r)) * 0.4393 : uStyle == 2 && f > 0.5 ? min(lk.y, r.y - uHemY) : r.y - uHemY; e = max(e, 0.0);
+    if (lk.x > 1.5) { vec3 k = cel(b, n, 0.35); if (uStyle == 2) k = mix(k, d, band(e, 0.36, 0.40)); if (uStyle == 3) { k = mix(k, d, band(e, 0.500, 0.516)); k = mix(k, b * vec3(0.20, 0.17, 0.26), max(band(e, 0.574, 0.70), band(e, 0.30, 0.66) * (1.0 - step(0.0118, uv.x) * step(uv.x, 0.9782)))); } return toL(k); }
+    float hemBand = uStyle == 0 || uStyle == 3 ? 0.0 : (1.0 - step(0.036, e)) * (1.0 - neck) * (uStyle == 2 ? max(step(0.5, lk.x), 1.0 - step(0.036, r.y - uHemY)) : 1.0);
+    vec3 col = cel(uStyle == 2 ? mix(b, ac, hemBand) : b, n, 0.42); d = mix(d, col * 0.74, hemBand);
+    if (uStyle == 0) line = band(e, 0.0130, 0.0147) * (1.0 - neck);
+    else if (uStyle == 3) {                      // placket with buttons, cuffs, yoke and one pleat at the back, chest pocket
+      float tor = step(lk.x, 0.5), y = r.y - uHemY; vec2 k = vec2(r.x, mod(r.y - 1.298 + 0.0265, 0.053) - 0.0265); float rad = length(k), on = f * tor * step(uHemY + 0.02, r.y) * step(r.y, 1.31);
+      line = max(band(e, 0.0085, 0.0100) * (1.0 - neck) * tor, band(e, 0.0440, 0.0456) * step(0.5, lk.x)); line = max(line, f * tor * band(ax, 0.0135, 0.0149)); line = max(line, (1.0 - f) * tor * max(band(r.y, 1.2940, 1.2956), band(ax, 0.0075, 0.0088) * step(r.y, 1.294)));
+      vec2 pk = vec2(r.x - 0.068, r.y - 1.222); float box = max(abs(pk.x) - 0.021, max(pk.y - 0.024, -pk.y - 0.020 + abs(pk.x) * 0.35)); line = max(line, f * tor * max(band(box, -0.0008, 0.0008), band(pk.y, 0.0150, 0.0162) * step(box, 0.0)));
+      col = mix(col, d * 0.62, on * (1.0 - smoothstep(0.0050, 0.0056, rad))); col = mix(col, mix(ac, vec3(1.0), 0.12), on * (1.0 - smoothstep(0.0040, 0.0046, rad))); }
+    else { line = max(band(e, 0.0360, 0.0380) * (1.0 - neck) * (uStyle == 2 && lk.x < 0.5 ? step(r.y - uHemY, 0.045) : 1.0), hemBand * 0.55 * step(0.62, fract(uv.x * (lk.x > 0.5 ? 62.0 : 95.0)))); }
+    if (uStyle == 1) {                           // pouch pocket and strings
+      float w = 0.082 - 0.034 * smoothstep(0.045, 0.105, r.y - uHemY), top = uHemY + 0.115, side = f * band(ax, w - 0.0011, w + 0.0011) * band(r.y, uHemY + 0.036, top), lid = f * band(r.y, top - 0.0011, top + 0.0011) * step(ax, w);
+      line = max(line, max(side, lid) * step(uHemY, 0.95)); col = mix(col, mix(b, vec3(1.0), 0.75), f * step(lk.x, 0.5) * band(ax, 0.0265, 0.0310) * band(r.y, 1.235, 1.33)); col = mix(col, ac, f * step(lk.x, 0.5) * band(ax, 0.0260, 0.0315) * band(r.y, 1.226, 1.238)); }
+    if (uStyle == 2) {                           // zip along the front edges, slanted pockets
+      float q = dot(vec2(ax, r.y) - vec2(0.092, uHemY + 0.105), normalize(vec2(1.0, 0.42))); line = max(line, f * step(lk.x, 0.5) * band(q, -0.0016, 0.0016) * band(r.y, uHemY + 0.062, uHemY + 0.142));
+      float zip = step(lk.x, 0.5) * f * (1.0 - smoothstep(0.0062, 0.0068, ax - uGap(r.y))); col = mix(col, sGold * mix(0.72, 1.0, step(0.5, fract(r.y * 160.0))), zip * step(0.0020, e)); }
+    col = mix(col, d, clamp(line, 0.0, 1.0)); return toL(mix(col, b * vec3(0.20, 0.17, 0.26), 1.0 - smoothstep(0.0012, 0.0018, e))); }
+  if (uKind == 10) {                             // shorts and trousers: waistband, fly, pockets, side seams, hem
+    vec3 b = toS(cBottom), d = b * vec3(0.66, 0.62, 0.74), col = cel(b, n, 0.60); float f = step(0.0, r.z), ax = abs(r.x);
+    float seam = 1.0 - smoothstep(0.004, 0.007, abs(lk.x - 0.5)), fly = f * step(ax, 0.0010) * band(r.y, 0.862, 0.950), flap = f * band(r.x, 0.0135, 0.0157) * band(r.y, 0.885, 0.950) + f * band(length(vec2(r.x, r.y - 0.885)), 0.0135, 0.0157) * step(r.y, 0.885) * step(0.0, r.x);
+    float pd = dot(vec2(ax, r.y) - vec2(0.075, 0.950), normalize(vec2(0.055, 0.050))), pocket = f * (1.0 - smoothstep(0.0009, 0.0017, abs(pd))) * band(r.y, 0.898, 0.950) * step(lk.x, 0.5);
+    col = mix(col, d, clamp(max(max(seam * step(r.y, 0.950), max(fly, flap)), max(pocket, max(band(r.y, 0.9485, 0.9505), band(lk.y, 0.0125, 0.0142)))), 0.0, 1.0));
+    col = mix(col, b * vec3(0.20, 0.17, 0.26), max(1.0 - smoothstep(0.0014, 0.0020, lk.y), smoothstep(0.9700, 0.9706, r.y)));      // drawn line along the open edges
+    return toL(col); }
+  if (uKind == 12) {                             // sneakers: lk.x 0 upper, 1 edge of the sole, 2 underneath; lk.y = distance from the opening / height
+    vec3 b = toS(cShoe), ink = b * vec3(0.20, 0.17, 0.26), rub = vec3(0.965, 0.955, 0.94), d = b * vec3(0.66, 0.62, 0.74), ac = sMain; float ax = abs(r.x) - 0.0835, wx = abs(ax);
+    if (lk.x > 1.5) return toL(rub * 0.62);
+    if (lk.x > 0.5) { vec3 k = rub * mix(vec3(0.80, 0.78, 0.88), vec3(1.0), smoothstep(-0.30, -0.22, n.y)); k = mix(k, ac, band(lk.y, 0.0165, 0.0200)); return toL(mix(k, ink, max(smoothstep(0.0268, 0.0272, lk.y), 0.0))); }
+    vec3 col = cel(b, n, 0.42); float toe = r.z - (0.090 - 9.0 * ax * ax), front = step(0.0, r.z + 0.03), w = 0.0125 + 0.10 * max(0.0, 0.02 - max(0.0, r.z - 0.02)) * 0.2, throat = front * step(r.z, 0.074) * (1.0 - smoothstep(w - 0.0006, w + 0.0006, wx));
+    col = mix(col, cel(rub, n, 0.42), smoothstep(-0.0006, 0.0006, toe)); float line = 1.0 - smoothstep(0.0008, 0.0014, abs(toe));
+    col = mix(col, cel(mix(b, vec3(1.0), 0.30), n, 0.42), throat); line = max(line, front * step(r.z, 0.0745) * band(wx, w - 0.0007, w + 0.0007)); line = max(line, step(wx, w) * band(r.z, 0.0735, 0.0750));
+    float row = (r.z - 0.012) / 0.0125, bar = front * step(0.0, row) * step(row, 4.9) * step(wx, w + 0.0045) * band(fract(row), 0.22, 0.74); float barIn = front * step(0.0, row) * step(row, 4.9) * step(wx, w + 0.0037) * band(fract(row), 0.29, 0.67);
+    col = mix(col, d, line); col = mix(col, d * 0.75, bar); col = mix(col, vec3(0.985, 0.98, 0.97), barIn);
+    float s1 = r.z + (r.y - 0.05) * 0.75, side = step(0.021, wx) * band(r.y, 0.030, 0.074); col = mix(col, ac, side * max(band(s1, -0.004, 0.004), band(s1, 0.011, 0.019)));
+    col = mix(col, ac, step(r.z, -0.045) * (1.0 - smoothstep(0.0125, 0.0135, wx)) * step(0.050, r.y)); col = mix(col, d, step(r.z, -0.045) * max(band(wx, 0.0125, 0.0140) * step(0.050, r.y), step(wx, 0.0140) * band(r.y, 0.0490, 0.0505)));
+    return toL(mix(col, ink, 1.0 - smoothstep(0.0014, 0.0020, lk.y))); }
+  if (uKind == 13) {                             // belt: lk.x 1 leather, 2 loops, 3 buckle; uv runs along and across a strip
+    if (lk.x > 2.5) return toL(sGold * mix(0.62, 1.0, smoothstep(-0.05, 0.05, n.y * 0.7 + n.z * 0.3)) + 0.22 * step(0.80, n.y));
+    if (lk.x > 1.5) return toL(cel(toS(cBottom), n, 0.60) * 0.92);
+    vec3 b = toS(cBelt); float across = (uv.y - 0.02) / 0.24, along = (uv.x - 0.01) / 0.98; vec3 col = cel(b, n, 0.5);
+    col = mix(col, mix(b, vec3(1.0), 0.28), (band(across * 0.1, 0.0315, 0.0330) + band(across * 0.1, 0.0670, 0.0685)) * step(0.4, fract(along * 110.0)));
+    vec2 q = vec2((fract((along - 0.0420) / 0.0180) - 0.5) * 0.0180 * 0.75, (across - 0.5) * 0.045); col = mix(col, b * 0.35, (1.0 - smoothstep(0.0012, 0.0017, length(q))) * step(0.042, along) * step(along, 0.078));
+    return toL(col); }
+  if (uKind == 1) return toL(uKeep.x < 0.5 ? swap(px, vec3(0.50, 0.31, 0.70), sHair) : px);
+  float gold = smoothstep(0.42, 0.52, h.y) * smoothstep(0.055, 0.075, h.x) * (1.0 - smoothstep(0.16, 0.18, h.x));
+  float vio = smoothstep(0.24, 0.34, h.y) * smoothstep(0.62, 0.66, h.x) * (1.0 - smoothstep(0.86, 0.90, h.x));
+  float white = (1.0 - smoothstep(0.17, 0.23, h.y)) * smoothstep(-0.015, 0.012, px.b - px.r) * step(0.45, h.z);
+  float skin = clamp(1.0 - gold - vio - white, 0.0, 1.0) * smoothstep(0.35, 0.6, h.z);
+  vec3 skinRef = vec3(0.996, 0.902, 0.866), skinPx = px * sSkin / skinRef;
+  if (uKind == 2) { float iris = smoothstep(0.10, 0.24, h.y) * smoothstep(0.60, 0.66, h.x); return toL(uKeep.y < 0.5 ? mix(px, swap(px, vec3(0.62, 0.40, 0.74), toS(cEye)), iris) : px); }
+  if (uKind == 7) {                              // head: skin, brows (hair colour), blush
+    float up = step(1.505, r.y), line = smoothstep(0.80, 0.68, dot(px, LUM)) * smoothstep(1.545, 1.535, r.y); o = skinPx;
+    if (r.z < -0.024 && r.y > 1.432) return toL(toS(cHair) * vec3(0.72, 0.64, 0.86));      // scalp under pulled-up hair
+    if (uFringe != 0) o = mix(o, sSkin, step(0.0, r.z) * smoothstep(1.512, 1.518, r.y) * (1.0 - line));      // the fringe's drawn shadow goes with the fringe
+    o = mix(o, swap(px, vec3(0.45, 0.33, 0.55), toS(cHair)), up * (1.0 - uKeep.x) * (uFringe != 0 ? line : vio));
+    vec2 b = (vec2(abs(r.x), r.y) - vec2(0.045, 1.468)) / vec2(0.020, 0.010); o = mix(o, o * vec3(1.0, 0.70, 0.72), uBlush * exp(-dot(b, b)) * step(0.0, r.z)); return toL(o); }
+  vec3 bare = cel(sSkin, n, 0.35);
+  o = mix(px, skinPx, skin);
+  if (uKind == 9) o = mix(o, swap(px, vec3(0.43, 0.23, 0.76), toS(cBottom)), vio * (1.0 - uKeep.w)); else o = mix(o, swap(px, vec3(0.32, 0.14, 0.56), sMain), vio * (1.0 - uKeep.z)); o = mix(o, px * sSec, white); o = mix(o, swap(px, vec3(0.85, 0.65, 0.24), sGold), gold * (1.0 - uKeep.z * step(length(cGold - vec3(0.694, 0.381, 0.047)), 0.02)));
+  if (uKind == 6) { if (uGlove == 0) o = bare; return toL(o); }
+  if (uKind == 5) {                              // legs: bare skin first, then what is worn on them
+    if (uLeg != 0) {
+      vec3 cl = toS(cLeg), sh = toS(cShoe); o = bare; float m = legMask(r.y, uLeg), hem = uLeg == 1 ? 0.469 : uLeg == 2 ? 0.701 : uLeg == 3 ? 0.441 : 9.0;
+      vec3 cloth = cel(uLeg == 1 ? sh : cl, n, 0.10); cloth = mix(cloth, uLeg == 1 ? sGold : mix(cl, vec3(1.0), 0.35), band(r.y, hem - 0.020, hem - 0.008));
+      o = mix(o, cloth, m); if (uLeg != 1 && uShoe == 0) { float top = 0.085 - 0.035 * smoothstep(0.0, 0.05, r.z); o = mix(o, cel(sh, n, 0.05), 1.0 - smoothstep(top - 0.001, top + 0.001, r.y)); }
+      if (uShoe == 0) o = mix(o, sh * 0.42, 1.0 - smoothstep(0.010, 0.012, r.y)); }
+    return toL(o); }
+  if (uKind == 0) {
+    float t = topMask(r, arm, uTop);
+    if (uTop != 0) {
+      vec2 e = topEdges(uTop); vec3 tc = toS(cTop); o = bare; vec3 cloth = cel(tc, n, 0.50); float at = armT(r);
+      vec3 rib = sMain; float hem = arm > 0.5 ? band(at, e.y - 0.05, e.y - 0.02) : (uTop == 4 ? 0.0 : band(r.y, e.x + 0.010, e.x + 0.020));
+      if (uTop == 4) hem = band(r.y, 1.368, 1.40); cloth = mix(cloth, rib, hem); o = mix(o, cloth, t); }
+    if (uTop == 0 && uBottom >= 2 && arm < 0.5 && r.y < 1.06) o = mix(o, bare, 1.0 - smoothstep(1.036, 1.056, r.y));      // her skirt's waistband is drawn on the body
+    if (r.y < 0.935 && arm < 0.5) { vec3 bc = uTop == 4 ? toS(cTop) : mix(px, swap(px, vec3(0.28, 0.13, 0.55), toS(cBottom)), 1.0 - uKeep.w); o = uTop == 4 ? cel(bc, n, 0.10) : bc; }
+  }
+  return toL(o);
+}`;
+export const PAINT_GLSL = FUNCS;
+
+const VERT_PAR = /* glsl */`
+#include <common>
+#include <morphtarget_pars_vertex>
+#include <skinning_pars_vertex>
+attribute vec3 aRest, aRestN; attribute float aArm; attribute vec2 aLock;
+varying vec3 vRest, vRestN, vN, vView; varying float vArm; varying vec2 vUv2, vLock; uniform vec4 uClip;
+// trousers under a loose top: from height uClip.z up they are sorted uClip.w metres deeper, so the hem wins wherever the two meet; negative: a shirt's collar with a jacket, its points lie over the jacket, its back inside
+vec4 place(vec4 mv) { vec4 p = projectionMatrix * mv; float d = uClip.w < 0.0 ? uClip.w * step(1.5, aLock.x) * mix(-0.8, 1.0, smoothstep(0.048, 0.058, aRest.z)) : uClip.w * smoothstep(uClip.z - 0.02, uClip.z + 0.02, aRest.y); if (d != 0.0) { vec4 q = projectionMatrix * vec4(mv.xy, mv.z - d, 1.0); p.z = q.z / q.w * p.w; } return p; }`;
+const VERT_MAIN = /* glsl */`
+  #include <beginnormal_vertex>
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  #include <begin_vertex>
+  #include <morphinstance_vertex>
+  #include <morphtarget_vertex>
+  #include <skinning_vertex>
+  vec4 mv = modelViewMatrix * vec4(transformed, 1.0); vec3 vn = normalize(normalMatrix * objectNormal);
+  vRest = aRest; vRestN = aRestN; vArm = aArm; vUv2 = uv; vLock = aLock; vN = normalize((modelMatrix * vec4(objectNormal, 0.0)).xyz); vView = mv.xyz;`;
+const CLIP = /* glsl */`uniform vec4 uClip; uniform vec4 uHide; uniform int uCap; // hide rest heights outside uClip.xy; an "up" hairstyle trims the cap at the nape
+  bool worn(vec3 r) { return vArm > (uHide.x > 0.0 ? 0.12 : 0.5) ? dot(vec2(abs(r.x), r.y) - vec2(0.126, 1.316), vec2(0.186, -0.398)) / 0.193 < uHide.x : r.y > uHide.y && r.y < uHide.z && abs(r.x) >= uHide.w; }      // skin inside sleeves and closed tops
+  bool cut(vec3 r) { return worn(r) || r.y < uClip.x || r.y > uClip.y || (uCap == 2 && r.y < 1.405) || (uCap == 1 && r.y < 1.424 + 0.022 * smoothstep(0.02, 0.10, abs(r.x))); }`;
+
+export function toonMaterial(map, kind, isCap) {
+  return new THREE.ShaderMaterial({
+    side: THREE.DoubleSide, uniforms: { ...shared, uCap: isCap ? shared.uCap : { value: 0 }, map: { value: map }, uKind: { value: kind }, uClip: { value: new THREE.Vector4(-9, 9, 0, 0) }, uHide: { value: new THREE.Vector4(-9, 9, -9, 0) } },
+    vertexShader: `${VERT_PAR}\nvoid main() {${VERT_MAIN}\n ${kind === KIND.skirt ? 'vec4 at = place(mv); if (dot(aRestN.xz, aRest.xz) < 0.0) { vec4 far = projectionMatrix * vec4(mv.xy, mv.z - 0.05, 1.0); at.z = far.z / far.w * at.w; } gl_Position = at; // the lining is sorted behind the cloth, bent pleats let it through' : 'gl_Position = place(mv);'}\n }`,
+    fragmentShader: `precision highp float; varying vec3 vRest, vRestN, vN, vView; varying float vArm; varying vec2 vUv2, vLock; uniform vec3 uLight; uniform float uShade;
+${CLIP}\n${FUNCS}
+void main() { if (cut(vRest)) discard;
+  vec3 n = normalize(vN), col = paint(vUv2, vRest, normalize(vRestN), vArm, vLock);
+  float amt = uKind == 7 ? 0.25 : uKind == 2 || uKind == 8 ? 0.0 : 1.0;            // faces stay clean, like drawn ones
+  float lit = smoothstep(-0.34, -0.26, dot(n, uLight)); col *= mix(vec3(1.0), mix(vec3(0.66, 0.56, 0.80), vec3(1.0), lit), uShade * amt);
+  gl_FragColor = vec4(col, 1.0);
+  #include <colorspace_fragment>
+}` });
+}
+// drawn outline: the same skin, a little fatter, dark, seen only from inside
+export function lineMaterial(kind, isCap) {
+  const hair = kind === 1 || kind === 4;
+  return new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { ...shared, uCap: isCap ? shared.uCap : { value: 0 }, uClip: { value: new THREE.Vector4(-9, 9, 0, 0) }, uHide: { value: new THREE.Vector4(-9, 9, -9, 0) }, uHair: { value: hair ? 1 : 0 } },
+    vertexShader: `${VERT_PAR}\nvoid main() {${VERT_MAIN}
+ mv.xyz += vn * clamp(-mv.z * ${hair ? '0.0013' : '0.0021'}, 0.0003, 0.0060); mv.xyz *= 1.0 + ${hair ? '0.002' : kind === 6 ? '0.0002' : '0.018'} / max(0.1, -mv.z); gl_Position = place(mv); }`,
+    fragmentShader: `precision highp float; varying vec3 vRest; varying float vArm; uniform vec3 cHair; uniform float uHair; ${CLIP}
+void main() { if (cut(vRest)) discard; gl_FragColor = vec4(mix(vec3(0.047, 0.012, 0.065), cHair * vec3(0.16, 0.12, 0.22), uHair), 1.0);
+  #include <colorspace_fragment>
+}` });
+}
+// atlas bake: the mesh is laid out by its UVs and painted once
+export function bakeMaterial(src) {
+  return new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthTest: false, depthWrite: false, uniforms: { ...src.uniforms, uGrow: { value: new THREE.Vector2() } },
+    vertexShader: `attribute vec3 aRest, aRestN; attribute float aArm; attribute vec2 aLock; varying vec3 vRest, vRestN; varying float vArm; varying vec2 vUv2, vLock;
+uniform vec2 uGrow; void main() { vRest = aRest; vRestN = aRestN; vArm = aArm; vUv2 = uv; vLock = aLock; gl_Position = vec4(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, 0.0, 1.0); gl_Position.xy += uGrow; }`,
+    fragmentShader: `precision highp float; varying vec3 vRest, vRestN; varying float vArm; varying vec2 vUv2, vLock; ${FUNCS}
+void main() { gl_FragColor = vec4(toS(paint(vUv2, vRest, normalize(vRestN), vArm, vLock)), 1.0); }` });
+}
+
+// the same rules on the CPU: how far the cloth stands off the skin (metres)
+export function clothOffset(part, x, y, z, arm, o) {
+  const t = ((Math.abs(x) - 0.126) * 0.186 + (y - 1.316) * -0.398) / (0.186 ** 2 + 0.398 ** 2);
+  let d = 0; const edge = (v, r = 0.010) => Math.min(1, Math.max(0, v / r));      // cloth rises from its hem over a centimetre: a step would show the mesh's teeth
+  if (part === 'body') {
+    if (o.top === 'crop' || o.top === 'tee' || o.top === 'sweater') { const [hem, sl, k] = { crop: [1.085, 0.30, 0.005], tee: [0.90, 0.36, 0.005], sweater: [0.90, 0.985, 0.007] }[o.top];
+      if (arm > 0.5) { if (t < sl) d = (o.loose ? 0.002 : k + 0.007 * Math.max(0, Math.min(1, t / sl))) * edge((sl - t) * 0.44); } else if (y > hem && y < 1.40) d = k * edge(y - hem) * (o.top === 'sweater' ? edge(1.40 - y) : edge((Math.hypot(x / 0.072, (y - 1.372) / 0.052) - 1) * 0.06)); }
+  }
+  if (part.startsWith('leg')) {
+    if (o.legs === 'knee') d = 0.004 * edge(0.469 - y); if (o.legs === 'thighsocks') d = 0.0012 * edge(0.701 - y); if (o.legs === 'kneesocks') d = 0.0012 * edge(0.441 - y);
+  }
+  return d;
+}

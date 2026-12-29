@@ -1,0 +1,25 @@
+# Research log
+
+Newest first. What was looked at, what was taken, what is worth trying.
+
+## 2026-12-29
+- Skirts, X: [a collider moves only bones, so the cloth between two bones still lets a leg through](https://x.com/snow_mil/status/1252984489476669440); [front skirt bones as children of the thigh](https://x.com/SiroinoWorks/status/1947599652980986253); [colliders on the legs are not enough](https://x.com/sig_ic5/status/1694635665215128053). GitHub: [SPCRJointDynamics](https://github.com/SPARK-inc/SPCRJointDynamicsUE4) links neighbouring chains into a net. Nothing copied. Ours: neighbouring chains share speed, and the legs are measured from the skirt's axis outwards, so the cloth is spanned round both legs and cannot be passed.
+- X: [HairMesh, a Blender add-on](https://x.com/maier_ak/status/2130535445867950309) (GPL-3.0, so nothing taken): curves drawn on the head, walls between them become locks. [A side-tail tutorial](https://x.com/vtuberkaibou/status/1763519564296737197) uses the same few steps for any style: curves first, then locks. Ours: `over()` lays a lock along stops given as azimuth and elevation on the skull.
+- [CHARM](https://arxiv.org/html/2509.21114v1) (paper): anime hair as few control points with a width each, the same description as our locks.
+- Layered clothes: Roblox and others hide the surfaces an outer layer covers ([hidden surface removal for layered clothing](https://patents.google.com/patent/US12190427), a patent, so not copied); avatar makers on X do the same by hand, [deleting the body mesh under a garment](https://x.com/usa_tewi_inaba/status/1830085443788161098). Our older `uHide` rule now also trims the shirt inside a jacket.
+- [Open Shoe Designer](https://sourceforge.net/projects/openshoedesigner/) (read about only, nothing taken): shoes are built round a last, a smooth stand-in for the foot. `shoes.js` makes its last from the outline of all of the foot above each height, which irons out the base mesh's heel and arch.
+- X: [Nyanneco Shoelace Tool](https://x.com/CGWjp/status/1990910952565584023), a Blender add-on for modelled laces. Ours are painted; real ones would be a later step.
+- [GarmentCode](https://arxiv.org/html/2306.03642v2) (sewing patterns as parametric parts that share an edge; read only, no code taken): our shirt collar is likewise a part driven by the neck edge. It is a stand plus a leaf that walks down the measured slope of the shoulders for a set length (`shirtCollar()`).
+- X, web search limited to x.com: nothing concrete on collars beyond commission and course posts.
+- [MakeHuman's MakeClothes](https://static.makehumancommunity.org/assets/creatingassets/makeclothes/clothes.html): clothes are tied to body faces and the body under them is hidden ("delete group"). `tops.js` does both: weights come from the cut skin, `uHide` drops the skin inside.
+- X: [a hoodie whose hood is invisible from inside, at 82k polygons](https://x.com/imgloomie/status/2041309472283406842): our cloth is drawn on both sides and joined to ~6k triangles.
+- [MeshTailor](https://discourse.threejs.org/t/meshtailor-fit-clothes-and-gear-onto-any-3d-body-in-the-browser/98266) (MIT per its page; read only): simulates a thinned net of ~2,600 points and lets the full garment follow the nearest net triangle. Worth trying for loose tops and long skirts.
+- [Robust skin weight transfer](https://www.dgp.toronto.edu/~rinat/projects/RobustSkinWeightsTransfer/preprint.pdf): copy weights only where the nearest skin is a sure match, spread the rest over the cloth. `garment.js` uses the simple form (nearest skin, then smoothing).
+- X, web search limited to x.com: nothing new on shorts beyond commission posts.
+- [pixiv/three-vrm](https://github.com/pixiv/three-vrm) (MIT): the VRM spring-bone model (inertia, rest direction, gravity, sphere/capsule colliders) and MToon's lit/shade split are the
+  patterns behind `springs.js` and `paint.js` (own code). Its loader is the route to VRM export.
+- [M3-org/CharacterStudio](https://m3-org.github.io/characterstudio-docs/docs/about) (MIT): character = manifest of traits, colour picker, GLB/VRM export, logic apart from the UI. Same split here: a character is one flat settings object.
+- [andreaint/walkToy](https://github.com/andreaint/walkToy) (MIT): procedural puppet walk in three.js; read for ideas only.
+- X (found through web search; no Apify access in this session): [HairDeck](https://x.com/Stefan_3D_AI/status/2116475792331022690), one image to rigged hair cards with bone chains, exports to VRM;
+  [a learned cloth solver in the browser](https://x.com/serozdarturk/status/2129972630707225015); [Stylized HairMesh Creator](https://x.com/CataRackta/status/2109252665381388498), curves to hair locks;
+  [note on VRM skirts](https://x.com/kariha_moon5/status/2017614552020791598): spring-bone skirts collide with themselves in big movements.
