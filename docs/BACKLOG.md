@@ -4,7 +4,7 @@ The next open item is the next thing to do. Requests from the user go in here at
 
 ## Builder
 1. [x] Hair stays outside chest, back, arms and hands, in every style, size and movement (`outline.js`, check `tools/check/hair.js`)
-2. [ ] Eyes with more detail: iris in layers, highlights, lashes, shade; learn the technique from the moritsu repo, keep each character's own eye shape and colour
+2. [x] Eyes with more detail: iris in layers, highlights, lashes, shade; learn the technique from the moritsu repo, keep each character's own eye shape and colour
 3. [ ] Neural cloth: light enough for slow phones, every loose garment, no crumpling or stutter, measured speed under the switch
 4. [ ] Other clothes on slim and large figures (`tools/check/fit.js`), shorts sinking in when running
 5. [ ] Mira's open points in `likeness-checklist.md`: boots as their own part, skirt pleats and frill, long hair from behind
