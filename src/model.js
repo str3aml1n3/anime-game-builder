@@ -101,7 +101,7 @@ class Figure {
   }
   matrixOf(n) { const g = this.segment(n), m = new THREE.Matrix3(); if (!g.dir) return m.set(g.s[0], 0, 0, 0, g.s[1], 0, 0, 0, g.s[2]); const { x, y, z } = g.dir, k = g.len - g.thick, t = g.thick; return m.set(t + k * x * x, k * x * y, k * x * z, k * y * x, t + k * y * y, k * y * z, k * z * x, k * z * y, t + k * z * z); }
   reshape() {
-    const o = this.o, key = JSON.stringify([o.head, o.neck, o.shoulders, o.torso, o.waist, o.hips, o.arms, o.armWidth, o.hands, o.legs_, o.thighs, o.calves, o.feet, o.bust, o.eyes, o.jaw, o.top, o.jacket, o.loose, o.bottom, o.legs, o.gloves, UP.has(o.back), o.skirtLength, o.skirtFlare, o.frill]); if (key === this.shapeKey) return; this.shapeKey = key;
+    const o = this.o, key = JSON.stringify([o.head, o.neck, o.shoulders, o.torso, o.waist, o.hips, o.arms, o.armWidth, o.hands, o.legs_, o.thighs, o.calves, o.feet, o.bust, o.eyes, o.jaw, o.top, o.jacket, o.loose, o.bottom, o.legs, o.gloves, UP.has(o.back), o.fringe === 'hers', o.skirtLength, o.skirtFlare, o.frill]); if (key === this.shapeKey) return; this.shapeKey = key;
     const M = {}, P1 = this.now; for (const n of this.order) { M[n] = this.matrixOf(n); const p = this.bones[n].parent; if (p?.isBone) P1[n].subVectors(this.rest[n], this.rest[p.name]).applyMatrix3(M[p.name]).add(P1[p.name]); else P1[n].copy(this.rest[n]); }
     const lift = Math.min(P1.FootL.y - this.rest.FootL.y * o.feet, P1.FootR.y - this.rest.FootR.y * o.feet); for (const n of this.order) P1[n].y -= lift;      // soles stay on the floor
     for (const n of this.order) { const p = this.bones[n].parent; this.bones[n].position.copy(P1[n]); if (p?.isBone) this.bones[n].position.sub(P1[p.name]); }
@@ -117,6 +117,7 @@ class Figure {
           const sx = Math.sign(x), t = (1.14 - y) / 0.222, ax = sx * (0.218 + 0.094 * t), az = -0.024 + 0.014 * t, d = Math.hypot(x - ax, z - az), r = 0.0225 - 0.012 * Math.min(1, (y - 0.900) / 0.03); if (d > r) { x = ax + (x - ax) * r / d; z = az + (z - az) * r / d; } }
         if (pt === 'cap' && up && y < 1.52) { const k = Math.min(1, (1.52 - y) / 0.08); x *= 1 - 0.20 * k; if (z < 0) z *= 1 - 0.16 * k; }      // hair pulled up: the nape follows the skull
         if ((pt === 'skirt' || pt === 'tulle') && y < skirtTop) { const t = (skirtTop - y); const r = 1 + (flare - 1) * Math.min(1, t / 0.12) + (len - 1) * t * 0.9 * (o.bottom === 'long' ? 0.30 : 1); const e = Math.min(t, 0.095); y = skirtTop - t - e * (len - 1) * 1.28; x *= r; z *= r; }
+        if (pt === 'crown' && o.fringe !== 'hers') { x *= 1.07; z += 0.007; }      // the built fringes are fuller than her own
         if (pt === 'bow' && o.top === 'shirt') { z += 0.029; y += 0.004; }      // the bow lies on the collar
         const c = clothOffset(pt, x, y, z, arm[i], o); if (c) { x += nx * c; y += ny * c; z += nz * c; }
         if (pt === 'head' || pt === 'eyes' || pt === 'lash') { if (o.eyes !== 1 && z > 0) { const f = pt === 'head' ? fall(x, y) : 1, g = (o.eyes - 1) * f, cx = x < 0 ? -eyeC[0] : eyeC[0]; x += (x - cx) * g; y += (y - eyeC[1]) * g; } if (o.jaw !== 1 && y < 1.475) { const g = (o.jaw - 1) * Math.min(1, (1.475 - y) / 0.05) * Math.min(1, Math.max(0, (z + 0.03) / 0.06)); x *= 1 + g; } }

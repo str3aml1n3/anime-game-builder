@@ -26,3 +26,8 @@ Newest first. What was looked at, what was taken, what is worth trying.
 
 - 2026-12-29, shape matching: no image service was reachable, so the references are Mira's three existing drawings. They are orthographic but drawn one by one, hence the row alignment before measuring.
 - 2026-12-29, hair against arms: VRM guides ([Virtual Cast](https://wiki.virtualcast.jp/wiki/en/vrm/setting/spring)) put collider spheres on the arms and let the hair bones collide. Three wide bones cannot bend round an arm, so ours moves the vertices. The X search brought nothing on it.
+
+## 2026-12-29, 09:09 run: head shape
+- X (web search limited to x.com): mostly VRoid tips and collar tutorials ([clown collar](https://x.com/fracore34/status/1731448752521548026), [VRoid thread](https://x.com/JuniKodama/status/1565025482315563008)); nothing used directly.
+- GitHub, not used, worth a look for hair (check the licence first): [hair-guide-mesh](https://github.com/khrtz/hair-guide-mesh) (tapered clumps from guide curves), [triforge](https://github.com/AftabIbrahimKazi/triforge) (three.js hair nodes), [hairmesh](https://github.com/riel-gab/hairmesh).
+- Own finding: drawings have next to no perspective, so a character is judged through a long lens.

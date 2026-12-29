@@ -12,6 +12,8 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - Log research in `docs/research.md`, plans in `docs/roadmap.md`.
 
 ## Matching Mira to her drawings
+- **Go through `docs/likeness-checklist.md` after every change of shape or paint**, before saying something matches (user, 2026-12-29), and update its marks. Head: `python3 tools/check/head.py /tmp/mt`.
+- The page uses a 10 degree lens from far away: a wide lens (26 degrees at 1.1 m) swelled the face against the skull, though the model measured right. `LENS`/`FAR` in main.js; outline widths in paint.js scale with it.
 - Drawings: `tools/mira-source/mira/{front,side,back}.png`; `_a` files are the same with every row moved to the front view's row (`align_views.py`): the side drawing's chin sits 10 px higher.
 - Rebuild (~65 s): `cd tools/mira-source && python3 maps_body.py mira ../../assets/models/mira.glb` (pip: numpy scipy numba pillow fast-simplification).
 - Measure: `node tools/check/match.js /tmp/mt 4 && python3 tools/check/match.py /tmp/mt /tmp/mo`: overlap numbers and red (only drawn) / blue (only modelled) sheets. The drawings disagree among themselves (hands, sway of the hair): the front view wins.
