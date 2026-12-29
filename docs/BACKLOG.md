@@ -23,7 +23,7 @@ The next open item is the next thing to do. Requests from the user go in here at
 ## Characters (worked on separately)
 1. [x] Yuzuriha's likeness: fitted to her traced front drawing 2026-12-29, open points in `likeness-cast.md`
 2. [x] Viv, Petya, Sonya, Dona, Minie: fitted to their traced front drawings 2026-12-29, open points in `likeness-cast.md`
-3. [ ] Mizuha, once her drawing is agreed
+3. [x] Mizuha: built and fitted to her traced drawing 2026-12-29, open points in `likeness-cast.md`
 
 ## Ongoing
 - Research on X and GitHub, logged in `research.md`
