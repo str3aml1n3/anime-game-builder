@@ -3,6 +3,8 @@
 Newest first. What was looked at, what was taken, what is worth trying.
 
 ## 2026-12-29
+- X: [HairMesh, a Blender add-on](https://x.com/maier_ak/status/2130535445867950309) (GPL-3.0, so nothing taken): curves drawn on the head, walls between them become locks. [A side-tail tutorial](https://x.com/vtuberkaibou/status/1763519564296737197) uses the same few steps for any style: curves first, then locks. Ours: `over()` lays a lock along stops given as azimuth and elevation on the skull.
+- [CHARM](https://arxiv.org/html/2509.21114v1) (paper): anime hair as few control points with a width each, the same description as our locks.
 - Layered clothes: Roblox and others hide the surfaces an outer layer covers ([hidden surface removal for layered clothing](https://patents.google.com/patent/US12190427), a patent, so not copied); avatar makers on X do the same by hand, [deleting the body mesh under a garment](https://x.com/usa_tewi_inaba/status/1830085443788161098). Our older `uHide` rule now also trims the shirt inside a jacket.
 - [Open Shoe Designer](https://sourceforge.net/projects/openshoedesigner/) (read about only, nothing taken): shoes are built round a last, a smooth stand-in for the foot. `shoes.js` makes its last from the outline of all of the foot above each height, which irons out the base mesh's heel and arch.
 - X: [Nyanneco Shoelace Tool](https://x.com/CGWjp/status/1990910952565584023), a Blender add-on for modelled laces. Ours are painted; real ones would be a later step.

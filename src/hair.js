@@ -2,9 +2,10 @@
 // Units: metres in the head's original (rest) space, facing +Z. `at` maps that space onto the current proportions.
 import * as THREE from 'three';
 
-export const BACKS = ['hers', 'bob', 'ponytail', 'twintails', 'wavy', 'braid', 'buns'];
+export const BACKS = ['hers', 'bob', 'ponytail', 'twintails', 'wavy', 'braid', 'buns', 'crop', 'halfup', 'sidepony'];
 export const FRINGES = ['hers', 'blunt', 'swept', 'curtain', 'none'];
-export const UP = new Set(['ponytail', 'twintails', 'buns', 'braid']);
+export const UP = new Set(['ponytail', 'twintails', 'buns', 'braid', 'crop', 'sidepony']);
+export const EXTRAS = ['none', 'ribbon', 'clip', 'band'];
 const V = (x, y, z) => new THREE.Vector3(x, y, z), C = V(0, 1.532, -0.004), R = V(0.119, 0.131, 0.113);
 const smooth = (t) => t * t * (3 - 2 * t), rnd = (i) => { const s = Math.sin(i * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
 // a point on the skull: az 0 = front, + = her left; el 90 = crown
@@ -14,11 +15,15 @@ export const skull = (az, el, lift = 0) => { const a = az * Math.PI / 180, e = e
 const lock = (pts, w, h, joints = 0, o = {}) => ({ pts, w, h, joints, ...o });
 const curve = (pts, n) => new THREE.CatmullRomCurve3(pts, false, 'centripetal').getPoints(n);
 
-function fringe(style, out) {
-  if (style === 'blunt') for (let i = 0; i < 9; i++) { const az = -52 + i * 13, e = Math.abs(az) / 52; const p = [skull(az * 0.35, 80, -0.004), skull(az * 0.8, 52, 0.012), skull(az, 26, 0.013), skull(az * 1.02, 6 - e * 10 + rnd(i) * 3, 0.011)]; out.push(lock(curve(p, 12), 0.0185, 0.006, 0, { blunt: 0.55, seed: i })); }
-  if (style === 'swept') for (let i = 0; i < 8; i++) { const a0 = 34 - i * 3, a1 = 30 - i * 13.5, low = 4 - i * 2.2; const p = [skull(a0, 78, -0.004), skull(a0 * 0.55 + a1 * 0.45, 52, 0.016), skull(a1, 27, 0.016), skull(a1 - 7, low, 0.012)]; out.push(lock(curve(p, 13), 0.019, 0.006, 0, { seed: i + 20 })); }
-  if (style === 'curtain') for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const a1 = 22 + i * 13; const p = [skull(s * 4, 80, -0.003), skull(s * (10 + i * 7), 54, 0.018), skull(s * a1, 26, 0.019), skull(s * (a1 + 10), 2 - i * 9, 0.015), skull(s * (a1 + 14), -14 - i * 9, 0.016)]; out.push(lock(curve(p, 15), 0.016, 0.006, 0, { seed: i + 40 + s })); }
+// a path given as [azimuth, elevation, lift] stops: it follows the round of the skull between them, so the crown has no flats
+const over = (stops, n) => new THREE.CatmullRomCurve3(stops.map(([a, e, l]) => V(a, e, l * 1000)), false, 'centripetal').getPoints(n).map((p) => skull(p.x, p.y, p.z / 1000));
+
+function fringe(style, out, short) {
+  if (style === 'blunt') for (let i = 0; i < 11; i++) { const az = -55 + i * 11, e = Math.abs(az) / 55; out.push(lock(over([[az * 0.85, 87, 0.004], [az * 0.92, 60, 0.012], [az, 30, 0.014], [az * 1.02, 6 - e * 10 + rnd(i) * 3, 0.011]], 16), 0.0175, 0.006, 0, { blunt: 0.55, seed: i })); }
+  if (style === 'swept') for (let i = 0; i < 9; i++) { const a0 = 40 - i * 7, a1 = 33 - i * 12.5, low = 4 - i * 2.0; out.push(lock(over([[a0, 87, 0.004], [a0 * 0.6 + a1 * 0.4, 58, 0.014], [a1, 27, 0.016], [a1 - 7, low, 0.012]], 17), 0.0185, 0.006, 0, { seed: i + 20 })); }
+  if (style === 'curtain') for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const a1 = 20 + i * 11.5; out.push(lock(over([[s * (3 + i * 9.5), 87, 0.004], [s * (7 + i * 10), 60, 0.014], [s * (a1 - 6 + i), 30, 0.018], [s * (a1 + 10), 2 - i * 7, 0.015], [s * (a1 + 14), -14 - i * 7, 0.016]], 19), 0.0165, 0.006, 0, { seed: i + 40 + s })); }
   if (style !== 'none') for (const s of [-1, 1]) {            // side locks in front of the ears
+    if (short) { out.push(lock(over([[s * 60, 48, 0.012], [s * 68, 16, 0.014], [s * 72, -12, 0.010], [s * 70, -34, 0.004]], 13), 0.0145, 0.006, 0, { seed: 60 + s })); continue; }
     const p = [skull(s * 58, 48, 0.012), skull(s * 66, 16, 0.014), V(s * 0.104, 1.46, 0.052), V(s * 0.098, 1.385, 0.060), V(s * 0.088, 1.325, 0.066)]; out.push(lock(curve(p, 16), 0.0135, 0.007, 2, { seed: 60 + s })); }
 }
 function fall(root, dir, len, o = {}) {     // gravity path from a root: leaves along dir, bends down, may wave, curl or flare
@@ -30,17 +35,45 @@ function tie(p, r, color, out) { out.push({ ring: p, r, color }); }
 
 // returns { locks, ties } for a style; length 0.5..1.5, volume 0.7..1.5
 export function design({ back, fringe: fr, length = 1, volume = 1 }) {
-  const locks = [], ties = []; if (fr !== 'hers') fringe(fr, locks);
-  if (back === 'bob') for (let i = 0; i < 17; i++) { const az = 62 + i * 14.75, root = skull(az, 24, 0.004), o = skull(az, 0); o.sub(C).setY(0); locks.push(lock([skull(az, 74, -0.004), skull(az, 52, 0.004), ...fall(root, o.clone().multiplyScalar(0.25).add(V(0, -0.1, 0)), 0.175 * length + 0.02 * rnd(i), { flick: -0.35, stiff: 0.3, seed: i })], 0.0215 * volume, 0.010, 2, { seed: i })); }
-  if (back === 'wavy') for (let i = 0; i < 26; i++) { const outer = i < 15, k = outer ? i : i - 15, az = outer ? 74 + k * 15.1 : 90 + k * 18, e = outer ? 34 : 8, o = skull(az, 0).sub(C).setY(0); const root = skull(az, e, outer ? 0.012 * volume : -0.004); locks.push(lock([...(outer ? [skull(az, 76, -0.004), skull(az, 55, 0.008)] : [skull(az, e + 26, 0.002)]), ...fall(root, o.clone().multiplyScalar(0.7 * volume).add(V(0, -0.08, 0)), (outer ? 0.60 : 0.66) * length + 0.05 * rnd(i), { wave: 0.017 * volume, turns: 2.4 * length, stiff: 0.24, seed: i % 3 + rnd(i) * 0.6 })], 0.026 * volume, 0.011, 4, { seed: i })); }
+  const locks = [], ties = []; if (fr !== 'hers') fringe(fr, locks, back === 'crop');
+  if (back === 'bob') for (let i = 0; i < 17; i++) { const az = 62 + i * 14.75, root = skull(az, 24, 0.004), o = skull(az, 0); o.sub(C).setY(0); locks.push(lock([...over([[az, 87, 0.004], [az, 60, 0.004], [az, 28, 0.005]], 7), ...fall(root, o.clone().multiplyScalar(0.25).add(V(0, -0.1, 0)), 0.175 * length + 0.02 * rnd(i), { flick: -0.35, stiff: 0.3, seed: i })], 0.0215 * volume, 0.010, 2, { seed: i })); }
+  if (back === 'wavy') for (let i = 0; i < 26; i++) { const outer = i < 15, k = outer ? i : i - 15, az = outer ? 74 + k * 15.1 : 90 + k * 18, e = outer ? 34 : 8, o = skull(az, 0).sub(C).setY(0); const root = skull(az, e, outer ? 0.012 * volume : -0.004); locks.push(lock([...(outer ? over([[az, 87, 0.004], [az, 62, 0.007], [az, 38, 0.010]], 6) : [skull(az, e + 26, 0.002)]), ...fall(root, o.clone().multiplyScalar(0.7 * volume).add(V(0, -0.08, 0)), (outer ? 0.60 : 0.66) * length + 0.05 * rnd(i), { wave: 0.017 * volume, turns: 2.4 * length, stiff: 0.24, seed: i % 3 + rnd(i) * 0.6 })], 0.026 * volume, 0.011, 4, { seed: i })); }
   if (back === 'ponytail' || back === 'braid') { const hi = back === 'ponytail', g = hi ? V(0, 1.622, -0.112) : V(0, 1.455, -0.112); tie(g, 0.021, 'main', ties);
     if (hi) for (let i = 0; i < 11; i++) { const a = (i / 10 - 0.5) * 2, up = 0.22 - 0.45 * Math.abs(a) + 0.2 * rnd(i); locks.push(lock(fall(g, V(a * 0.42 * volume, up, -0.62 * volume), (0.62 + 0.10 * rnd(i + 3)) * length, { stiff: 0.20, flick: 0.06, seed: i }), 0.0225 * volume, 0.012, 5, { seed: i })); }
     else for (let s = 0; s < 3; s++) { const n = 34, pts = []; for (let i = 0; i <= n; i++) { const t = i / n, ph = t * Math.PI * 2 * 3.4 * length + s * Math.PI * 2 / 3, k = (1 - 0.45 * t) * volume; pts.push(V(Math.sin(ph) * 0.017 * k, g.y - 0.01 - t * 0.44 * length, g.z - 0.012 - 0.020 * Math.sin(Math.min(1, t * 3) * Math.PI / 2) + Math.sin(ph * 2) * 0.009 * k)); } locks.push(lock(pts, 0.016 * volume, 0.012, 5, { seed: s, even: true })); }
     if (!hi) { const e = V(0, g.y - 0.01 - 0.44 * length, g.z - 0.032); tie(e, 0.012, 'main', ties); for (let i = 0; i < 4; i++) locks.push(lock(fall(e, V((i - 1.5) * 0.25, -1, -0.1 + 0.1 * (i % 2)), 0.075, { stiff: 0.2, seed: i }), 0.010, 0.007, 0, { seed: i, follow: 1 })); } }
   if (back === 'twintails') for (const s of [-1, 1]) { const g = V(s * 0.108, 1.590, -0.048); tie(g, 0.019, 'main', ties); for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; locks.push(lock(fall(g, V(s * (0.80 + 0.22 * Math.cos(a)) * volume, 0.10 + 0.25 * Math.sin(a), -0.25 + 0.40 * Math.sin(a * 2 + 1)), (0.66 + 0.12 * rnd(i)) * length, { stiff: 0.20, flick: 0.07, seed: i }), 0.0205 * volume, 0.012, 5, { seed: i + s })); } }
   if (back === 'buns') for (const s of [-1, 1]) { const g = V(s * 0.082, 1.640, -0.048); ties.push({ bun: g, r: 0.040 * (0.6 + 0.4 * volume) }); tie(g.clone().add(V(-s * 0.012, -0.020, 0.006)), 0.031, 'main', ties); }
+  if (back === 'crop') {                                      // three tiers of short locks, the lowest hugging the nape
+    for (let i = 0; i < 12; i++) { const az = 84 + i * 17.5, d = (rnd(i) - 0.5) * 8; locks.push(lock(over([[az - d, 26, -0.002], [az, 2, 0.004], [az + d, -26, -0.004], [az + d * 1.6, -40 - 5 * length * rnd(i + 5), -0.004]], 12), 0.021 * volume, 0.008, 0, { seed: i + 30 })); }
+    for (let i = 0; i < 14; i++) { const az = 74 + i * 16.3, d = (rnd(i + 9) - 0.5) * 12; locks.push(lock(over([[az, 58, -0.002], [az + d * 0.3, 34, 0.011 * volume], [az + d, 8, 0.013 * volume], [az + d * 1.7, -12 - 14 * length * rnd(i + 2), 0.012]], 13), 0.0225 * volume, 0.009, 0, { seed: i })); }
+    for (let i = 0; i < 13; i++) { const az = 66 + i * 19, d = (rnd(i + 4) - 0.5) * 16; locks.push(lock(over([[az, 87, 0.004], [az, 62, 0.012 * volume], [az + d, 38, 0.020 * volume], [az + d * 2, 16 - 8 * rnd(i), 0.024 * volume]], 14), 0.0240 * volume, 0.009, 0, { seed: i + 11 })); } }
+  if (back === 'halfup') {                                    // the lower hair hangs loose; the upper is drawn back into a small tail
+    const g = V(0, 1.598, -0.122); tie(g, 0.0165, 'main', ties);
+    for (let i = 0; i < 17; i++) { const az = 78 + i * 12.75, o = skull(az, 0).sub(C).setY(0); locks.push(lock([...over([[az, 40, -0.003], [az, 24, 0.005]], 3), ...fall(skull(az, 12, 0.006), o.clone().multiplyScalar(0.35 * volume).add(V(0, -0.1, 0)), (0.52 + 0.05 * rnd(i)) * length, { wave: 0.005 * volume, turns: 1.4, stiff: 0.26, flick: -0.10, seed: i % 3 })], 0.0225 * volume, 0.010, 4, { seed: i })); }
+    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const a0 = 62 + i * 8, e0 = 14 + i * 13; locks.push(lock(over([[s * (a0 - 6), e0, 0.002], [s * (a0 + 26), e0 + 14 - i * 4, 0.011], [s * (150 + i * 3), 34 - i * 0.5 + i * 2, 0.012], [s * 178, 32, 0.004]], 15), 0.0165, 0.007, 0, { seed: i + 70 + s, even: true })); }
+    for (let i = 0; i < 7; i++) { const a = i / 6 * 2 - 1; locks.push(lock(fall(g, V(a * 0.30 * volume, 0.12 - 0.2 * Math.abs(a), -0.40 * volume), (0.36 + 0.07 * rnd(i)) * length, { stiff: 0.24, flick: 0.06, seed: i }), 0.0165 * volume, 0.010, 4, { seed: i + 80 })); } }
+  if (back === 'sidepony') {                                  // tied low behind her left ear, laid over the shoulder
+    const g = V(0.088, 1.446, -0.052); tie(g, 0.018, 'main', ties);
+    for (let i = 0; i < 7; i++) { const e = 16 - i * 8; locks.push(lock(over([[252 - i * 3, e, -0.002], [215, e - 8 - (7 - i), 0.005], [165, -14 - i * 3.6, 0.006], [122, -38, 0.000]], 15), 0.0150, 0.007, 0, { seed: i + 90, even: true })); }      // drawn across the nape
+    for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, r = (i ? 0.017 : 0) * volume, x = Math.cos(a) * r, z = Math.sin(a) * r, end = 1.32 - (0.30 + 0.07 * rnd(i)) * length; const p = [g, V(0.122 + x * 0.6, 1.425 + z * 0.4, 0.004 + z * 0.4), V(0.120 + x, 1.350, 0.092 + z * 0.6), V(0.112 + x * 1.2, 1.262, 0.162 + z * 0.7)]; if (end < 1.2) p.push(V(0.104 + x * 1.2, (1.262 + end) / 2, 0.188 + z * 0.7)); p.push(V(0.096 + x * 0.6, end, 0.178 + z * 0.4)); locks.push(lock(curve(p, 24), 0.0190 * volume, 0.012, 4, { seed: i })); } }
   return { locks, ties };
 }
+// a ribbon, a pair of clips or a band, as plain meshes in the head's rest space (accent colour)
+export function extra(kind, back, fringe) {
+  const low = fringe === 'hers' ? 0.020 : 0;      // Mira's own hair lies closer to the skull
+  const out = [], put = (g, m) => { g.applyMatrix4(m); out.push(g); }, frame = (p, dir, up = V(0, 1, 0)) => { const z = dir.clone().normalize(), x = new THREE.Vector3().crossVectors(up, z).normalize(), y = new THREE.Vector3().crossVectors(z, x); return new THREE.Matrix4().makeBasis(x, y, z).setPosition(p); };
+  if (kind === 'ribbon') {
+    const at = back === 'twintails' ? [-1, 1].map((s) => [V(s * 0.118, 1.604, -0.030), V(s * 0.55, 0.3, 0.8)]) : back === 'ponytail' ? [[V(0, 1.640, -0.128), V(0, 0.45, -1)]] : back === 'braid' ? [[V(0, 1.462, -0.140), V(0, 0.1, -1)]] : back === 'halfup' ? [[V(0, 1.606, -0.146), V(0, 0.15, -1)]] : back === 'sidepony' ? [[V(0.112, 1.452, -0.040), V(1, 0.1, 0.35)]] : [[skull(62, 44, 0.030 - low), skull(62, 44).sub(C)]], k = at.length > 1 ? 0.8 : 1;
+    for (const [p, d] of at) { const m = frame(p, d).multiply(new THREE.Matrix4().makeScale(k, k, k));
+      for (const s of [-1, 1]) { put(loop(s), m); put(tail(s), m); } const kn = new THREE.SphereGeometry(0.0105, 14, 10); kn.scale(0.95, 1.1, 0.75); put(kn, m.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, 0.006))); } }
+  if (kind === 'clip') for (const [e, t] of [[34, 0.35], [25, 0.35]]) { const g = new THREE.CapsuleGeometry(0.0035, 0.034, 4, 10); g.rotateZ(Math.PI / 2 + t); g.scale(1, 1, 0.7); const p = skull(47, e, 0.0235 - low); put(g, frame(p, p.clone().sub(C))); }
+  if (kind === 'band') { const n = 40, m = 8, k = { crop: 0.009, wavy: 0.006, bob: 0, halfup: 0.001 }[back] ?? -0.001, top = k > 0.005 ? 0.002 : k, pos = [], idx = []; for (let i = 0; i <= n; i++) { const th = (i / n * 2 - 1) * 100 * Math.PI / 180, c = V(Math.sin(th) * (R.x + 0.0115 + k - low * (back === 'hers' || UP.has(back) ? 0.6 : 0.2)), Math.cos(th) * (R.y + 0.0095 + top - low * 0.6), 0.020 + 0.008 * Math.cos(th)), o = V(Math.sin(th), Math.cos(th), 0); for (let j = 0; j < m; j++) { const a = j / m * 2 * Math.PI, w = 0.0085, h = 0.0035; const p = c.clone().addScaledVector(o, Math.sin(a) * h); p.z += Math.cos(a) * w; p.add(C); pos.push(p.x, p.y, p.z); if (i < n) { const x = i * m + j, y = i * m + (j + 1) % m; idx.push(x, x + m, y, y, x + m, y + m); } } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.setIndex(idx); g.computeVertexNormals(); out.push(g); }
+  return out;
+}
+// one puffed loop of a bow, and one hanging end
+function loop(s) { const g = new THREE.SphereGeometry(1, 20, 14), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = (p.getX(i) + 1) / 2, w = 0.30 + 0.70 * smooth(Math.min(1, t * 1.25)); p.setXYZ(i, s * (0.004 + 0.044 * t), p.getY(i) * 0.0245 * w + 0.005 * t, p.getZ(i) * 0.0095 * w + 0.004 * Math.sin(t * Math.PI)); } if (s < 0) { const x = g.index.array; for (let i = 0; i < x.length; i += 3) [x[i], x[i + 1]] = [x[i + 1], x[i]]; } g.computeVertexNormals(); return g; }
+function tail(s) { const g = new THREE.BoxGeometry(1, 1, 1, 4, 10, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = 0.5 - p.getY(i), u = p.getX(i), w = 0.010 + 0.012 * t, cut = t > 0.99 ? 0.008 * (1 - Math.abs(u) * 2) : 0; p.setXYZ(i, s * (0.003 + 0.026 * t) + u * w, -0.004 - 0.058 * t + cut, p.getZ(i) * 0.004 - 0.002 + 0.006 * Math.sin(t * 3)); } g.computeVertexNormals(); return g; }
 
 // locks -> one geometry (+ bone chains). joint list: { p, parent (-1 = head) }
 export function build(style, skinTo) {

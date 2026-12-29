@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KIND, PART_KIND, TOPS, LEGS, BOTTOMS, shared, toonMaterial, lineMaterial, clothOffset } from './paint.js';
-import { build, UP } from './hair.js';
+import { build, extra, UP } from './hair.js';
 import { MIRA } from './presets.js';
 import { CUTS, cutOf, cutBottoms } from './garment.js';
 import { STYLES, topName, hemOf, cutTop } from './tops.js';
@@ -144,18 +144,19 @@ class Figure {
   // a point of the head's rest space -> current proportions
   toHead(p) { return p.sub(this.rest.Head).multiplyScalar(this.o.head).add(this.now.Head); }
   restyle() {
-    const o = this.o, style = { back: o.back, fringe: o.fringe, length: o.hairLength, volume: o.hairVolume }, key = JSON.stringify(style); if (key === this.hairKey) return; this.hairKey = key;
+    const o = this.o, style = { back: o.back, fringe: o.fringe, length: o.hairLength, volume: o.hairVolume, extra: o.hairExtra }, key = JSON.stringify(style); if (key === this.hairKey) return; this.hairKey = key;
     if (this.hair) { for (const m of this.hair.meshes) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } for (const b of this.hair.roots) b.removeFromParent(); this.lines = this.lines.filter((l) => !this.hair.meshes.includes(l)); this.hair = null; } this.springs.clear('locks'); this.springs.reset();
-    const H = this.bones.Head, made = build(style); if (!made) return; const bones = [H], at = made.joints.map((j) => this.toHead(j.p.clone())), roots = [];
+    const H = this.bones.Head, made = build(style) || (o.hairExtra !== 'none' && { joints: [], chains: [], rings: [] }); if (!made) return; const bones = [H], at = made.joints.map((j) => this.toHead(j.p.clone())), roots = [];
     made.joints.forEach((j, i) => { const b = new THREE.Bone(); b.name = 'Lock' + i; b.position.copy(at[i]).sub(j.parent < 0 ? this.now.Head : at[j.parent]); (j.parent < 0 ? H : bones[j.parent + 1]).add(b); if (j.parent < 0) roots.push(b); bones.push(b); });
     const inv = [this.now.Head, ...at].map((p) => new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z)), sk = new THREE.Skeleton(bones, inv), meshes = [], parent = this.parts.head.parent;
     const finish = (g, kind, name) => { const p = g.attributes.position, n = p.count; g.setAttribute('aRest', p.clone()); g.setAttribute('aRestN', g.attributes.normal.clone()); g.setAttribute('aArm', new THREE.BufferAttribute(new Float32Array(n), 1)); if (!g.attributes.aLock) g.setAttribute('aLock', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); if (!g.attributes.skinIndex) { const w4 = new Float32Array(n * 4); for (let i = 0; i < n; i++) w4[i * 4] = 1; g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(n * 4), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(w4, 4)); }
       for (let i = 0; i < n; i++) { this.toHead(v.fromBufferAttribute(p, i)); p.setXYZ(i, v.x, v.y, v.z); } const m = new THREE.SkinnedMesh(g, toonMaterial(this.map, kind)); m.name = name; m.frustumCulled = false; m.bind(sk, new THREE.Matrix4()); parent.add(m); meshes.push(m); return m; };
     if (made.geometry) { const l = this.outline(finish(made.geometry, KIND.lock, 'locks'), KIND.lock); l.visible = o.outline; meshes.push(l); }
-    made.rings.forEach((g, i) => { const m = finish(g, KIND.solid, 'tie' + i); m.material.dispose(); m.material = tieMaterial(); });
+    made.rings.forEach((g, i) => { const m = finish(g, KIND.solid, 'tie' + i); m.material.dispose(); m.material = tieMaterial('cGold'); });
+    extra(o.hairExtra, o.back, o.fringe).forEach((g, i) => { const m = finish(g, KIND.solid, 'extra' + i); m.material.dispose(); m.material = tieMaterial('cMain'); const l = this.outline(m, KIND.solid); l.visible = o.outline; meshes.push(l); });
     this.hair = { meshes, roots, bones };
     for (const c of made.chains) this.springs.add(c.map((i) => bones[i + 1]), { stiff: c.length > 4 ? 60 : 95, drag: c.length > 4 ? 8.5 : 11, gravity: 1.2, radius: 0.012, tag: 'locks' });
   }
   setFace(name, x) { for (const m of this.faces) { const i = m.morphTargetDictionary[name]; if (i !== undefined) m.morphTargetInfluences[i] = x; } }
 }
-function tieMaterial() { return new THREE.ShaderMaterial({ uniforms: shared, vertexShader: `#include <common>\n#include <skinning_pars_vertex>\nvarying vec3 vN; void main() {\n#include <beginnormal_vertex>\n#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\n vN = normalize((modelMatrix * vec4(objectNormal, 0.0)).xyz); gl_Position = projectionMatrix * modelViewMatrix * vec4(transformed, 1.0); }`, fragmentShader: `uniform vec3 cGold, uLight; varying vec3 vN; void main() { float l = dot(normalize(vN), uLight); gl_FragColor = vec4(cGold * mix(0.45, 1.0, smoothstep(-0.12, -0.04, l)) + 0.35 * step(0.86, l), 1.0);\n#include <colorspace_fragment>\n}` }); }
+function tieMaterial(color) { return new THREE.ShaderMaterial({ uniforms: { ...shared, cSolid: shared[color], uClip: { value: new THREE.Vector4(-9, 9, 0, 0) }, uHide: { value: new THREE.Vector4(-9, 9, -9, 0) } }, vertexShader: `#include <common>\n#include <skinning_pars_vertex>\nvarying vec3 vN; void main() {\n#include <beginnormal_vertex>\n#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\n vN = normalize((modelMatrix * vec4(objectNormal, 0.0)).xyz); gl_Position = projectionMatrix * modelViewMatrix * vec4(transformed, 1.0); }`, fragmentShader: `uniform vec3 cSolid, uLight; varying vec3 vN; void main() { float l = dot(normalize(vN), uLight); gl_FragColor = vec4(cSolid * mix(0.45, 1.0, smoothstep(-0.12, -0.04, l)) + 0.35 * step(0.86, l), 1.0);\n#include <colorspace_fragment>\n}` }); }

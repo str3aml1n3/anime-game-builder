@@ -1,7 +1,7 @@
 // A character is a flat list of settings; presets only name what differs from Mira.
 export const MIRA = {
   name: 'Mira', height: 166, head: 1, neck: 1, shoulders: 1, torso: 1, bust: 1, waist: 1, hips: 1, arms: 1, armWidth: 1, hands: 1, legs_: 1, thighs: 1, calves: 1, feet: 1, eyes: 1, jaw: 1,
-  back: 'hers', fringe: 'hers', hairLength: 1, hairVolume: 1, hairColor: '#7f50b3', hairTip: '#7f50b3', eyeColor: '#9e66bd', skin: '#fee6dd',
+  back: 'hers', fringe: 'hers', hairLength: 1, hairVolume: 1, hairExtra: 'none', hairColor: '#7f50b3', hairTip: '#7f50b3', eyeColor: '#9e66bd', skin: '#fee6dd',
   top: 'hers', topColor: '#f6f6fb', tuck: true, jacket: false, jacketColor: '#3d4a6b', bottom: 'skirt', bottomColor: '#5c2ea6', belt: false, beltColor: '#6b4630', skirtLength: 1, skirtFlare: 1, frill: true, legs: 'boots', shoes: 'heels', legColor: '#2c2546', shoeColor: '#52248f', gloves: true, bow: true, braces: true, crown: true, main: '#52248f', second: '#ffffff', gold: '#d9a63d',
 };
 export const PRESETS = {
@@ -17,6 +17,6 @@ const hex = (h, s, l) => { const a = s * Math.min(l, 1 - l), f = (n) => { const 
 export function surprise() {
   const r = (a, b) => a + Math.random() * (b - a), pick = (a) => a[Math.floor(Math.random() * a.length)], h = Math.random(), k = (h + pick([0.08, 0.42, 0.5, 0.58])) % 1, hair = hex(h, r(0.25, 0.7), r(0.35, 0.72)), cloth = hex(k, r(0.3, 0.6), r(0.25, 0.5));
   const top = pick(['hers', 'crop', 'tee', 'sweater', 'loose', 'hoodie', 'shirt', 'bodysuit']); return { ...MIRA, name: 'New girl', height: Math.round(r(158, 178)), head: r(0.96, 1.05), shoulders: r(0.95, 1.05), bust: r(0.78, 1.05), waist: r(0.96, 1.06), hips: r(0.93, 1.06), legs_: r(0.97, 1.08), eyes: r(0.95, 1.1),
-    back: pick(['hers', 'bob', 'ponytail', 'twintails', 'wavy', 'braid', 'buns']), fringe: pick(['hers', 'blunt', 'swept', 'curtain']), hairLength: r(0.75, 1.15), hairVolume: r(0.9, 1.15), hairColor: hair, hairTip: Math.random() < 0.4 ? hex((h + 0.1) % 1, 0.6, 0.65) : hair, eyeColor: hex(Math.random(), 0.5, 0.5), skin: pick(['#fee6dd', '#fbdccd', '#f1cdb4', '#d9a583', '#a8714f', '#7d4e36']),
+    back: pick(['hers', 'bob', 'ponytail', 'twintails', 'wavy', 'braid', 'buns', 'crop', 'halfup', 'sidepony']), hairExtra: pick(['none', 'none', 'ribbon', 'clip', 'band']), fringe: pick(['hers', 'blunt', 'swept', 'curtain']), hairLength: r(0.75, 1.15), hairVolume: r(0.9, 1.15), hairColor: hair, hairTip: Math.random() < 0.4 ? hex((h + 0.1) % 1, 0.6, 0.65) : hair, eyeColor: hex(Math.random(), 0.5, 0.5), skin: pick(['#fee6dd', '#fbdccd', '#f1cdb4', '#d9a583', '#a8714f', '#7d4e36']),
     top, topColor: hex(k, r(0.1, 0.5), pick([0.2, 0.9, 0.93])), jacket: top !== 'hoodie' && Math.random() < 0.35, jacketColor: hex((k + 0.5) % 1, r(0.1, 0.45), r(0.2, 0.8)), bottom: pick(['skirt', 'long', 'shorts', 'trousers']), bottomColor: cloth, tuck: Math.random() < 0.6, belt: Math.random() < 0.5, frill: Math.random() < 0.3, legs: pick(['boots', 'knee', 'thighsocks', 'kneesocks', 'tights', 'bare']), shoes: pick(['heels', 'sneakers']), legColor: pick(['#24222c', '#f4f2ee', cloth]), shoeColor: pick(['#2a211e', '#f0ece4', cloth]), main: cloth, gold: pick(['#d9a63d', '#c9ccd6', '#e0947a']), gloves: top === 'hers' && Math.random() < 0.6, bow: Math.random() < 0.4, crown: Math.random() < 0.15 };
 }
