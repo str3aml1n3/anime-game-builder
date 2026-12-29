@@ -13,6 +13,7 @@ Put each beside its drawing at 4x. Then look at the page itself (`tools/check/sh
 `node tools/check/outline.js <folder> /tmp/ol viv,petya,sonya` and `python3 tools/check/outline.py <folder> /tmp/ol viv,petya,sonya` (three at a time; the folder is `model-builder/outline/` in the project's files).
 It stands the model like the drawing, prints the overlap of the whole outline and of hair, skin, top, bottom and jacket, and draws the traced lines over the finished model. No number may fall below the table in
 [likeness-cast.md](likeness-cast.md); look at the pictures too. A new character is traced and passes this before she goes live.
+Faces: `node tools/check/face.js <folder> /tmp/fc viv` and `python3 tools/check/face.py <folder> /tmp/fc <folder with the drawings> viv` line the face up eye to eye without hair and print how far eyes, brows, glasses, nose and mouth lie from the drawn lines.
 The front drawing wins where the drawings disagree. New character: copy the table with all marks empty.
 
 ✓ matches · ~ close, difference named · ✗ clearly different
