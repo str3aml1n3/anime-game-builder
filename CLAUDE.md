@@ -55,6 +55,15 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - Hanging hair: a few wide overlapping locks between traced edges (`mass()` in castHair2.js); many narrow ones look like a comb.
 - `PENCIL.hide` and `CUTS.pencil.hide` are the same height; a different one leaves a gap between skirt and tights.
 
+## Mizuha's pieces (all are general options)
+- `haori` (jacket) and `kimono` (top, only under the haori) in tops.js, sleeves and sash (`obi()`) in robe.js, paint in `kimonoTop()` (castPaint.js). The wave pattern uses rest coordinates; ring spacing times a whole number must equal the way round her, or the back shows a step.
+- `andon` = the shrine skirt with fine pleats, knee-long, longer behind (`FINE` in hakama.js). `tabi` = socks with a split toe.
+- Necklace (`necklace.js`): measured on whatever cloth is worn, rope bound to the chest, pendant on springs without collision. Its meshes go with the hair's (`hang2()` in model.js), so export and disposal need nothing extra. A new colour key needs `tieMaterial` and `extraMat`.
+- A hair tie with `follow` rides on the tip bone of the braid beside it.
+- `tieMaterial` shares every shared uniform, `uCap` too: the exporter's nape rule may only ask the part `cap` (it silently dropped all ties and necklaces from saved files).
+- Pieces with their own atlas must not overlap in UV: it only shows in the export (`tools/check/export.js`), as specks.
+- tools/check/shots.js: settings go in `o` (`{"preset":"Viv","o":{"necklace":"rope"}}`), beside `preset` they are ignored without a word.
+
 ## Traps
 - Spring chains: each link feeds the next, so drag must stay near 2·√stiffness or hair whips itself apart at the tips.
 - Once a link is pushed by her body, the links below it hang by the root frame again (`lay` in springs.js). Without it a strand bent by the shoulder carries on as a straight rod behind her. See it on `Yuzuriha` from the side.

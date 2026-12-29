@@ -8,8 +8,8 @@ import { CAST_GLSL } from './castPaint.js';
 export const KIND = { skin: 0, hair: 1, eyes: 2, cloth: 3, lock: 4, leg: 5, glove: 6, head: 7, solid: 8, skirt: 9, pants: 10, top: 11, shoe: 12, belt: 13, hakama: 14, pleat: 15 };
 export const PART_KIND = { body: 0, glove: 6, bow: 3, trim: 3, stage: 3, legR: 5, legL: 5, cuffR: 3, cuffL: 3, skirt: 9, tulle: 9, charms: 3, cap: 1, fringe: 1, tail: 1, loose: 1, crown: 3, braces: 3, head: 7, eyes: 2, lash: 8, mouth: 8 };
 export const TOPS = ['hers', 'crop', 'tee', 'sweater', 'bodysuit', 'cami', 'vest'];      // vest: plain cloth under a short or sleeveless shirt
-export const LEGS = ['boots', 'knee', 'thighsocks', 'kneesocks', 'tights', 'bare'];
-export const BOTTOMS = ['skirt', 'long', 'shorts', 'trousers', 'hoops', 'pencil', 'hakama'];
+export const LEGS = ['boots', 'knee', 'thighsocks', 'kneesocks', 'tights', 'bare', 'tabi'];
+export const BOTTOMS = ['skirt', 'long', 'shorts', 'trousers', 'hoops', 'pencil', 'hakama', 'andon'];
 
 const c = (h) => new THREE.Color(h);       // sRGB hex -> linear working colour
 export const shared = {                      // one set of uniforms for the whole figure
@@ -54,7 +54,7 @@ float topMask(vec3 r, float arm, int top) {
   if (top < 4 && top != 3) torso *= smoothstep(-0.0015, 0.0015, length(vec2(r.x / 0.072, (r.y - 1.372) / 0.052)) - 1.0);     // round neck
   if (top == 4) return torso * (1.0 - smoothstep(0.139, 0.142, abs(r.x) + max(0.0, r.y - 1.235) * 0.50)) * (1.0 - step(0.5, arm));
   return arm > 0.5 ? 1.0 - smoothstep(e.y - 0.004, e.y + 0.004, t) : torso; }
-float legMask(float y, int leg) { return leg == 1 ? 1.0 - smoothstep(0.468, 0.470, y) : leg == 2 ? 1.0 - smoothstep(0.700, 0.702, y) : leg == 3 ? 1.0 - smoothstep(0.440, 0.442, y) : leg == 4 ? 1.0 : 0.0; }
+float legMask(float y, int leg) { return leg == 1 ? 1.0 - smoothstep(0.468, 0.470, y) : leg == 2 ? 1.0 - smoothstep(0.700, 0.702, y) : leg == 3 ? 1.0 - smoothstep(0.440, 0.442, y) : leg == 4 ? 1.0 : leg == 6 ? 1.0 - smoothstep(0.199, 0.201, y) : 0.0; }
 
 // embroidered chrysanthemums: rings of petals round scattered centres, 1 = gold
 float uFlower(vec2 p) { float g = 0.0; for (int i = 0; i < 9; i++) { float k = float(i); vec2 c = vec2(mod(k * 0.0137, 0.052) - 0.026, mod(k * 0.0291, 0.18) - 0.09); if (i < 3) c = vec2(k * 0.017 - 0.017, 0.016 - k * 0.018); vec2 d = p - c; float l = length(d), a = atan(d.y, d.x), R = 0.0125 + 0.004 * fract(k * 0.37), e = R * (0.88 + 0.12 * cos(a * 8.0)); float in_ = step(l, e); g = mix(g, 1.0 - 0.85 * max(band(l, R * 0.34, R * 0.44), step(R * 0.44, l) * smoothstep(0.80, 0.96, cos(a * 8.0 + 3.14159)) ) * 0.55, in_); g *= 1.0 - 0.45 * band(l, e - 0.0009, e); } return g; }
@@ -92,7 +92,7 @@ vec3 paint(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
     float y0 = 0.0, s = 0.5 + 0.5 * sin(lk.x * 18.0 + sin(lk.x * 7.0) * 2.0), lum = dot(sHair, LUM), az = atan(r.x, r.z + 0.02);
     vec3 deep = sHair * mix(vec3(0.80, 0.70, 0.78), sHair, 0.30), col = mix(mix(sHair, deep, 0.40), sHair, smoothstep(0.10, 0.22, s));
     // light: one belt round the crown at one height for all locks, its lower edge cut into points; a lighter tone of the hair, never grey
-    bool fine = uInk > 0.9 || uInk > 0.5 && uInk < 0.8; if (uInk > 0.5 && uInk < 0.8) col = mix(sHair * vec3(0.88, 0.79, 0.70), sHair, smoothstep(0.02, 0.14, s));
+    bool fine = uInk > 0.9 || uInk > 0.5 && uInk < 0.8; if (uInk > 0.5 && uInk < 0.8) col = mix(sHair * (sHair.b > sHair.r ? vec3(0.70, 0.80, 0.95) : vec3(0.88, 0.79, 0.70)), sHair, smoothstep(0.02, 0.14, s));
     if (uInk >= 0.8 && uInk < 0.9) col = mix(sHair * 0.58, sHair * mix(1.0, 1.30, smoothstep(1.46, 1.58, r.y)), smoothstep(0.08, 0.42, s));      // dark strands between lighter ones
     if (fine) { float a = az * (uInk > 0.8 ? 26.0 : 15.0) + lk.x * 0.5, c = floor(a), h = fract(sin(c * 12.99) * 43.7); y0 = band(r.y - 0.010 * cos(az * 2.0), 1.588 + 0.010 * h, 1.606 + 0.014 * fract(h * 7.3)) * step(abs(fract(a) - 0.5), 0.10 + 0.10 * fract(h * 3.1)) * step(0.55, fract(h * 5.7)); }
     float jag = 0.010 * abs(fract(az * 5.5 + lk.x * 0.6) * 2.0 - 1.0) + 0.006 * sin(lk.x * 9.0), y = r.y - 0.010 * cos(az * 2.0); vec3 light = mix(min(sHair * 1.45 + 0.05, 1.0), mix(vec3(0.42, 0.50, 0.66), vec3(1.0, 0.97, 0.90), smoothstep(0.10, 0.45, lum)), 0.42);
@@ -106,6 +106,7 @@ vec3 paint(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
     return toL(col); }
   if (uKind == 11) {                             // loose tops: 0 T-shirt, 1 hoodie, 2 open jacket, 3 shirt
     vec3 b = toS(uStyle == 2 ? cJacket : cTop), d = b * vec3(0.66, 0.62, 0.74), ac = sMain; float f = step(0.0, r.z), ax = abs(r.x), line = 0.0, neck = step(1.25, r.y) * step(lk.x, 0.5), e = lk.x > 1.5 || neck > 0.5 ? lk.y : lk.x > 0.5 ? (uEnd - armT(r)) * 0.4393 : uStyle == 2 && f > 0.5 ? min(lk.y, r.y - uHemY) : r.y - uHemY; e = max(e, 0.0);
+    if (uStyle >= 9) return kimonoTop(uv, r, n, arm, lk);
     if (uStyle >= 5) return castTop(uv, r, n, arm, lk);
     if (uStyle == 4) {                           // shrine robe: sash and bow; sleeves with a red edge and gold flowers; crossed front
       vec3 red = sMain, rd = red * vec3(0.62, 0.55, 0.66), ink = vec3(0.16, 0.07, 0.12), sh = b * vec3(0.72, 0.76, 0.86), c = cel(b, n, 0.30);
@@ -158,6 +159,7 @@ vec3 paint(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
     vec3 b = toS(cShoe), st = toS(cStrap); if (lk.x > 5.5) return toL(lk.y > 0.5 ? mix(b, vec3(0.86, 0.74, 0.52), 0.55) : b * 0.5);
     if (lk.x > 4.5) return toL(cel(mix(b, b * 0.45, step(-0.0036, lk.y)), n, 0.30));
     if (lk.x > 3.5) return toL(mix(cel(st, n, 0.35), st * 0.35, 1.0 - smoothstep(0.03, 0.07, min(lk.y, 1.0 - lk.y))));
+    if (uSock == 2) { float tx = abs(r.x) - 0.0835; vec3 w = cel(toS(cLeg), n, 0.35); w = mix(w, toS(cLeg) * vec3(0.45, 0.45, 0.52), max((1.0 - smoothstep(0.0005, 0.0011, abs(tx + 0.0118))) * step(0.066, r.z), 0.8 * (1.0 - smoothstep(0.0004, 0.0009, abs(tx + 0.0118 * smoothstep(0.0, 0.066, r.z)))) * step(-0.01, r.z) * step(r.z, 0.066) * step(0.0, n.y))); return toL(w); }      // split-toe socks
     if (uSock == 1) return toL(cel(toS(cLeg), n, 0.35)); vec3 k = cel(sSkin, n, 0.35); float x = abs(r.x) - 0.0835, z = r.z, top = step(0.0, n.y); vec4 g = abs(vec4(x) - vec4(-0.0118, 0.0011, 0.0118, 0.0212));
     k = mix(k, sSkin * vec3(0.52, 0.36, 0.42), (1.0 - smoothstep(0.0004, 0.0010, min(min(g.x, g.y), min(g.z, g.w)))) * smoothstep(0.078, 0.084, z + 0.5 * max(0.0, x)));      // between the toes
     vec3 q = vec3(1.0); q.x = length(vec2((x + 0.0190) / 0.0050, (z - 0.0935) / 0.0050)); for (int i = 0; i < 4; i++) { float t = float(i); q.x = min(q.x, length(vec2((x - (-0.0045 + 0.0113 * t - 0.0004 * t * t)) / 0.0030, (z - (0.0975 - 0.0048 * t - 0.0009 * t * t)) / 0.0034))); }
@@ -184,9 +186,9 @@ vec3 paint(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
   if (uKind == 1 && uPlain == 1) {               // the cap under a built hairstyle: calm hair colour; its drawing belongs to Mira's hair
     return toL(sHair * 0.97); }
   if (uKind == 14) {                             // the robe's lower half: lk.x 1 = red box pleats (lk.y across a pleat), 2 = the white robe under them
-    vec3 wh = cel(toS(uSlit > 0.5 ? cTop : cSecond), n, 0.45), rd = toS(cBottom); if (lk.x > 1.5) return toL(mix(wh, rd * 0.85, band(r.y, 0.6335, 0.6385)));
-    vec3 c = cel(rd, n, 0.20); c = mix(c, rd * 0.30, band(lk.y, 0.850, 0.875) * smoothstep(0.99, 0.95, r.y));
-    float a = abs(atan(r.x, r.z - 0.028)), t = clamp((0.990 - r.y) / 0.195, 0.0, 1.0), w = 0.60 * (1.0 - t * t) , e = abs(a - 1.62); if (uSlit > 0.5 && r.y > 0.795) { c = mix(c, rd * 0.30, step(e, w + 0.030)); c = mix(c, wh, step(e, w)); }
+    vec3 wh = cel(toS(uSlit > 0.5 ? cTop : cSecond), n, 0.45), rd = toS(cBottom); bool fine = lk.x > 1.1 && lk.x < 1.5; if (lk.x > 1.5) return toL(mix(wh, rd * 0.85, band(r.y, 0.6335, 0.6385)));
+    vec3 c = cel(rd, n, 0.20); c = mix(c, rd * 0.30, (fine ? 1.0 - smoothstep(0.028, 0.028 + max(0.012, fwidth(lk.y) * 0.9), abs(lk.y - 0.76)) : band(lk.y, 0.850, 0.875)) * smoothstep(0.99, 0.95, r.y));
+    float a = abs(atan(r.x, r.z - 0.028)), t = clamp((0.990 - r.y) / 0.195, 0.0, 1.0), w = 0.60 * (1.0 - t * t) , e = abs(a - 1.62); if (fine) { t = clamp((0.990 - r.y) / 0.105, 0.0, 1.0); w = 0.30 * (1.0 - t * t); } if (uSlit > 0.5 && r.y > (fine ? 0.885 : 0.795)) { c = mix(c, rd * 0.30, step(e, w + 0.030)); c = mix(c, wh, step(e, w)); }
     return toL(c); }
   if (uKind == 15) {                             // Mira's skirt under its belt
     vec3 b = mix(min(toS(cBottom) * vec3(1.16, 1.34, 1.06) + 0.02, 1.0), vec3(0.502, 0.318, 0.820), uKeep.w), ink = b * vec3(0.26, 0.22, 0.42);
@@ -219,8 +221,8 @@ vec3 paint(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
   if (uKind == 6) { if (uGlove == 0) { o = bare; if (uNails == 1 && lk.x > 0.0) { vec2 q = vec2((lk.x - 0.70) / 0.36, (1.0 - lk.y) / 0.62); float e = length(q); o = mix(o, toS(cNail) * mix(0.62, 1.0, 1.0 - smoothstep(0.72, 0.95, e)), 1.0 - smoothstep(0.94, 1.04, e)); o = mix(o, vec3(1.0, 0.75, 0.72), 0.6 * (1.0 - smoothstep(0.10, 0.18, abs(q.y - 0.25))) * step(abs(q.x + 0.1), 0.45)); } } return toL(o); }
   if (uKind == 5) {                              // legs: bare skin first, then what is worn on them
     if (uLeg != 0) {
-      vec3 cl = toS(cLeg), sh = toS(cShoe); o = bare; float m = legMask(r.y, uLeg), hem = uLeg == 1 ? 0.469 : uLeg == 2 ? 0.701 : uLeg == 3 ? 0.441 : 9.0;
-      vec3 cloth = cel(uLeg == 1 ? sh : cl, n, 0.10); cloth = mix(cloth, uLeg == 1 ? sGold : mix(cl, vec3(1.0), 0.35), band(r.y, hem - 0.020, hem - 0.008));
+      vec3 cl = toS(cLeg), sh = toS(cShoe); o = bare; float m = legMask(r.y, uLeg), hem = uLeg == 1 ? 0.469 : uLeg == 2 ? 0.701 : uLeg == 3 ? 0.441 : uLeg == 6 ? 0.200 : 9.0;
+      vec3 cloth = cel(uLeg == 1 ? sh : cl, n, 0.10); cloth = mix(cloth, uLeg == 1 ? sGold : mix(cl, vec3(1.0), 0.35), band(r.y, hem - 0.020, hem - 0.008)); if (uLeg == 6) cloth = mix(cel(cl, n, 0.10), cl * vec3(0.45, 0.45, 0.52), max(band(r.y, 0.1980, 0.2000), 0.8 * (band(r.x - sign(r.x) * 0.0835, -0.0005, 0.0005) * step(0.0, r.z)) * step(r.y, 0.190)));
       if (uLeg == 4 && uTone > 0.0) cloth = mix(cloth, mix(cl * 1.3, sSkin, 0.05), 0.85 * uTone);      // sheer tights: the skin shows through where they are stretched
       o = mix(o, cloth, m); if (uLeg != 1 && uShoe == 0) { float top = 0.085 - 0.035 * smoothstep(0.0, 0.05, r.z); o = mix(o, cel(sh, n, 0.05), 1.0 - smoothstep(top - 0.001, top + 0.001, r.y)); }
       if (uShoe == 0) o = mix(o, sh * 0.42, 1.0 - smoothstep(0.010, 0.012, r.y)); }
@@ -251,7 +253,7 @@ float clearOf(vec3 p, vec3 n, float face) {      // 1 = nothing between this poi
   return smoothstep(0.30, 0.70, s / 4.0); }
 vec3 shadeOf(vec3 c, vec3 n, vec3 p, float hair, float face) {      // a face is lit as one round form, or nose and eye sockets break the shade into scraps
   if (face > 0.0) n = normalize(mix(n, normalize(p - uFace), 0.85 * face));
-  float lit = min(smoothstep(-0.05, 0.11, dot(n, uLight) + 0.16 * face), clearOf(p, n, face)), l = dot(c, vec3(0.2126, 0.7152, 0.0722)), skin = smoothstep(0.02, 0.10, c.r - c.b) * smoothstep(0.35, 0.60, l) * (1.0 - hair);
+  float lit = min(smoothstep(-0.05, 0.11, dot(n, uLight) + 0.16 * face), clearOf(p, n, face)), l = dot(c, vec3(0.2126, 0.7152, 0.0722)), skin = smoothstep(0.02, 0.10, c.r - c.b) * smoothstep(0.35, 0.60, l) * (1.0 - hair) * (uKind == 11 && uStyle == 9 || uKind == 14 ? 0.0 : 1.0);      // cream cloth is not skin
   vec3 cool = mix(vec3(0.46, 0.42, 0.56), vec3(0.58, 0.58, 0.72), smoothstep(0.30, 0.75, l)), dark = mix(mix(cool, mix(vec3(0.50, 0.47, 0.54), vec3(0.68, 0.53, 0.43), smoothstep(0.02, 0.20, c.r - c.b) * smoothstep(0.15, 0.40, l)), hair), vec3(0.80, 0.53, 0.47), skin); return mix(vec3(1.0), dark, (1.0 - lit) * uShade); }
 `;
 // cloth folds as height (metres), so that the light finds them by itself

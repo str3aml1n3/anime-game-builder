@@ -47,6 +47,36 @@ vec3 castTop(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
   if (lk.x > 0.5) line = max(line, step(0.0, -n.z) * 0.0 + band(h, 0.0260, 0.0272) * 0.6);
   return toL(mix(mix(col, d, clamp(line, 0.0, 1.0)), ink, 1.0 - smoothstep(0.0012, 0.0018, h))); }
 
+// the wave pattern of a haori: rows of scales made of rings, each row half a step aside and in front of the one above. keep(cell) decides where the pattern ends, always between two scales
+float waves(vec2 p, float R, float top, float cuff) {      // cuff: p is a place on the hanging sleeve in the rest pose, the pattern fills its lower corner
+  float j0 = floor(p.y / (R * 0.5)); for (int k = -2; k <= 0; k++) { float j = j0 + float(k), sh = mod(j, 2.0) * R, i = floor((p.x - sh) / (2.0 * R) + 0.5); vec2 c = vec2(i * 2.0 * R + sh, j * R * 0.5); float d = length(p - c) / R; if (d > 1.0 || p.y < c.y) continue;
+    float rough = fract(sin(floor(abs(c.x) / R + 0.5) * 6.7 + floor(j / 2.0) * 78.2) * 437.58); float m = c.y + R * 0.6; if (cuff > 0.5) { float al = (0.309 - c.x) * 2.36, down = 1.316 - (c.x - 0.126) * 2.14 - c.y - R * 0.6; m = max(0.0, al) * 0.62 + max(0.0, 0.170 - down) * 0.75; } if (m > top * (0.89 + 0.11 * rough)) continue;
+    float w = clamp(fwidth(d), 0.001, 0.2); vec3 a = smoothstep(vec3(0.72, 0.42, 0.13) - w, vec3(0.72, 0.42, 0.13) + w, vec3(d)) * (1.0 - smoothstep(vec3(0.93, 0.61, 0.31) - w, vec3(0.93, 0.61, 0.31) + w, vec3(d))); return max(a.x, max(a.y, a.z)); }
+  return 0.0; }
+// a crossed kimono top with its sash (9) and the short open jacket over it (10)
+vec3 kimonoTop(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
+  vec3 b = toS(uStyle == 10 ? cJacket : cTop), wh = toS(cSecond), gold = toS(cGold), ac = toS(cMain), ink = b * vec3(0.26, 0.24, 0.32), d = b * vec3(0.62, 0.62, 0.70), c = cel(b, n, 0.30); float f = step(0.0, r.z), ax = abs(r.x), y = r.y, u0 = (uv.x - 0.01) / 0.97;
+  if (uStyle == 10) {
+    if (lk.x > 1.5) { float k = lk.y * 12.0; return toL(mix(cel(b * 0.93, n, 0.30), ink, max(band(k, 3.75, 5.9), 0.0))); }      // the band along the opening
+    if (lk.x > 0.5) { float around = clamp((uv.x - (uv.x > 0.5 ? 0.51 : 0.01)) / 0.46, 0.0, 1.0) * 36.0, low = around > 23.0 ? 36.0 - around : around - 10.0; float g = waves(vec2(ax, y), 0.0435, 0.150, 1.0) * step(0.0, low); return toL(mix(mix(c, wh, g), ink, 1.0 - smoothstep(0.0010, 0.0017, lk.y))); }
+    float up = max(y - uHemY, 0.0) * 1.12, a = atan(r.x, r.z - 0.028); float g = waves(vec2(a * 0.180, up - 0.004), 0.0435, 0.180, 0.0); c = mix(c, wh, g);
+    vec2 q = vec2(r.x - 0.1230, y - 1.228) / 0.0150; float l = length(q); if (f > 0.5 && l < 1.0) c = mix(c, wh, max(band(l, 0.80, 0.97), max(step(length(q - vec2(-0.15, -0.55)), 0.62) * step(0.34, length(q - vec2(-0.15, -0.55))), step(length(q - vec2(0.1, 0.42)), 0.20))));      // her crest
+    float seam = f * band(ax, 0.1250, 0.1258) * step(y, 1.10) * step(up, 0.9) + (1.0 - f) * band(ax, 0.0, 0.0008) * step(y, 1.34); c = mix(c, d, 0.8 * seam);
+    return toL(mix(c, ink, 1.0 - smoothstep(0.0010, 0.0017, min(y > 1.0 ? lk.y : 1.0, up)))); }
+  if (lk.x > 1.5) { float slot = floor((uv.y - 0.4645) / 0.047 + 0.001), k = lk.y; if (slot > 0.5) u0 *= 4.0; vec3 o = cel(toS(cBottom), n, 0.30), oi = toS(cBottom) * 0.42;
+    if (slot < 0.5) { o = mix(o, oi, band(y, 1.0195, 1.0207)); if (y > 1.0880) o = cel(gold, n, 0.35); if (y > 1.0990) o = cel(mix(ac, vec3(1.0), 0.18), n, 0.35); return toL(mix(o, oi, max(band(y, 1.0868, 1.0884), band(y, 1.0982, 1.0996)))); }
+    if (slot < 1.5) { float e = abs(k - 0.25); o = mix(o, gold, band(abs(k - 0.5), 0.300, 0.385)); return toL(mix(o, oi, max(step(0.968, u0), band(abs(k - 0.5), 0.385, 0.40)))); }
+    if (slot < 2.5) { o = mix(o, gold, step(k, 0.205)); return toL(mix(o, oi, max(max(1.0 - smoothstep(0.018, 0.032, k), band(k, 0.200, 0.222)), max(smoothstep(0.955, 0.972, u0), band(k, 0.655, 0.68))))); }
+    return toL(o); }
+  if (lk.x > 0.5) { float h = (uEnd - armT(r)) * 0.4393; return toL(mix(c, ink, 1.0 - smoothstep(0.0010, 0.0017, h))); }
+  float ne = mix(length(vec2(r.x / 0.068, min(0.0, r.y - 1.374) / 0.030)) - 1.0, (ax - max(0.0, y - 1.334) * 0.62) / 0.058, smoothstep(-0.030, 0.012, r.z)) * 0.058;
+  // her left side lies on top; from the skin outwards: black under-collar, white collar, the broad collar of the top itself
+  float low = step(y, 1.334), run = r.x + (1.334 - y) * 0.42, over = f * low, s = mix(ne, run, over), oth = (1.334 - y) * 0.42 - r.x; vec3 blk = vec3(0.11, 0.10, 0.13);
+  if (over > 0.5 && run < 0.0) s = oth;      // the right side runs on under the left
+  float zone = step(1.200, y); c = mix(c, d, band(s, 0.0520, 0.0532) * step(1.12, y)); float w1 = 0.0140 * smoothstep(1.262, 1.302, y), w2 = w1 + 0.0110 * smoothstep(1.205, 1.250, y); c = mix(c, ink, zone * band(s, w2 - 0.0004, w2 + 0.0010)); c = mix(c, wh, zone * edge(s - w2) * step(0.0006, w2)); c = mix(c, blk, edge(s - w1) * step(0.0006, w1));
+  c = mix(c, ink, over * band(run, -0.0010, 0.0008));
+  return toL(mix(c, ink, (1.0 - smoothstep(0.0010, 0.0016, lk.y)) * step(1.30, y))); }
+
 // denim and sports trim over the plain shorts and trousers; col = the plain result (sRGB)
 vec3 castBottom(vec3 col, vec3 r, vec3 n, vec2 lk) {
   vec3 b = toS(cBottom), gold = uPattern == 1 ? mix(b, vec3(0.80, 0.93, 0.97), 0.62) : mix(b, vec3(0.93, 0.82, 0.62), 0.62); float f = step(0.0, r.z), ax = abs(r.x), y = r.y;

@@ -1,8 +1,8 @@
 // Hairstyles of the dating game's girls, traced from their drawings. Same units and helpers as hair.js (rest space of the head, +Z = front, + = her left).
 // k = { V, over, skull, lock, fall, curve, tie, rnd, C } from hair.js. Each entry adds locks and ties.
-import { sonyaFront, sonyaSides, vivFront, vivBack, petyaFront, petyaBack, yuzuFront, yuzuBack, donaFront, minieFront } from './castHair2.js';
-export const CAST_FRINGES = { sidepart: 'Side part', tucked: 'Swept, one ear free', puff: 'Full, swept', messy: 'Messy parting', centre: 'Lock between the eyes', open: 'Open parting' };
-export const CAST_BACKS = { lowbun: 'Low side bun', updo: 'Loose low knot', ringlets: 'Ringlets', topknot: 'Long with topknot', straight: 'Long straight, braid' };
+import { sonyaFront, sonyaSides, vivFront, vivBack, petyaFront, petyaBack, yuzuFront, yuzuBack, donaFront, minieFront, mizuFront, mizuBack } from './castHair2.js';
+export const CAST_FRINGES = { sidepart: 'Side part', tucked: 'Swept, one ear free', puff: 'Full, swept', messy: 'Messy parting', centre: 'Lock between the eyes', open: 'Open parting', cut: 'Straight cut, long sides' };
+export const CAST_BACKS = { lowbun: 'Low side bun', updo: 'Loose low knot', ringlets: 'Ringlets', topknot: 'Long with topknot', straight: 'Long straight, braid', sidebraid: 'Side braid over the shoulder' };
 export const CAST_UP = Object.keys(CAST_BACKS);
 
 // a lock that runs over the skull and then lies on the chest: x at the collar, x at the end, height of the end
@@ -19,6 +19,7 @@ export function castFringe(style, k, out, L = 1) {
   if (style === 'messy') return donaFront(k, out, L);
   if (style === 'centre') return yuzuFront(k, out, L);
   if (style === 'open') return minieFront(k, out, L);
+  if (style === 'cut') return mizuFront(k, out, L);
 }
 
 export function castBack(style, k, out, ties, L = 1, vol = 1) {
@@ -37,6 +38,7 @@ export function castBack(style, k, out, ties, L = 1, vol = 1) {
       for (let j = 1; j <= 26; j++) { const t = j / 26, a = -t * Math.PI * 2 * 1.35, r = r1 * (1 - 0.62 * t), q = c.clone().addScaledVector(o, Math.cos(a) * r).addScaledVector(u, tw * t * 0.030 * vol).add(V(0, Math.sin(a) * r * 1.12, 0)); pts.push(q); core.push(c.clone().addScaledVector(u, tw * t * 0.030 * vol)); }
       out.push(lock(pts, (row ? 0.0200 : 0.0245) * vol, 0.0062, 2, { seed: i + row * 20, core, widths: (t) => (0.03 + 0.97 * Math.min(1, t * 3.4)) * (t < 0.72 ? 1 : 1 - 0.45 * (t - 0.72) / 0.28) })); }
   }
+  if (style === 'sidebraid') return mizuBack(k, out, ties, L, vol);
   if (style === 'topknot') return yuzuBack(k, out, ties, L, vol);
   if (style === 'straight') { curtain(1.36 - 0.56 * L, 15, 0.0245, 0.004, 0.030);
     for (const s of [-1]) for (let q = 0; q < 3; q++) { const n = 26, pts = []; for (let j = 0; j <= n; j++) { const t = j / n, ph = t * Math.PI * 2 * 3.2 + q * Math.PI * 2 / 3, a = Math.min(1, 0.15 + t * 5), p = skull(s * (56 + 120 * t), 14 - 10 * t, 0.010 + 0.014 * a + 0.0045 * a * Math.sin(ph * 2)); p.y += Math.sin(ph) * 0.0085 * a; pts.push(p); } out.push(lock(pts, 0.0090, 0.0075, 0, { seed: q + 90, even: true, widths: (t) => Math.min(1, 0.2 + t * 5) })); } }
