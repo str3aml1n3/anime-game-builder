@@ -32,6 +32,8 @@ export function drawn(s) {
   const L = s?.look, at = ([x, y, w = 0]) => [x * back(s, y), EYE + y, w]; if (!L) return null;
   return { brow: L.brow?.map(at), crease: L.crease?.map(at), wing: L.wing?.map(at), mole: L.mole && at(L.mole).slice(0, 2), nose: L.nose?.[1] || 0, teeth: L.mouth?.[3] || 0, lens: L.lens && [L.lens[0] * worn(s, L.lens[1]), EYE + L.lens[1], L.lens[2] * worn(s, L.lens[1]), ...L.lens.slice(3)], low: L.low, mix: L.mix || 0, tone: L.tone || 0, ink: L.ink || 0, thin: L.thin || 0, neck: L.neck || 0 };
 }
+// the band of the upper lashes in rest space: its lower edge stays on the eye, the upper one comes down; corners and points keep more of their size
+export function fine(x, y) { const u = Math.abs(x) - 0.0452, t = y - (1.5084 - u * u * 15); return y > 1.48 && t > 0 ? y - t * 0.50 * Math.exp(-((u / 0.021) ** 4)) : y; }
 export function features(p, s, lash = false) {
   const L = s?.look; if (!L || p.z < 0) return p;
   if (L.mouth) { const [dy, wide, up] = L.mouth, e = (p.x / 0.036) ** 2 + ((p.y - MOUTH) / 0.0155) ** 2, f = Math.exp(-e * e); p.y += f * (dy + up * Math.min(1.5, (p.x / 0.0145) ** 2)); p.x *= 1 + (wide - 1) * f; }

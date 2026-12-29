@@ -19,8 +19,11 @@ The next open item is the next thing to do. Requests from the user go in here at
 15. [x] Yuzuriha: a thin lock behind her shoulder sticks out like a rod for a moment in a run
 10. [x] Mira's hair from the side: the cap ends in a straight corner above the ear, the drawing has one smooth lock sweeping back over it; locks at the jaw stand up to 8 px off (`head.py`)
 16. [x] Mira's hair beside the jaw, the jaw and the nape: every contour of `head.py` within 3 px (the jaw was right, the check had taken its shaded side for hair)
-17. [ ] The light band on Mira's hair breaks into hard corners at the side of her head; the drawing has soft teeth along the strands
-11. [ ] Mira's iris and lashes lighter, as drawn (after the characters thread is done with the eyes)
+17. [x] The light band on Mira's hair breaks into hard corners at the side of her head; the drawing has soft teeth along the strands
+11. [x] Mira's iris and lashes lighter, as drawn (after the characters thread is done with the eyes)
+18. [ ] Mira from the side: her long hair falls in many hard ridges, the drawing has one calm sheet with a few lines
+19. [ ] Minie: gap between arm and hoodie; Dona: small scraps of hair shadow on the cheek
+20. [ ] Forearm and upper arm turn evenly along their length (twist bones), sleeves and gloves with them
 
 ## Characters (worked on separately)
 1. [x] Yuzuriha's likeness: fitted to her traced front drawing 2026-12-29, open points in `likeness-cast.md`
