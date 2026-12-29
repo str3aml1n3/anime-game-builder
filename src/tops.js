@@ -19,7 +19,7 @@ export const STYLES = {
   boxy: { id: 7, hem: [1.078, 1.078], sleeve: 0.44, ease: 0.020, flare: 0.024, arm: [0.010, 0.110], fall: 0.02, neck: 1.06, vee: 1.268, skin: 1.235 },
   blazer: { id: 8, hem: [0.985, 0.985], sleeve: 0.950, ease: 0.022, arm: [0.022, 0.022], fall: 0.16, neck: 1.16, cuff: true, plain: true, open: true, gap: (y) => 0.080 + 0.028 * sm(1.03, 1.14, y) - 0.022 * sm(1.25, 1.34, y) },
   slouch: { id: 1, hem: [0.868, 0.900], sleeve: 0.985, ease: 0.034, arm: [0.020, 0.036], fall: 0.05, neck: 1.12, cuff: true, hood: true, big: true, folds: 0.004 },
-  robe: { id: 4, hem: [0.945, 0.985], sleeve: 0.20, hide: 0.80, ease: 0.010, arm: [0.010, 0.012], fall: 0.62, neck: 1.0, plain: true, cross: true },
+  robe: { id: 4, hem: [0.945, 0.985], sleeve: 0.20, hide: 0.80, ease: 0.010, arm: [0.010, 0.012], fall: 0.62, neck: 1.0, skin: 1.20, plain: true, cross: true },
   hoodie: { id: 1, hem: [0.890, 0.985], sleeve: 0.975, ease: 0.018, arm: [0.012, 0.016], fall: 0.14, neck: 1.12, cuff: true, hood: true },
   jacket: { id: 2, hem: [0.925, 0.985], sleeve: 0.955, ease: 0.021, arm: [0.017, 0.019], fall: 0.13, neck: 1.22, cuff: true, open: true, collar: true },
   shirt: { id: 3, hem: [0.888, 0.985], sleeve: 0.965, ease: 0.013, arm: [0.010, 0.017], fall: 0.10, neck: 0.86, cuff: true, plain: true, points: true },
