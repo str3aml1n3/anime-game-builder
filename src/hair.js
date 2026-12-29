@@ -1,10 +1,12 @@
 // Procedural hair: chunky tapered locks swept over the skull and left to fall, each on its own chain of spring bones.
 // Units: metres in the head's original (rest) space, facing +Z. `at` maps that space onto the current proportions.
 import * as THREE from 'three';
+import { CAST_EXTRAS, ornament } from './castWear.js';
+import { CAST_FRINGES, CAST_BACKS, CAST_UP, castFringe, castBack } from './castHair.js';
 
-export const BACKS = ['hers', 'bob', 'ponytail', 'twintails', 'wavy', 'braid', 'buns', 'crop', 'halfup', 'sidepony'];
-export const FRINGES = ['hers', 'blunt', 'swept', 'curtain', 'none'];
-export const UP = new Set(['ponytail', 'twintails', 'buns', 'braid', 'crop', 'sidepony']);
+export const BACKS = ['hers', 'bob', 'ponytail', 'twintails', 'wavy', 'braid', 'buns', 'crop', 'halfup', 'sidepony', ...Object.keys(CAST_BACKS)];
+export const FRINGES = ['hers', 'blunt', 'swept', 'curtain', ...Object.keys(CAST_FRINGES), 'none'];
+export const UP = new Set(['ponytail', 'twintails', 'buns', 'braid', 'crop', 'sidepony', ...CAST_UP]);
 export const EXTRAS = ['none', 'ribbon', 'clip', 'band'];
 const V = (x, y, z) => new THREE.Vector3(x, y, z), C = V(0, 1.532, -0.004), R = V(0.119, 0.131, 0.113);
 const smooth = (t) => t * t * (3 - 2 * t), rnd = (i) => { const s = Math.sin(i * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
@@ -39,7 +41,7 @@ function tie(p, r, color, out) { out.push({ ring: p, r, color }); }
 
 // returns { locks, ties } for a style; length 0.5..1.5, volume 0.7..1.5
 export function design({ back, fringe: fr, length = 1, volume = 1 }) {
-  const locks = [], ties = []; if (fr !== 'hers') fringe(fr, locks, back === 'crop');
+  const locks = [], ties = [], kit = { V, C, over, skull, lock, fall, curve, tie, rnd }; if (CAST_FRINGES[fr]) castFringe(fr, kit, locks, length); else if (fr !== 'hers') fringe(fr, locks, back === 'crop'); if (CAST_BACKS[back]) castBack(back, kit, locks, ties, length, volume);
   if (back === 'bob') for (let i = 0; i < 17; i++) { const az = 62 + i * 14.75, root = skull(az, 24, 0.004), o = skull(az, 0); o.sub(C).setY(0); locks.push(lock([...over([[az, 87, 0.004], [az, 60, 0.004], [az, 28, 0.005]], 7), ...fall(root, o.clone().multiplyScalar(0.25).add(V(0, -0.1, 0)), 0.175 * length + 0.02 * rnd(i), { flick: -0.35, stiff: 0.3, seed: i })], 0.0215 * volume, 0.010, 2, { seed: i })); }
   if (back === 'wavy') for (let i = 0; i < 26; i++) { const outer = i < 15, k = outer ? i : i - 15, az = outer ? 74 + k * 15.1 : 90 + k * 18, e = outer ? 34 : 8, o = skull(az, 0).sub(C).setY(0); const root = skull(az, e, outer ? 0.012 * volume : -0.004); locks.push(lock([...(outer ? over([[az, 87, 0.004], [az, 62, 0.007], [az, 38, 0.010]], 6) : [skull(az, e + 26, 0.002)]), ...fall(root, o.clone().multiplyScalar(0.7 * volume).add(V(0, -0.08, 0)), (outer ? 0.60 : 0.66) * length + 0.05 * rnd(i), { wave: 0.017 * volume, turns: 2.4 * length, stiff: 0.24, seed: i % 3 + rnd(i) * 0.6 })], 0.026 * volume, 0.011, 4, { seed: i })); }
   if (back === 'ponytail' || back === 'braid') { const hi = back === 'ponytail', g = hi ? V(0, 1.622, -0.112) : V(0, 1.455, -0.112); tie(g, 0.021, 'main', ties);
@@ -66,6 +68,7 @@ export function design({ back, fringe: fr, length = 1, volume = 1 }) {
 }
 // a ribbon, a pair of clips or a band, as plain meshes in the head's rest space (accent colour)
 export function extra(kind, back, fringe) {
+  if (CAST_EXTRAS[kind]) return ornament(kind, skull, C);
   const low = fringe === 'hers' ? 0.020 : 0;      // Mira's own hair lies closer to the skull
   const out = [], put = (g, m) => { g.applyMatrix4(m); out.push(g); }, frame = (p, dir, up = V(0, 1, 0)) => { const z = dir.clone().normalize(), x = new THREE.Vector3().crossVectors(up, z).normalize(), y = new THREE.Vector3().crossVectors(z, x); return new THREE.Matrix4().makeBasis(x, y, z).setPosition(p); };
   if (kind === 'ribbon') {
@@ -90,11 +93,11 @@ export function build(style, skinTo) {
     if (L.joints) { for (let k = 0; k <= L.joints; k++) { const at = len * (0.10 + 0.90 * k / L.joints); let i = 1; while (i < n - 1 && cum[i] < at) i++; const f = Math.min(1, (at - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1])); js.push(joints.length); joints.push({ p: L.pts[i - 1].clone().lerp(L.pts[i], f), parent: k ? joints.length - 1 : -1 }); } chains.push(js); if (L.even) braidTip = js[js.length - 1]; }
     for (let i = 0; i < n; i++) {
       const t = cum[i] / len; T.subVectors(L.pts[Math.min(n - 1, i + 1)], L.pts[Math.max(0, i - 1)]).normalize();
-      N.subVectors(L.pts[i], q.set(C.x, Math.min(C.y, L.pts[i].y), C.z)); N.addScaledVector(T, -N.dot(T)); if (N.lengthSq() < 1e-8) N.set(0, 0, -1); N.normalize(); B.crossVectors(T, N).normalize();
+      if (L.core) N.subVectors(L.pts[i], L.core[i]); else N.subVectors(L.pts[i], q.set(C.x, Math.min(C.y, L.pts[i].y), C.z)); N.addScaledVector(T, -N.dot(T)); if (N.lengthSq() < 1e-8) N.set(0, 0, -1); N.normalize(); B.crossVectors(T, N).normalize();
       const w = L.w * (L.even ? 1 - 0.45 * t : (0.55 + 0.45 * smooth(Math.min(1, t * 4))) * (L.blunt ? 1 - (1 - L.blunt) * Math.max(0, t - 0.8) / 0.2 * 1 : Math.max(0.02, 1 - Math.max(0, (t - 0.38) / 0.62) ** 2.1))), h = L.h * Math.min(1, w / L.w + 0.12);
       for (let s = 0; s <= S; s++) { const a = s / S * Math.PI * 2, c = Math.cos(a), z = Math.sin(a), out = z > 0 ? h : h * 0.45; q.copy(L.pts[i]).addScaledVector(B, c * w).addScaledVector(N, z * out - (c * c) * h * 0.35); pos.push(q.x, q.y, q.z);
         q.set(0, 0, 0).addScaledVector(B, c / w * 0.006).addScaledVector(N, z / Math.max(out, 0.002) * 0.006).normalize(); nor.push(q.x, q.y, q.z);
-        uv.push((li + 0.06 + 0.88 * s / S) / total, 0.02 + 0.80 * t); lk.push(s / S + (L.seed || 0) * 0.37, t);
+        uv.push((li + 0.06 + 0.88 * s / S) / total, 0.02 + 0.80 * t); lk.push(s / S + (L.seed || 0) * 0.37, L.dull ? 0.3 + 0.7 * t : t);
         if (js.length) { const u = Math.max(0, Math.min(js.length - 1.001, (t - 0.10) / 0.90 * (js.length - 1))), k = Math.floor(u), f = u - k; const r = t < 0.10 ? 0 : 1; si.push(r ? js[k] + 1 : 0, r ? js[k + 1] + 1 : 0, 0, 0); sw.push(r ? 1 - f : 1, r ? f : 0, 0, 0); } else { si.push(L.follow && braidTip >= 0 ? braidTip + 1 : 0, 0, 0, 0); sw.push(1, 0, 0, 0); } } }
     for (let i = 0; i < n - 1; i++) for (let s = 0; s < S; s++) { const a = base + i * (S + 1) + s, b = a + S + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
   });

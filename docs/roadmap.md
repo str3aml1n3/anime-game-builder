@@ -9,7 +9,7 @@ One item per run, finished and checked. Move done items to the bottom with the d
 2. Face: more eye shapes and brows, glasses, freckles, make-up; tears and sweat marks.
 3. VRM export (humanoid map, spring bones, expressions), so models open in VTuber apps.
 4. Twist bones for forearm and upper arm. Lighter base mesh for phones (285 k triangles, 16 MB now) with levels of detail.
-5. The other girls of the dating game as presets, matched against their drawings.
+5. The other girls of the dating game: Viv, Petya, Sonya, Dona, Yuzuriha and Minie are in (2026-12-29, open points in `docs/likeness-cast.md`). Next: Mizuha, an original spirit medium, once her drawing is approved; her clothes and accessories as options for anyone.
 6. More clothes: ankle socks, a dress, modelled laces, a hat; a tie or ribbon as its own choice.
 7. More hair: high side ponytail, long straight, a sleeker parting for the curtain fringe, flowers and hats as accessories.
 

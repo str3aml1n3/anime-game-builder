@@ -10,8 +10,8 @@ The next open item is the next thing to do. Requests from the user go in here at
 5. [ ] Mira's open points in `likeness-checklist.md`: boots as their own part, skirt pleats and frill, long hair from behind
 
 ## Characters (worked on separately)
-1. [ ] Yuzuriha's likeness
-2. [ ] Viv, Petya, Sonya, Dona, Minie
+1. [ ] Yuzuriha's likeness: merged 2026-12-29, open points in `likeness-cast.md`
+2. [ ] Viv, Petya, Sonya, Dona, Minie: merged 2026-12-29, open points in `likeness-cast.md`
 3. [ ] Mizuha, once her drawing is agreed
 
 ## Ongoing
