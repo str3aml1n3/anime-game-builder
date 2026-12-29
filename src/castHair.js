@@ -1,6 +1,6 @@
 // Hairstyles of the dating game's girls, traced from their drawings. Same units and helpers as hair.js (rest space of the head, +Z = front, + = her left).
 // k = { V, over, skull, lock, fall, curve, tie, rnd, C } from hair.js. Each entry adds locks and ties.
-import { sonyaFront, sonyaSides, vivFront, vivBack, petyaFront, petyaBack, yuzuFront, yuzuBack, donaFront } from './castHair2.js';
+import { sonyaFront, sonyaSides, vivFront, vivBack, petyaFront, petyaBack, yuzuFront, yuzuBack, donaFront, minieFront } from './castHair2.js';
 export const CAST_FRINGES = { sidepart: 'Side part', tucked: 'Swept, one ear free', puff: 'Full, swept', messy: 'Messy parting', centre: 'Lock between the eyes', open: 'Open parting' };
 export const CAST_BACKS = { lowbun: 'Low side bun', updo: 'Loose low knot', ringlets: 'Ringlets', topknot: 'Long with topknot', straight: 'Long straight, braid' };
 export const CAST_UP = Object.keys(CAST_BACKS);
@@ -18,20 +18,7 @@ export function castFringe(style, k, out, L = 1) {
   if (style === 'puff') return sonyaFront(k, out, L);
   if (style === 'messy') return donaFront(k, out, L);
   if (style === 'centre') return yuzuFront(k, out, L);
-  if (style === 'open') {                                     // Minie: parted a little to her left, forehead free, long hair in front of both shoulders
-    for (let i = 0; i < 7; i++) { const t = i / 6; add([[7 - 3 * t, 62 + 25 * t, 0.006], [-10 - 10 * t, 45 + 20 * t, 0.018], [-34 - 10 * t, 22 + 16 * t, 0.021], [-56 - 10 * t, -2 + 12 * t, 0.017], [-68 - 10 * t, -24 + 10 * t, 0.012]], 0.0190, { seed: i }); }
-    for (let i = 0; i < 3; i++) add([[7 - i, 60, 0.008], [-1 - 6 * i, 42 - i, 0.021], [-17 - 9 * i, 19 - 2 * i, 0.022], [-40 - 7 * i, -4 - 3 * i, 0.018], [-56 - 6 * i, -26, 0.013]], 0.0140, { seed: i + 60 });
-    add([[8, 64, 0.008], [16, 42, 0.021], [17, 18, 0.021], [8, -4, 0.014], [3, -13, 0.011]], 0.0135, { seed: 12 });
-    for (let i = 0; i < 6; i++) { const t = i / 5; add([[10 + 3 * t, 62 + 25 * t, 0.006], [24 + 8 * t, 46 + 18 * t, 0.018], [36 + 14 * t, 22 + 16 * t, 0.021], [48 + 16 * t, -2 + 11 * t, 0.017], [62 + 12 * t, -24 + 9 * t, 0.012]], 0.0185, { seed: i + 20 }); }
-    // to the front on her right: one broad, waving mass that swings from the cheek to the middle of the chest and ends in hooks; thinner on her left
-    const wave = (roots, X, w, seed, lay, n = 5) => { const S = roots.map(([a, e, l]) => skull(a, e, l)), last = S[S.length - 1], Z = [[1.445, 0.052], [1.40, 0.062], [1.34, 0.088], [1.27, 0.136], [1.20, 0.156], [1.10, 0.146], [0.90, 0.130]], z = (y) => { for (let i = 0; i + 1 < Z.length; i++) if (y >= Z[i + 1][0]) { const t = Math.min(1, (Z[i][0] - y) / (Z[i][0] - Z[i + 1][0])); return Z[i][1] + (Z[i + 1][1] - Z[i][1]) * Math.max(0, t); } return 0.13; };
-      out.push(lock([...over(roots, 9).slice(0, -2), ...curve([last, ...X.map(([x, y]) => { const yy = y > 1.36 ? y : 1.36 - (1.36 - y) * L; return V(x * (1 - 0.26 * Math.max(0, Math.min(1, (1.40 - yy) / 0.20))) + (x < 0 ? 0.012 * Math.max(0, Math.min(1, (1.36 - yy) / 0.20)) : 0), yy, z(yy) + lay * Math.min(1, (1.45 - y) / 0.1)); })], 26)], w, 0.0095, n, { seed, full: 0.62 })); };
-    wave([[-40, 50, 0.016], [-60, 16, 0.018], [-72, -12, 0.015]], [[-0.095, 1.43], [-0.086, 1.36], [-0.062, 1.27], [-0.040, 1.18], [-0.062, 1.09], [-0.094, 1.01], [-0.060, 0.93]], 0.0215, 1, 0.036);
-    wave([[-48, 50, 0.017], [-66, 16, 0.019], [-78, -12, 0.016]], [[-0.108, 1.43], [-0.108, 1.36], [-0.088, 1.27], [-0.070, 1.18], [-0.100, 1.09], [-0.106, 1.02], [-0.074, 0.95]], 0.0215, 2, 0.028);
-    wave([[-56, 50, 0.017], [-72, 16, 0.018], [-84, -12, 0.015]], [[-0.120, 1.43], [-0.126, 1.36], [-0.114, 1.27], [-0.106, 1.18], [-0.112, 1.10], [-0.118, 1.05], [-0.092, 0.99]], 0.0200, 3, 0.020);
-    wave([[-36, 48, 0.018], [-57, 14, 0.020], [-68, -14, 0.017]], [[-0.088, 1.43], [-0.074, 1.36], [-0.040, 1.27], [-0.012, 1.19], [-0.030, 1.11], [-0.064, 1.05], [-0.048, 1.00]], 0.0140, 4, 0.040);
-    wave([[44, 50, 0.016], [62, 16, 0.017], [78, -12, 0.013]], [[0.100, 1.43], [0.106, 1.38], [0.108, 1.34], [0.110, 1.31]], 0.0165, 5, 0.020, 3); wave([[56, 50, 0.016], [72, 16, 0.017], [86, -12, 0.013]], [[0.114, 1.43], [0.124, 1.38], [0.128, 1.33], [0.130, 1.28]], 0.0165, 6, 0.016, 3);
-  }
+  if (style === 'open') return minieFront(k, out, L);
 }
 
 export function castBack(style, k, out, ties, L = 1, vol = 1) {
@@ -52,5 +39,5 @@ export function castBack(style, k, out, ties, L = 1, vol = 1) {
   }
   if (style === 'topknot') return yuzuBack(k, out, ties, L, vol);
   if (style === 'straight') { curtain(1.36 - 0.56 * L, 15, 0.0245, 0.004, 0.030);
-    for (const s of [-1]) for (let q = 0; q < 3; q++) { const n = 26, pts = []; for (let j = 0; j <= n; j++) { const t = j / n, ph = t * Math.PI * 2 * 3.2 + q * Math.PI * 2 / 3, p = skull(s * (60 + 116 * t), 14 - 10 * t, 0.024 + 0.0045 * Math.sin(ph * 2)); p.y += Math.sin(ph) * 0.0085; pts.push(p); } out.push(lock(pts, 0.0090, 0.0075, 0, { seed: q + 90, even: true })); } }
+    for (const s of [-1]) for (let q = 0; q < 3; q++) { const n = 26, pts = []; for (let j = 0; j <= n; j++) { const t = j / n, ph = t * Math.PI * 2 * 3.2 + q * Math.PI * 2 / 3, a = Math.min(1, 0.15 + t * 5), p = skull(s * (56 + 120 * t), 14 - 10 * t, 0.010 + 0.014 * a + 0.0045 * a * Math.sin(ph * 2)); p.y += Math.sin(ph) * 0.0085 * a; pts.push(p); } out.push(lock(pts, 0.0090, 0.0075, 0, { seed: q + 90, even: true, widths: (t) => Math.min(1, 0.2 + t * 5) })); } }
 }
