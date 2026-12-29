@@ -1,6 +1,7 @@
 // One shader paints every part of a character. The drawn atlas stays the source of the look; colours are swapped by what a
 // pixel *is* (violet cloth, white cloth, gold, skin), and garments the drawing does not have are painted by rule in rest-pose
 // coordinates, so they follow the body whatever its proportions or pose. The same GLSL bakes a new atlas for the GLB export.
+import { SOLE_GLSL } from './soles.js';
 import * as THREE from 'three';
 import { CAST_GLSL } from './castPaint.js';
 
@@ -126,6 +127,9 @@ vec3 paint(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
     col = castBottom(col, r, n, lk);
     col = mix(col, b * vec3(0.20, 0.17, 0.26), max(1.0 - smoothstep(0.0014, 0.0020, lk.y), smoothstep(0.9700, 0.9706, r.y)));      // drawn line along the open edges
     return toL(col); }
+  if (uKind == 12 && lk.x > 6.5) {               // sole and heel under heeled shoes and Mira's boots
+    vec3 b = uLeg == 0 ? sMain : toS(cShoe), e = uLeg == 0 ? sGold : b * 0.55; if (lk.x > 8.5) return toL(cel(mix(b, b * 0.55, 1.0 - smoothstep(0.05, 0.07, lk.y)), n, 0.25)); if (lk.x > 7.5) return toL(b * 0.55);
+    return toL(mix(cel(e, n, 0.25), b * 0.30, smoothstep(0.0096, 0.0102, lk.y))); }
   if (uKind == 12 && lk.x > 2.5) {               // sandals: 3 the foot, 4 straps, 5 side of the sole, 6 its top and underside
     vec3 b = toS(cShoe), st = toS(cStrap); if (lk.x > 5.5) return toL(lk.y > 0.5 ? mix(b, vec3(0.86, 0.74, 0.52), 0.55) : b * 0.5);
     if (lk.x > 4.5) return toL(cel(mix(b, b * 0.45, step(-0.0036, lk.y)), n, 0.30));
@@ -288,7 +292,8 @@ const VERT_MAIN = /* glsl */`
   vRest = aRest; vRestN = aRestN; vArm = aArm; vUv2 = uv; vLock = aLock; vN = normalize((modelMatrix * vec4(objectNormal, 0.0)).xyz); vView = mv.xyz;`;
 const CLIP = /* glsl */`uniform vec4 uClip; uniform vec4 uHide; uniform int uCap; // hide rest heights outside uClip.xy; an "up" hairstyle trims the cap at the nape
   bool worn(vec3 r) { return vArm > (uHide.x > 0.0 ? 0.12 : 0.5) ? dot(vec2(abs(r.x), r.y) - vec2(0.126, 1.316), vec2(0.186, -0.398)) / 0.193 < uHide.x : r.y > uHide.y && r.y < uHide.z && abs(r.x) >= uHide.w; }      // skin inside sleeves and closed tops
-  bool cut(vec3 r) { return worn(r) || r.y < uClip.x || r.y > uClip.y || (uCap == 2 && r.y < 1.405) || (uCap == 1 && r.y < 1.424 + 0.022 * smoothstep(0.02, 0.10, abs(r.x)) + 0.045 * smoothstep(0.070, 0.105, abs(r.x)) * smoothstep(-0.05, -0.02, r.z)); }`;
+  ${SOLE_GLSL}      // uClip.x = -5: the leg ends on the sole of a heeled shoe
+  bool cut(vec3 r) { return worn(r) || r.y < uClip.x || (uClip.x == -5.0 && r.y < topOf(r.z)) || r.y > uClip.y || (uCap == 2 && r.y < 1.405) || (uCap == 1 && r.y < 1.424 + 0.022 * smoothstep(0.02, 0.10, abs(r.x)) + 0.045 * smoothstep(0.070, 0.105, abs(r.x)) * smoothstep(-0.05, -0.02, r.z)); }`;
 
 const SOFT = `#define SOFT\nuniform vec3 uSoft[2];\n`;      // the chest follows her movement a moment late, clothes and all (soften() in model.js)
 const vert = (kind) => (kind === KIND.skin || kind === KIND.cloth || kind === KIND.top ? SOFT : '') + (kind === KIND.top || kind === KIND.skirt || kind === KIND.pleat || kind === KIND.hakama || kind === KIND.pants ? SHEET : '') + (kind === KIND.hair ? `#define DRAPED\n#define CLEARS\n${VERT_PAR}${DRAPE}${CLEAR}` : kind === KIND.lock ? `#define CLEARS\n${VERT_PAR}${CLEAR}` : kind === KIND.top ? `#define SWAYS\n${VERT_PAR}${SWAY}${HANG}` : VERT_PAR);

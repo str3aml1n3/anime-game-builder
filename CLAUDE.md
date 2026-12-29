@@ -21,6 +21,7 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - Rebuild (~65 s): `cd tools/mira-source && python3 maps_body.py mira ../../assets/models/mira.glb` (pip: numpy scipy numba pillow fast-simplification).
 - Measure: `node tools/check/match.js /tmp/mt 4 && python3 tools/check/match.py /tmp/mt /tmp/mo`: overlap numbers and red (only drawn) / blue (only modelled) sheets. The drawings disagree among themselves (hands, sway of the hair): the front view wins.
 - Numbers hide faces: always look at the head at 4x from front and side beside the drawing as well, and check that the ear is not covered.
+- Her long hair (`tail()`, `loose()` in maps_body.py) is a table traced on `back_a.png`: distance from the middle, row, half width per lock, mirrored. The visible locks face backwards (`axis` far in front of her), or the outer ones are seen edge-on; the dark ones under them face sideways, start below the shoulders and fill the side view. Roots are sunk into the cap, blunt ones stood up as tufts.
 - `fringe` is also worn with every other back style: locks longer than the jaw belong in `tail`. Pull requests here are merged by Claude once the checks pass (user, 2026-12-29).
 - Her hands hang turned 35 degrees inwards (`TURN`); `sample()` in motion.js takes it back when the elbow is bent.
 
@@ -64,6 +65,8 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - The dating game's girls: settings in `cast.js`, hair in `castHair.js`, paint in `castPaint.js`, pencil skirt / glasses / hair ornaments in `castWear.js`; marks per girl in `docs/likeness-cast.md`. Check all six after a change to shared hair, tops or paint.
 - `castTop()` returns linear colour already, do not wrap it in `toL()` again (clothes turned too dark). A trim follows a formula of the rest position or the 3D distance to the open edge (`hole` in tops.js); distances mixed per corner come out ragged.
 - Mira's skirt = the belt of the baked `skirt` + `pleats` + `frill` (`pleats.js`, painted as kind 15). Panels fold from the front to the back; normals are set by hand (averaged ones cancel at a fold and the cloth was sorted wrongly there), the tucked side is sorted 2 cm deeper. `tulle` is no longer shown.
+- Heeled shoes and boots: sole and heel are the part `soles` (`soles.js`); the leg is cut along `topOf(z)` where `uClip.x` is exactly -5 (shader and exporter use the same table).
+- `bust` runs from 0.4 to 1.35: 0.7 still looks full, the randomizer uses the whole range. Randomized characters stay adults: height from 157 cm, `head` at most 1.02. The clasps of the braces are moved from `charms` to `braces` at load.
 - Pencil skirt (`cutPencil()`): its weights are the mean of the skin weights nearby, over a wider reach between the thighs. Too narrow and the hem gets a notch, too wide and the thighs come through in a run. Mira's boot cuffs are hidden under it.
 - Shorts and trousers go on 7.5 cm above a loose top's hem: a run lifts the hem, and with less the inside of the shirt showed there.
 - Locks that start within 4.5 cm keep together (`gather()` in springs.js) and a link stands off at most `STAND`; without it strands caught by an arm splay out like spikes.
@@ -72,6 +75,8 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - Every hair ornament needs an indexed geometry, or the export fails (`put()` in castWear.js adds one).
 - `lids` rests the eyelids and `eyeTall`/`chin` change the eye height and face length; the morph deltas follow `eyeTall`.
 - Eyes are drawn by `eyeball()` in paint.js from rest coordinates (no texture): colour, iris size (`uIris`), gaze (`uLook`, metres in rest space). `gaze.js` decides where they look; the exporter sets `uLook` to 0 first.
+- Gaze (`gaze.js`): `turn()` before the pose (head), `update()` after it (eyes, turned back under the head). `HABIT` = shares of at you / ahead / aside per movement; a new movement needs a line or falls back to `idle`. Still pictures always look at the camera. Check: `node tools/check/eyes.js out.jpg idle '{"preset":"Petya"}'` prints the shares over 5 minutes.
+- Loading note (`busy()` in main.js): goes up 3 frames before `apply()` because that blocks the page for 1 to 4 s. A new slow control passes a text as second argument of `app.change()`; sliders do not (about 100 ms). `step()` skips the wait for checks.
 - Settings that may be 0 or negative (`eyeTilt`, `bustSway`) need their own range in `clean()` (main.js), or a reload silently resets them.
 - Chest sway: `soften()` in model.js, `SOFT` in paint.js, the same offset for skin, cloth and tops, so nothing comes through. Keep it slight (about 5 mm walking, 11 mm running at normal size). Not in the export. `bustSway: 0` for Sonya and Minie.
 - Colour: no pieces of the full drawing on skin or cloth (they carry shadows of neighbours). One tone, rules, and soft masks for brows, nose and ear (`painted()` in maps_body.py).
