@@ -2,7 +2,7 @@
 
 One item per run, finished and checked. Move done items to the bottom with the date.
 
-0. **Shape against the drawings (user, 2026-12-29: "ensure pixel by pixel match on all sides, faces shapes etc"), before anything else.** Measure with `tools/check/match.js` + `match.py`. Still off: back view (drawn sway of the hair, stars on the back of the belt, straps down the back); arms slimmer than drawn from the side; skirt pleats darker and more regular than drawn; hair ends less curled; the forehead gap behind the bangs from the side; seams of shade at the armpit; nose shadow at three quarters; a flat patch of cap beside the parting.
+0. **Shape against the drawings (user, 2026-12-29: "ensure pixel by pixel match on all sides, faces shapes etc"), before anything else.** Measure with `tools/check/match.js` + `match.py`. Still off: back view (drawn sway of the hair, stars on the back of the belt, straps down the back); arms slimmer than drawn from the side; skirt pleats darker and more regular than drawn; hair ends less curled; the forehead gap behind the bangs from the side; seams of shade at the armpit; nose shadow at three quarters; a flat patch of cap beside the parting; ear smaller than drawn at three quarters. Three-quarter references (approximate angles) are in the project's files, `model-builder/refs/`.
 1. Movement: sit, turn on the spot, jump, start and stop of a walk, look at the pointer with the eyes.
 2. Face: more eye shapes and brows, glasses, freckles, make-up; tears and sweat marks.
 3. VRM export (humanoid map, spring bones, expressions), so models open in VTuber apps.
@@ -14,6 +14,7 @@ One item per run, finished and checked. Move done items to the bottom with the d
 Known flaws: in an exported model trousers can still show at a loose hem at the peak of a run; Mira's own top without her long hair shows the hair's drawn shadow as a box on her back; the exported model has no outline, and there her long hair still passes through an arm swung far back; its hair and skirt swing only inside the saved movements.
 
 ## Done
+- 2026-12-29: hair painted in broad flat areas as drawn (fewer lines), flatter bangs, broad side lock behind the ear.
 - 2026-12-29: bangs, side locks and crown traced lock by lock from the front drawing (her right eye shows, single hairs over it), irises back to the drawn violet, outlines 40 % thinner.
 - 2026-12-29: her long hair is laid over the back of the upper arms (`DRAPE` in paint.js) instead of cutting through them in a run.
 - 2026-12-29: Mira's head, neck, ears, crown, earrings, hands and hair outline rebuilt over her front, side and back drawings. Outline overlap front 0.875 → 0.943, side 0.847 → 0.864, back 0.662 → 0.704.
