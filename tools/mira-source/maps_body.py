@@ -283,8 +283,8 @@ def cuff(sg):
             f = i / (ns - 1)
             for j in range(nv):
                 w = j / (nv - 1); back = 0.5 - 0.5 * np.cos(2 * np.pi * f); r0, r1 = 778.5 - 2.5 * back, 834 - 9 * back; r = r0 + (r1 - r0) * w; g_ = lambda a: np.interp(r, k, a); hx, cx, zf, zb, mid = (g_(q[m]) for m in ('hx', 'cx', 'zf', 'zb', 'mid'))
-                s0 = np.arcsin(np.clip(CUT(r) / hx, 0, 0.95)); an = s0 + (2 * np.pi - 2 * s0) * f; bottom = (r1 - r); side_ = min(f, 1 - f) * 2 * np.pi * hx * 0.9; e = min(bottom, side_); off = 2.6 + 4.6 * w ** 1.3 + (1.1 if e < 6.5 else 0) - 1.4 * max(0, 1 - (r - r0) / 5) ** 2
-                off = off if wall == 0 else off - 2.2 - 0.8 * (e < 6.5); u, c = np.sin(an), np.cos(an); z = mid + (zf - mid if c > 0 else mid - zb) * np.sign(c) * abs(c) ** (2 / 2.1); nx = np.array([u / hx, 0, c / max((zf - zb) / 2, 1)]); nx /= np.linalg.norm(nx); V.append(np.array([cx + hx * u, SOLE - r, z]) + nx * off); at_.append([bottom, side_, wall, f])
+                s0 = np.arcsin(np.clip(CUT(r) / hx, 0, 0.95)); an = s0 + (2 * np.pi - 2 * s0) * f; bottom = (r1 - r); side_ = min(f, 1 - f) * 2 * np.pi * hx * 0.9; e = min(bottom, side_); off = 2.6 + 4.6 * w ** 1.3 + (1.1 if e < 8.0 else 0) - 1.4 * max(0, 1 - (r - r0) / 5) ** 2
+                off = off if wall == 0 else off - 2.2 - 0.8 * (e < 8.0); u, c = np.sin(an), np.cos(an); z = mid + (zf - mid if c > 0 else mid - zb) * np.sign(c) * abs(c) ** (2 / 2.1); nx = np.array([u / hx, 0, c / max((zf - zb) / 2, 1)]); nx /= np.linalg.norm(nx); V.append(np.array([cx + hx * u, SOLE - r, z]) + nx * off); at_.append([bottom, side_, wall, f])
     V, at_ = np.array(V), np.array(at_); i, j = np.meshgrid(np.arange(ns - 1), np.arange(nv - 1), indexing='ij'); a = (i * nv + j).ravel(); quad = lambda a, b, c, d: np.concatenate([np.stack([a, b, c], 1), np.stack([b, d, c], 1)]); N_ = ns * nv
     t = np.concatenate([quad(a, a + 1, a + nv, a + nv + 1), quad(N_ + a, N_ + a + nv, N_ + a + 1, N_ + a + nv + 1)]); i = np.arange(ns - 1); j = np.arange(nv - 1)
     for e, st, fl in ((i * nv + nv - 1, nv, 0), (i * nv, nv, 1), (j, 1, 1), ((ns - 1) * nv + j, 1, 0)): x = quad(e, e + N_, e + st, e + st + N_); t = np.concatenate([t, x[:, ::-1] if fl else x])
@@ -292,7 +292,7 @@ def cuff(sg):
     if (normals(V, t[:2 * len(a)])[:N_] * out).sum() < 0: t = t[:, ::-1]
     def colour(p, nn, a):
         e = np.minimum(a[:, 0], a[:, 1]); f = a[:, 3]; c = np.tile(PURPLE, (len(p), 1)); fold = (np.abs(np.sin(f * np.pi * 3 + 0.35 * np.sin(a[:, 0] / 9))) < 0.13) * ramp(a[:, 0], 12, 30); c = c * (1 - 0.7 * fold[:, None]) + DARK * 0.7 * fold[:, None]; k = (ramp(np.abs(f - 0.5), 0.12, 0.05) if False else 1 - ramp(np.abs(f - 0.5), 0.05, 0.10))[:, None]; c = c * (1 - 0.6 * k) + DARK * 0.6 * k
-        glint = 2.1 + 1.3 * (np.sin(f * 2 * np.pi * 3 + 0.6) > 0.55) + 0.9 * (np.sin(f * 2 * np.pi * 3 + 0.6) > 0.9) - 0.8 * (np.sin(f * 2 * np.pi * 3 + 0.6) < -0.8); g_ = gold(np.where((e < 0.7) | (e > 5.0), 0, glint)); k = (1 - ramp(e, 5.6, 6.2))[:, None]; c = c * (1 - k) + k * g_; k = (ramp(e, 5.8, 6.2) * (1 - ramp(e, 6.9, 7.5)))[:, None]; c = c * (1 - k) + k * INK; return np.where((a[:, 2] > 0.5)[:, None], DARK, c)
+        glint = 2.1 + 1.3 * (np.sin(f * 2 * np.pi * 3 + 0.6) > 0.55) + 0.9 * (np.sin(f * 2 * np.pi * 3 + 0.6) > 0.9) - 0.8 * (np.sin(f * 2 * np.pi * 3 + 0.6) < -0.8); g_ = gold(np.where((e < 0.7) | (e > 6.5), 0, glint)); k = (1 - ramp(e, 7.1, 7.7))[:, None]; c = c * (1 - k) + k * g_; k = (ramp(e, 7.3, 7.7) * (1 - ramp(e, 8.4, 9.0)))[:, None]; c = c * (1 - k) + k * INK; return np.where((a[:, 2] > 0.5)[:, None], DARK, c)
     return V, t, colour, lambda p: chain(p, ['Hips', 'UpperLeg' + n], [(640, 40)]), at_
 belt_back = lambda x: SK[2] * np.sqrt(1 - (x / SK[0]) ** 2) - SK[1]      # how far behind the middle the belt lies there
 def charms():
@@ -350,8 +350,8 @@ def leg(sg):
         # boot top by rule: under the folded cuff, with the notch and the diamond of bare skin
         put = lambda c_, k, d: c_ * (1 - np.clip(k, 0, 1)[:, None]) + np.clip(k, 0, 1)[:, None] * np.array(d, float); x = p[:, 0] - np.interp(822, np.arange(H), cx); top_ = put(np.tile(SKIN, (len(p), 1)), ramp(r, 778, 780), PURPLE); low_ = 833 - 8 * ramp(-n[:, 2], -0.5, 0.9); shade_ = ramp(r, 779, 780) * (1 - ramp(r - low_, 6, 7.5)); top_ = put(top_, shade_, DARK)
         fr = n[:, 2] > 0.25; dn = np.where(fr, poly_far(DIAMOND, x, r), 9); dv = np.where(fr, poly_far(NOTCH, x, r), 9); top_ = put(top_, (1 - ramp(np.minimum(dn, dv), 0.5, 1.3)) * (r > 779), INK); top_ = put(top_, 1 - ramp(np.minimum(dn, dv), -0.8, 0), SKIN); k = (ramp(r, 766, 772) * (1 - ramp(r, 884, 900)))[:, None]; out = out * (1 - k) + top_ * k
-        # the shoe by rule
-        z = p[:, 2]; h = ZC - z; x = p[:, 0] - np.interp(np.clip(r, 1262, 1345), np.arange(H), cx); sh = np.tile(PURPLE, (len(p), 1)); put_ = put; sole = np.interp(h, *ARCH) - 10.5; fs = h < 402; sh = put(sh, ramp(h - 402 - 0.2 * (r - 1300), -1, 1) * ramp(r - 1306 + 0.25 * (h - 400), -1, 1), DARK); q = (z - ZS) + (r - 1286) * 0.62; ed = np.abs(q) - 7.5
+        # the shoe by rule; its sole and heel are a part of their own (src/soles.js)
+        z = p[:, 2]; h = ZC - z; x = p[:, 0] - np.interp(np.clip(r, 1262, 1345), np.arange(H), cx); sh = np.tile(PURPLE, (len(p), 1)); put_ = put; sole = np.full(len(h), 9999.); fs = h < 402; q = (z - ZS) + (r - 1286) * 0.62; ed = np.abs(q) - 7.5
         sh = put(sh, (1 - ramp(ed, -.4, .4)) * (r < sole), [132, 80, 208]); sh = put(sh, (1 - ramp(np.abs(ed), 0.5, 1.1)) * (r < sole), INK); e = r - sole; sh = put(sh, ramp(e, -.4, .4) * fs, GOLD[2]); sh = put(sh, ramp(e, -.4, .4) * fs * ramp(np.sin(x / 9 + z / 14), 0.7, 0.78), GOLD[3]); sh = put(sh, (1 - ramp(np.abs(e), 0.5, 1.0)) * fs, INK); sh = put(sh, np.maximum(ramp(-n[:, 1], 0.86, 0.95), ramp(-n[:, 1], 0.3, 0.45) * ramp(h, 362, 367)), DARK); k = ramp(r, 1256, 1272)[:, None]; return out * (1 - k) + sh * k
     def weights(p): return chain(p, ['Hips', 'UpperLeg' + n, 'LowerLeg' + n, 'Foot' + n], [(640, 40), (945, 34), (1258, 20)])
     return v, t, colour, weights

@@ -1,5 +1,6 @@
 // GLB export: the painted look is baked into plain textures, the current proportions become the rest pose, and the movements are
 // sampled into ordinary animation clips, so the file works in any engine (Blender, Unity, Godot, three.js) without this code.
+import { topOf } from './soles.js';
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { bakeMaterial, shared } from './paint.js';
@@ -22,7 +23,7 @@ function bake(renderer, meshes, size) {
 function compact(m) {
   const g = m.geometry, clip = m.material.uniforms.uClip?.value, cap = m.material.uniforms.uCap?.value, rest = g.attributes.aRest, map = new Map(), idx = [], ix = g.index.array;
   const hide = m.material.uniforms.uHide?.value, arm = g.attributes.aArm;
-  const hid = (i) => { const y = rest.getY(i); return hide && (arm.getX(i) > (hide.x > 0 ? 0.12 : 0.5) ? armT(rest.getX(i), y) < hide.x : y > hide.y && y < hide.z && Math.abs(rest.getX(i)) >= hide.w) || clip && (y < clip.x || y > clip.y) || cap === 2 && y < 1.405 || cap === 1 && y < 1.424 + 0.022 * Math.min(1, Math.max(0, (Math.abs(rest.getX(i)) - 0.02) / 0.08)) + 0.045 * Math.min(1, Math.max(0, (Math.abs(rest.getX(i)) - 0.070) / 0.035)) * Math.min(1, Math.max(0, (rest.getZ(i) + 0.05) / 0.03)); };
+  const hid = (i) => { const y = rest.getY(i); return hide && (arm.getX(i) > (hide.x > 0 ? 0.12 : 0.5) ? armT(rest.getX(i), y) < hide.x : y > hide.y && y < hide.z && Math.abs(rest.getX(i)) >= hide.w) || clip && (y < clip.x || clip.x === -5 && y < topOf(rest.getZ(i)) || y > clip.y) || cap === 2 && y < 1.405 || cap === 1 && y < 1.424 + 0.022 * Math.min(1, Math.max(0, (Math.abs(rest.getX(i)) - 0.02) / 0.08)) + 0.045 * Math.min(1, Math.max(0, (Math.abs(rest.getX(i)) - 0.070) / 0.035)) * Math.min(1, Math.max(0, (rest.getZ(i) + 0.05) / 0.03)); };
   const foot = clip && clip.x > 0 && clip.x < 0.2 ? clip.x - 0.005 : -9;      // inside a shoe whole triangles go, a half-hidden one would stick out
   for (let k = 0; k < ix.length; k += 3) { if (Math.min(rest.getY(ix[k]), rest.getY(ix[k + 1]), rest.getY(ix[k + 2])) < foot || hid(ix[k]) && hid(ix[k + 1]) && hid(ix[k + 2])) continue; for (let c = 0; c < 3; c++) { const i = ix[k + c]; if (!map.has(i)) map.set(i, map.size); idx.push(map.get(i)); } }
   if (!idx.length) return null; const out = new THREE.BufferGeometry(), keys = [...map.keys()], take = (a) => { const n = a.itemSize, arr = new a.array.constructor(keys.length * n); keys.forEach((i, j) => { for (let c = 0; c < n; c++) arr[j * n + c] = a.array[i * n + c]; }); return new THREE.BufferAttribute(arr, n, a.normalized); };
