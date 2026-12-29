@@ -62,9 +62,9 @@ export function design({ back, fringe: fr, length = 1, volume = 1 }) {
     for (let i = 0; i < 7; i++) { const a = i / 6 * 2 - 1; locks.push(lock(fall(g, V(a * 0.30 * volume, 0.12 - 0.2 * Math.abs(a), -0.40 * volume), (0.36 + 0.07 * rnd(i)) * length, { stiff: 0.24, flick: 0.06, seed: i }), 0.0165 * volume, 0.010, 4, { seed: i + 80 })); } }
   if (back === 'sidepony') {                                  // tied low behind her left ear, laid over the shoulder
     const g = V(0.088, 1.446, -0.052); tie(g, 0.0275, 'main', ties);
-    gathered(kit, 'Dona', locks, 0.60, 0.5);
+    gathered(kit, 'Dona', locks, 0.60, 0.5, true);
     // a full tail over the shoulder that narrows, is held together once more low down and ends in loose points; a few short ends stand off it
-    const fall1 = 0.27 * length, low = 1.36 - fall1, at = (t) => curve([g, V(0.108, 1.404, 0.004), V(0.072, 1.344, 0.084), V(0.036, 1.262, 0.166), V(0.046, 1.262 - (1.262 - low) * 0.50, 0.184), V(0.036, low, 0.176)], 60)[Math.round(t * 60)];
+    const fall1 = 0.27 * length, low = 1.36 - fall1, at = (t) => curve([g, V(0.108, 1.404, 0.004), V(0.074, 1.344, 0.076), V(0.040, 1.262, 0.150), V(0.046, 1.262 - (1.262 - low) * 0.50, 0.164), V(0.036, low, 0.152)], 60)[Math.round(t * 60)];
     for (let i = 0; i < 10; i++) { const a = i / 9 * Math.PI * 2, k = i === 9 ? 0 : 1, p = []; for (let j = 0; j <= 20; j++) { const t = j / 20, r = k * volume * (0.006 + 0.018 * Math.sin(Math.min(1, t * 1.9) * Math.PI / 2)) * (1 - 0.80 * smooth(Math.max(0, (t - 0.35) / 0.65))), c = at(t); p.push(c.add(V(Math.cos(a + t * 1.4) * r, Math.sin(a) * r * 0.25, Math.sin(a + t * 1.4) * r * 0.65))); }
       const e = p[p.length - 1], s1 = Math.cos(a) * k; for (let j = 1; j <= 8; j++) { const t = j / 8, l = (0.085 + 0.045 * rnd(i)) * length; p.push(V(e.x + s1 * 0.024 * Math.sin(t * Math.PI * 0.75) + 0.006 * Math.sin(t * 5 + i), e.y - l * t, e.z - 0.010 * t)); }
       locks.push(lock(p, 0.0140 * volume, 0.011, 5, { seed: i, widths: (t) => (0.55 + 0.45 * smooth(Math.min(1, t * 5))) * (1 - 0.62 * smooth(Math.max(0, Math.min(1, (t - 0.35) / 0.35)))) * (t < 0.80 ? 1 : Math.max(0.03, (1 - t) / 0.20)) * (t > 0.72 ? 1.25 : 1) })); }

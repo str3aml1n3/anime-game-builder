@@ -1,3 +1,4 @@
+import { RoomLight } from './light.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { loadFigure } from './model.js';
@@ -11,7 +12,7 @@ import { NeuralCloth } from './neural.js';
 
 const KEY = 'anime-model-builder-v1', $ = (id) => document.getElementById(id), stage = $('stage'), msg = $('msg'), q = new URLSearchParams(location.search);
 const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: false }); r.setPixelRatio(Math.min(2, devicePixelRatio)); stage.prepend(r.domElement);
-const SKY = 0x9fd8e6, scene = new THREE.Scene(); scene.background = new THREE.Color(SKY); scene.fog = new THREE.Fog(SKY, 6, 13);
+const light = new RoomLight(r, matchMedia('(pointer: coarse)').matches ? 1024 : 2048); const SKY = 0x9fd8e6, scene = new THREE.Scene(); scene.background = new THREE.Color(SKY); scene.fog = new THREE.Fog(SKY, 6, 13);
 const LENS = 10, FAR = Math.tan(13 * Math.PI / 180) / Math.tan(LENS * Math.PI / 360);      // a long lens from further away: from close by, a wide one swells the face and shrinks the skull behind it, unlike the drawings
 const cam = new THREE.PerspectiveCamera(LENS, 1, 0.4, 90), ctl = new OrbitControls(cam, r.domElement); ctl.enableDamping = true; ctl.minDistance = 0.45 * FAR; ctl.maxDistance = 9 * FAR; ctl.maxPolarAngle = 1.72;
 // floor: a tiled path that runs under her feet while she walks
@@ -32,7 +33,7 @@ const app = window.app = {
   neural: new NeuralCloth((text, off) => { app.neuralNote = text; const n = $('neural-note'), t = $('t-neural'); if (n) n.textContent = text; if (off && t) t.checked = false; }), neuralNote: '',
   async exportGLB() { const { exportGLB } = await import('./exporter.js'); const buf = await this.neural.without(() => exportGLB(fig, r, { ...this.live, name: this.o.name })); await give(this.o.name, 'glb', new Blob([buf], { type: 'model/gltf-binary' })); return `Saved ${(buf.byteLength / 1048576).toFixed(1)} MB with bones, nine face shapes and four movements.`; },
   async savePNG() { r.render(scene, cam); const b = await new Promise((ok) => r.domElement.toBlob(ok, 'image/png')); await give(this.o.name, 'png', b); return 'Picture saved.'; },
-  get fig() { return fig; }, cam, ctl, face, gaze, springs: () => fig.springs, set still(t) { still = t; }, get ready() { return !!fig; }, get pose() { return pose; }, r, scene,
+  get fig() { return fig; }, cam, ctl, face, light, gaze, springs: () => fig.springs, set still(t) { still = t; }, get ready() { return !!fig; }, get pose() { return pose; }, r, scene,
   // checks: one exact frame, whatever the machine's speed
   tick(ms = 1000 / 60) { frame(last + ms); },
   step({ yaw = 0.3, face: close = false, y = 0, d = 0 } = {}) { wait = 0;  r.setAnimationLoop(null); view = ''; frame(last + 16); setView(close ? 'face' : 'body'); goal.on = 0; if (y) goal.t.y = y; ctl.target.copy(goal.t); const k = d * FAR || goal.d; cam.position.set(Math.sin(yaw) * k, goal.t.y + 0.05 * k, Math.cos(yaw) * k); for (let i = 0; i < 3; i++) frame(last + 16); },
@@ -67,7 +68,7 @@ function frame(now) {
   blushNow = face.update(fig, clock, still === null ? dt : null, { lid: eye.lid, wink: eye.blink, mood: app.live.mood, talk: app.live.talk, custom: app.live.custom, lids: app.o.lids, extra: app.live.mood === 'neutral' ? pose.mood : null }); shared.uBlush.value = blushNow;
   if (pose.flow && still === null) path.offset.y = (path.offset.y - pose.flow * dt * (app.o.height / 166)) % 1; const lift = Math.min(pose.feet.L[1], pose.feet.R[1]); shadow.position.x = pose.root[0]; shadow.material.opacity = 1 - Math.min(0.6, lift * 4);
   if (goal.on) { const k = still === null ? 1 - Math.exp(-dt * 6) : 1; dir.copy(cam.position).sub(ctl.target); const d = dir.length() + (goal.d - dir.length()) * k; ctl.target.lerp(goal.t, k); cam.position.copy(ctl.target).add(dir.setLength(d)); if (Math.abs(d - goal.d) < 0.01 && ctl.target.distanceTo(goal.t) < 0.002) goal.on = 0; }
-  ctl.update(); const away = cam.position.distanceTo(ctl.target); scene.fog.near = away + 1.6; scene.fog.far = away + 8.6; r.render(scene, cam);
+  ctl.update(); const away = cam.position.distanceTo(ctl.target); scene.fog.near = away + 1.6; scene.fog.far = away + 8.6; light.update(fig.group, fig.bones, app.o.height / 100 + 0.12); r.render(scene, cam);
 }
 try { const s = localStorage.getItem(KEY); if (s && !q.has('fresh')) { app.o = clean(JSON.parse(s)); app.preset = ''; } } catch { /* unreadable: start from Mira */ }
 if (q.has('preset') && PRESETS[q.get('preset')]) app.load(q.get('preset')); app.dirty = 'shape';
