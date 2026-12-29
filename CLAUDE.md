@@ -46,6 +46,7 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - Colour: no pieces of the full drawing on skin or cloth (they carry shadows of neighbours). One tone, rules, and soft masks for brows, nose and ear (`painted()` in maps_body.py).
 - `armhole()` and `HEM` in maps_body.py are the one edge line for cloth, trim and the vest under it. By depth at the sides and back, by |x| in front: with one of them alone, cloth went missing at the side of the bust or covered the back. The hem is lower than drawn on purpose, so the chest is fully covered.
 - Finger closing axes come from the bones in `fan()` (motion.js); the ones baked with the mesh were 20 degrees off because of the hand's `turn()`.
+- `trim_line()`'s points carry a depth of their own (third number): `snap()` only finds the nearest surface, so a depth left over from an older body puts the band inside the skin.
 - `stage()` is Mira's top; `show.stage` in model.js. Its cloth keeps to the ribs below the armpit (`sewn()`), with the body's arm weights a corner stuck out when she cheered.
 
 ## Paid and shared services

@@ -2,6 +2,10 @@
 
 Newest first. What was looked at, what was taken, what is worth trying.
 
+## 2026-12-29, 10:09 run: straps and trim
+- X (web search limited to x.com): nothing on straps themselves, only general skin-through-cloth fixes: [closing the edge of a garment inwards instead of thickening all of it](https://x.com/ensiryu/status/1546740331072278528) (what the top's hem already does), [robust weight transfer](https://x.com/pennzou/status/1923957277968756865). Nothing copied.
+- Own finding: the trim vanished because its line kept depths of an older body, up to 25 px inside the new one. After a change of the body, measure lines laid on it again.
+
 ## 2026-12-29: parts, hands, rigging, movement
 Asked for by the user. Posts found by web search and read through Apify; what was taken is in [workflows/](workflows/README.md), with a link beside each rule. Text only, no code or model copied.
 - Taken now: one reference sheet per part and rough assembly first; garment as its own mesh with the body hidden below it; closing directions and order of the fingers; hand and fingers a moment late.

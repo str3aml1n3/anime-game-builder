@@ -38,7 +38,7 @@ The front drawing wins where the drawings disagree. New character: copy the tabl
 | 17 | Legs, knees, calves and feet | all sides | ~ boots end in a heel and gold sole the drawing shows differently from the back |
 | 18 | Body depth from the side: chest, belly, back, seat | side | ✓ |
 | | **Clothes** | | |
-| 19 | Every piece is there: collar, bow, star, buttons, frill, trim, straps, belt, stars, cuffs, boots | tick off against each drawing | ✗ straps and side stars missing on the back; gold trim ends short of the bow; hem lower than drawn on purpose, so the chest is covered |
+| 19 | Every piece is there: collar, bow, star, buttons, frill, trim, straps, belt, stars, cuffs, boots | tick off against each drawing | ✓ straps with rivets, three five-pointed stars behind, trim up to the bow since 2026-12-29; hem lower than drawn on purpose, so the chest is covered |
 | 20 | Skirt: length, width, number and shade of the pleats, frill | all sides | ✗ pleats too dark and regular, frill without its pattern |
 | 21 | Crown and earrings: size, height, tilt | front and side | ~ crown a little wide, earrings a little far out |
 | 22 | Colours of each piece beside the drawing | all sides | ✓ |
