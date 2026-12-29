@@ -102,7 +102,7 @@ float folds(vec3 r, vec3 n, float arm, vec2 lk) {
     s = edge((turn - 0.10) * 0.05); if (f > 0.5) { vec2 c = abs(vec2(ax - 0.058 + 0.006 * side, y - 1.128 + 0.25 * (ax - 0.058))) - vec2(0.030, 0.034); s = max(s, edge(length(max(c, 0.0)) + min(max(c.x, c.y), 0.0) - 0.010)); s = max(s, wedge(p, vec2(0.128, 1.225), vec2(0.088 - 0.006 * side, 1.262), 0.0045, 0.003)); s = max(s, wedge(vec2(r.x, y), vec2(0.004, 1.082), vec2(-0.002, 1.140), 0.0026, 0.002)); s = max(s, wedge(p, vec2(0.112, 1.080), vec2(0.104, 1.150), 0.0060, 0.003)); }
     else { s = max(s, wedge(p, vec2(0.060, 1.080), vec2(0.040, 1.210), 0.0070, 0.004)); s = max(s, wedge(p, vec2(0.120, 1.240), vec2(0.050, 1.205), 0.0050, -0.004)); } return s; }
   if (top && (uKind != 11 || lk.x < 0.5)) {
-    float wob = 0.10 * sin(y * 52.0 + 2.0 * sin(y * 23.0)) + 0.05 * sin(y * 131.0); s = edge((turn + 0.04 + wob) * 0.05);
+    float wob = 0.10 * sin(y * 52.0 + 2.0 * sin(y * 23.0)) + 0.05 * sin(y * 131.0); s = mix(edge((turn + 0.04 + wob) * 0.05), smoothstep(0.16, -0.16, turn + 0.04 + 0.4 * wob), uTone); s *= 1.0 - smoothstep(1.275, 1.310, y) * smoothstep(0.075, 0.105, ax);      // none on the shoulder itself, it broke into teeth at the sleeve's seam
     if (f > 0.5) {
       float line = 1.146 - 2.1 * ax * exp(-ax * 24.0) * 0.35 + 3.4 * max(0.0, ax - 0.055) * max(0.0, ax - 0.055) * 2.0, deep = 0.017 + 0.010 * sin(ax * 70.0 + clamp(r.x / 0.03, -1.0, 1.0)) + 0.10 * max(0.0, ax - 0.05) + 0.010 * clamp(r.x / 0.03, -1.0, 1.0); if (uTone > 0.0 && uKind == 0) deep += 0.022 * uTone;
       if (uStyle == 4 && uKind == 11) { float arch = 1.176 - 9.0 * (ax - 0.060) * (ax - 0.060) + 0.004 * side; s = max(s, edge(y - arch) * step(1.050, y)); s *= 1.0 - wedge(vec2(r.x, y), vec2(-0.004, 1.134), vec2(0.062, 1.168), 0.0045, 0.004); }
@@ -118,7 +118,7 @@ float folds(vec3 r, vec3 n, float arm, vec2 lk) {
     vec2 d = vec2(ax, y) - vec2(0.126, 1.316); vec2 q = vec2(dot(d, vec2(0.4234, -0.9060)), dot(d, vec2(0.9060, 0.4234))); float z = f * 2.0 - 1.0;
     s = edge(q.y + 0.016 + 0.006 * sin(q.x * 60.0) - 0.010 * side); s = max(s, wedge(q, vec2(0.030, -0.050), vec2(0.066, 0.022), 0.0060, 0.006 * z)); s = max(s, wedge(q, vec2(0.075, -0.045), vec2(0.108, 0.012), 0.0050, -0.005));
     s = max(s, wedge(q, vec2(0.205, -0.045), vec2(0.176 - 0.006 * z, 0.020), 0.0060, 0.004)); s = max(s, wedge(q, vec2(0.215, -0.045), vec2(0.232, 0.026), 0.0070, -0.005 * z)); s = max(s, wedge(q, vec2(0.236, -0.040), vec2(0.275, 0.014), 0.0050, 0.004));
-    s = max(s, wedge(q, vec2(0.385, -0.030), vec2(0.340, 0.016), 0.0050, 0.004)); s = max(s, wedge(q, vec2(0.392, 0.030), vec2(0.360, -0.006), 0.0040, 0.003)); }
+    s = max(s, wedge(q, vec2(0.385, -0.030), vec2(0.340, 0.016), 0.0050, 0.004)); s = max(s, wedge(q, vec2(0.392, 0.030), vec2(0.360, -0.006), 0.0040, 0.003));  s *= smoothstep(0.045, 0.085, q.x); }
   else if (uKind == 10 || uKind == 14) {
     float wob = 0.09 * sin(y * 40.0 + 1.5 * sin(y * 17.0)); s = edge((turn - 0.02 + wob) * 0.05);
     if (uKind == 10 && uPattern == 1) { s = edge((turn - 0.02 + 0.5 * wob) * 0.05); if (f > 0.5) { s = max(s, wedge(p, vec2(0.150, 0.862), vec2(0.105, 0.850 + 0.006 * side), 0.0040, -0.003)); s = max(s, wedge(p, vec2(0.128, 0.500), vec2(0.070, 0.482), 0.0050, 0.004)); s = max(s, wedge(p, vec2(0.044, 0.470), vec2(0.096, 0.448), 0.0045, -0.003)); s = max(s, wedge(p, vec2(0.126, 0.150), vec2(0.066, 0.165), 0.0050, 0.004)); } else { s = max(s, wedge(p, vec2(0.010, 0.828), vec2(0.100, 0.842), 0.0050, -0.010)); s = max(s, wedge(p, vec2(0.046, 0.480), vec2(0.110, 0.470), 0.0050, 0.004)); } return s; }
@@ -127,10 +127,11 @@ float folds(vec3 r, vec3 n, float arm, vec2 lk) {
       else { s = max(s, wedge(p, vec2(0.010, 0.828), vec2(0.110, 0.842), 0.0060, -0.010)); }
       s = max(s, wedge(p, vec2(0.040, 0.520), vec2(0.105, 0.500 + 0.006 * side), 0.0060, -0.004)); s = max(s, wedge(p, vec2(0.130, 0.488), vec2(0.066, 0.470), 0.0060, 0.004)); s = max(s, wedge(p, vec2(0.044, 0.470), vec2(0.100, 0.444), 0.0050, -0.003)); s = max(s, wedge(p, vec2(0.128, 0.150), vec2(0.066, 0.165), 0.0060, 0.004)); s = max(s, wedge(p, vec2(0.046, 0.125), vec2(0.106, 0.130), 0.0055, 0.004)); }
     if (uKind == 10 && uBottom == 5) { s = max(s, wedge(p, vec2(0.155, 0.945), vec2(0.050 + 0.02 * side, 0.925), 0.0055, -0.004)); s = max(s, wedge(p, vec2(0.155, 0.900), vec2(0.075 - 0.02 * side, 0.868), 0.0055, 0.004)); s = max(s, wedge(p, vec2(0.150, 0.800), vec2(0.060, 0.822), 0.0050, 0.004)); } }
+  if (uKind == 11 && uStyle != 4 && lk.x < 1.5) s *= lk.x > 0.5 ? smoothstep(0.50, 0.80, arm) : 1.0 - smoothstep(0.20, 0.50, arm);      // both sides of the sleeve's seam meet in the plain colour
   return s; }
 // skin of the neck and chest: the jaw's shadow falls to one side, collar bones as two short lines
 vec3 neckline(vec3 c, vec3 r, vec3 n) {
-  if (r.y < 1.20 || r.z < -0.03) return c; vec2 p = vec2(abs(r.x), r.y); float s = edge(1.372 + 0.62 * r.x + 0.010 * sin(r.x * 60.0) - r.y) * step(1.320, r.y); s = max(s, edge(1.400 - 0.075 * uNeck + 0.10 * abs(r.x) - r.y)) * step(-0.030, r.z);
+  if (r.y < 1.20) return c; vec2 p = vec2(abs(r.x), r.y); float s = edge(1.372 + 0.62 * r.x + 0.010 * sin(r.x * 60.0) - r.y) * smoothstep(1.310, 1.335, r.y) * smoothstep(0.085, 0.065, abs(r.x)); s = max(s, edge(1.400 - 0.075 * uNeck + 0.10 * abs(r.x) - r.y)) * smoothstep(-0.055, 0.000, r.z);
   float bone = max(wedge(p, vec2(0.012, 1.3390), vec2(0.082, 1.3560), 0.0016, -0.0050), 0.7 * wedge(p, vec2(0.010, 1.3400), vec2(0.022, 1.3720), 0.0012, 0.003));
   return c * mix(vec3(1.0), vec3(0.72, 0.40, 0.33), max(0.95 * s, 0.85 * bone) * uTone) * mix(vec3(1.0), mix(vec3(0.86, 0.70, 0.64), vec3(1.0), smoothstep(-0.30, 0.45, dot(n, vec3(-0.10, 0.45, 0.80)))), uTone); }
 vec3 folded(vec3 c, vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {      // c is linear

@@ -18,7 +18,7 @@ export const STYLES = {
   // the dating game's girls. vee: point of a V-neck; bare: no sleeves, shoulder edge at this x; skin: how high the body inside is left out; gap: opening of a jacket (metres each side) by height
   jersey: { id: 5, hem: [0.868, 0.985], sleeve: -9, ease: 0.013, arm: [0.010, 0.012], fall: 0.12, neck: 1.10, vee: 1.264, round: true, lap: 0.62, bare: 0.128, skin: 1.17 },
   knit: { id: 6, hem: [0.905, 1.076], sleeve: 0.36, ease: 0.013, arm: [0.012, 0.020], fall: 0.10, neck: 0.86, cuff: true, plain: true, points: true, cinch: 0.13 },
-  boxy: { id: 7, hem: [1.078, 1.078], sleeve: 0.44, ease: 0.020, flare: 0.001, cone: 0.057, arm: [0.010, 0.060], fall: 0.02, neck: 1.06, vee: 1.252, skin: 1.215 },
+  boxy: { id: 7, lean: 0.20, hem: [1.078, 1.078], sleeve: 0.44, ease: 0.020, flare: 0.001, cone: 0.057, arm: [0.010, 0.060], fall: 0.02, neck: 1.06, vee: 1.252, skin: 1.215 },
   blazer: { id: 8, hem: [0.985, 0.985], sleeve: 0.950, ease: 0.024, arm: [0.026, 0.027], fall: 0.07, neck: 1.16, cuff: true, plain: true, open: true, pad: [0.022, 0.012], gap: (y) => { const d = clamp((y - 0.985) / 0.045); return 0.104 - 0.030 * sm(1.23, 1.34, y) + 0.045 * (1 - Math.sqrt(1 - (1 - d) ** 2)); } },
   slouch: { id: 1, hem: [0.868, 0.900], sleeve: 0.985, ease: 0.034, arm: [0.020, 0.036], fall: 0.05, neck: 1.12, cuff: true, hood: true, big: true, folds: 0.004 },
   robe: { id: 4, hem: [0.945, 0.985], sleeve: 0.20, hide: 0.80, ease: 0.010, arm: [0.010, 0.012], fall: 0.62, neck: 1.0, skin: 1.20, plain: true, cross: true },
@@ -78,7 +78,8 @@ export function cutTop(s, S, index, name) {
     const w = {}; for (const j in v.w) w[j] = v.w[j] * (1 - k); const side = 0.5 + 0.5 * sm(0, 0.05, x); for (let c = 0; c < 4; c++) { const j = s.si.array[best * 4 + c], y = s.sw.array[best * 4 + c] * k; if (!y) continue; const [a, b] = v.p[0] >= 0 ? [j, flip[j]] : [flip[j], j]; w[a] = (w[a] || 0) + y * side; w[b] = (w[b] || 0) + y * (1 - side); } v.w = w; }
   // a short wide sleeve hangs from the upper arm: the elbow does not move it
   if (st.cone) for (const v of V) for (const j in v.w) { const at = s.joints[j]; if (!/^(LowerArm|Hand)[LR]$/.test(at)) continue; const up = s.joints.indexOf('UpperArm' + at.slice(-1)); v.w[up] = (v.w[up] || 0) + v.w[j]; delete v.w[j]; }
-  if (st.cinch) for (const v of V) if (v.a < 0.5) { const c = 1 - st.cinch * sm(hem + 0.075, hem + 0.030, v.p[1]); v.p = [v.p[0] * c, v.p[1], 0.012 + (v.p[2] - 0.012) * c]; }      // the ribbed hem holds on to the waist, the knit falls over it
+  if (st.cinch) for (const v of V) if (v.a < 0.5) { const c = 1 - st.cinch * sm(hem + 0.075, hem + 0.030, v.p[1]); v.p = [v.p[0] * c, v.p[1], 0.012 + (v.p[2] - 0.012) * (1 - (1 - c) * 1.5)]; }      // the ribbed hem holds on to the waist, the knit falls over it
+  if (st.lean) for (const v of V) if (v.a < 0.5 && v.p[2] > 0.02) v.p[2] -= st.lean * (v.p[2] - 0.02) * sm(1.21, hem, v.p[1]);      // in front the cloth falls back towards the belly instead of standing off like a tent
   const joints = [...new Set(V.flatMap((v) => Object.keys(v.w)))], W = spread(V.map((v) => joints.map((j) => v.w[j] || 0)), 5), Nn = nrm();
   if (st.lap) { const legs = ['UpperLegL', 'UpperLegR'].map((n) => { const j = String(s.joints.indexOf(n)); if (!joints.includes(j)) joints.push(j); return joints.indexOf(j); });      // a long hem is lifted by the thigh under it, or the shorts come through in a run
     V.forEach((v, i) => { const [x, y, z] = v.p, k = v.a > 0.5 ? 0 : st.lap * sm(1.0, 0.885, y) * (0.35 + 0.65 * sm(-0.03, 0.06, z)), l = sm(-0.045, 0.045, x), w = W[i] = joints.map((_, j) => (W[i][j] || 0) * (1 - k)); w[legs[0]] += k * l; w[legs[1]] += k * (1 - l); }); }
