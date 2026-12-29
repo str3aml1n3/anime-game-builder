@@ -19,3 +19,6 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - The model faces +Z; thigh pitch negative = forward, shin positive = back. Feet targets are offsets from the rest ankle.
 - Morph textures are cached per geometry: after changing deltas call `geometry.dispose()`.
 - A hosted artifact blocks `<a download>`: `give()` in main.js uses the `downloads` capability there.
+
+## Paid and shared services
+- Meshy was declined by the user: don't spend its credits. If a Colab runtime is used, always stop it when done or on failure.
