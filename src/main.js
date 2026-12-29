@@ -36,7 +36,7 @@ const app = window.app = {
   get fig() { return fig; }, cam, ctl, face, light, gaze, springs: () => fig.springs, set still(t) { still = t; }, get ready() { return !!fig; }, get pose() { return pose; }, r, scene,
   // checks: one exact frame, whatever the machine's speed
   tick(ms = 1000 / 60) { frame(last + ms); },
-  step({ yaw = 0.3, face: close = false, y = 0, d = 0 } = {}) { wait = 0;  r.setAnimationLoop(null); view = ''; frame(last + 16); setView(close ? 'face' : 'body'); goal.on = 0; if (y) goal.t.y = y; ctl.target.copy(goal.t); const k = d * FAR || goal.d; cam.position.set(Math.sin(yaw) * k, goal.t.y + 0.05 * k, Math.cos(yaw) * k); for (let i = 0; i < 3; i++) frame(last + 16); },
+  step({ yaw = 0.3, face: close = false, y = 0, d = 0 } = {}) { wait = 0; light.every = 1; r.setAnimationLoop(null); view = ''; frame(last + 16); setView(close ? 'face' : 'body'); goal.on = 0; if (y) goal.t.y = y; ctl.target.copy(goal.t); const k = d * FAR || goal.d; cam.position.set(Math.sin(yaw) * k, goal.t.y + 0.05 * k, Math.cos(yaw) * k); for (let i = 0; i < 3; i++) frame(last + 16); },
 };
 // A new character is built in one go, and the page stands still for that long. So the note goes up first, is given a few frames to reach the screen, and only then
 // the work starts; it goes away once the new character has been drawn.
@@ -68,7 +68,7 @@ function frame(now) {
   blushNow = face.update(fig, clock, still === null ? dt : null, { lid: eye.lid, wink: eye.blink, mood: app.live.mood, talk: app.live.talk, custom: app.live.custom, lids: app.o.lids, extra: app.live.mood === 'neutral' ? pose.mood : null }); shared.uBlush.value = blushNow;
   if (pose.flow && still === null) path.offset.y = (path.offset.y - pose.flow * dt * (app.o.height / 166)) % 1; const lift = Math.min(pose.feet.L[1], pose.feet.R[1]); shadow.position.x = pose.root[0]; shadow.material.opacity = 1 - Math.min(0.6, lift * 4);
   if (goal.on) { const k = still === null ? 1 - Math.exp(-dt * 6) : 1; dir.copy(cam.position).sub(ctl.target); const d = dir.length() + (goal.d - dir.length()) * k; ctl.target.lerp(goal.t, k); cam.position.copy(ctl.target).add(dir.setLength(d)); if (Math.abs(d - goal.d) < 0.01 && ctl.target.distanceTo(goal.t) < 0.002) goal.on = 0; }
-  ctl.update(); const away = cam.position.distanceTo(ctl.target); scene.fog.near = away + 1.6; scene.fog.far = away + 8.6; light.update(fig.group, fig.bones, app.o.height / 100 + 0.12); r.render(scene, cam);
+  ctl.update(); const away = cam.position.distanceTo(ctl.target); scene.fog.near = away + 1.6; scene.fog.far = away + 8.6; light.pace(t); light.update(fig.group, fig.bones, app.o.height / 100 + 0.12); r.render(scene, cam);
 }
 try { const s = localStorage.getItem(KEY); if (s && !q.has('fresh')) { app.o = clean(JSON.parse(s)); app.preset = ''; } } catch { /* unreadable: start from Mira */ }
 if (q.has('preset') && PRESETS[q.get('preset')]) app.load(q.get('preset')); app.dirty = 'shape';
