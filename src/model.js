@@ -11,7 +11,20 @@ const v = new THREE.Vector3(), w = new THREE.Vector3();
 
 export async function loadFigure(url, onProgress) {
   const keep = window.createImageBitmap; window.createImageBitmap = undefined;      // load the atlas through an <img>: a hosted page may refuse fetch(blob:)
-  try { const g = await new Promise((ok, no) => new GLTFLoader().load(url, ok, onProgress, no)); return new Figure(g.scene); } finally { window.createImageBitmap = keep; }
+  try {
+    const l = new GLTFLoader(), g = document.documentElement.dataset.model === 'parts' ? await l.parseAsync(await fromParts(url, onProgress), '') : await new Promise((ok, no) => l.load(url, ok, onProgress, no)); return new Figure(g.scene);
+  } finally { window.createImageBitmap = keep; }
+}
+// a hosted artifact may refuse .glb: tools/artifact.py ships it as base64 lines in <url>.0.json, .1.json …
+async function fromParts(url, onProgress) {
+  const out = []; let loaded = 0;
+  for (let i = 0, n = 1; i < n; i++) {
+    const r = await fetch(`${url}.${i}.json`); if (!r.ok) throw new Error(`model part ${i}: ${r.status}`);
+    const [count, ...lines] = await r.json(); n = count;
+    for (const line of lines) { const b = Uint8Array.from(atob(line), (c) => c.charCodeAt(0)); out.push(b); loaded += b.length; }
+    onProgress?.({ loaded });
+  }
+  return new Blob(out).arrayBuffer();
 }
 
 class Figure {

@@ -22,3 +22,4 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 
 ## Paid and shared services
 - Meshy was declined by the user: don't spend its credits. If a Colab runtime is used, always stop it when done or on failure.
+- Artifact: `python3 tools/artifact.py /tmp/site` makes the copy to host (model as .json parts; the emulator answered 415 for .glb).
