@@ -3,13 +3,13 @@
 One item per run, finished and checked. Move done items to the bottom with the date.
 
 0. **Shape against the drawings (user, 2026-12-29: "ensure pixel by pixel match on all sides, faces shapes etc"), before anything else.** Work through [likeness-checklist.md](likeness-checklist.md): first item marked ✗ or ~, then update its marks. Work on a part follows its page in [workflows/](workflows/README.md). Next parts: skirt pleats and frill, long hair from behind, boots of their own.
-0b. User, 2026-12-29: eyes in more detail and moving naturally; a slight chest sway when she moves (own setting, 0 for Sonya and Minie); other clothes on slim and large figures; neural cloth light enough for a phone (theirs was too slow). Done the same day: skirts fit slim waists, flat feet in sneakers, hair fits the head and rests on the shoulders, the robe's lower half.
+0b. User, 2026-12-29: other clothes on slim and large figures; neural cloth light enough for a phone (theirs was too slow). Done the same day: skirts fit slim waists, flat feet in sneakers, hair fits the head and rests on the shoulders, the robe's lower half, eyes drawn in detail that move by themselves, a slight chest sway.
 0c. Neural cloth for the robe's sleeves: the shrine robe is in (`src/robe.js`), but the solver crumples the bag sleeves. Tried: cut laid flat (stands off the arm, held up by the hip), cut as it hangs (better, both layers still cross), contact between layers (over twice as slow, not seen finished).
 1. Movement: sit, turn on the spot, jump, start and stop of a walk, look at the pointer with the eyes.
 2. Face: more eye shapes and brows, glasses, freckles, make-up; tears and sweat marks.
 3. VRM export (humanoid map, spring bones, expressions), so models open in VTuber apps.
 4. Twist bones for forearm and upper arm. Lighter base mesh for phones (285 k triangles, 16 MB now) with levels of detail.
-5. The other girls of the dating game as presets, matched against their drawings.
+5. The other girls of the dating game: Viv, Petya, Sonya, Dona, Yuzuriha and Minie are in (2026-12-29, open points in `docs/likeness-cast.md`). Next: Mizuha, an original spirit medium, once her drawing is approved; her clothes and accessories as options for anyone.
 6. More clothes: ankle socks, a dress, modelled laces, a hat; a tie or ribbon as its own choice.
 7. More hair: high side ponytail, long straight, a sleeker parting for the curtain fringe, flowers and hats as accessories.
 

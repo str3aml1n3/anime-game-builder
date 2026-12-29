@@ -52,6 +52,15 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - Sneakers: `o.flat` lowers the whole figure by `SHOE.drop` and `flatY()` presses the shoe's upper together; standing poses lose their raised heel in `applyPose()`.
 - Every fringe but Mira's: `snug()` in hair.js makes the crown lower and the hair closer. It moves locks, ties, extras, cap, crown, tail and the top of the head alike; new hair pieces must go through it too.
 - The neural switch never changes what she wears.
+- The dating game's girls: settings in `cast.js`, hair in `castHair.js`, paint in `castPaint.js`, pencil skirt / glasses / hair ornaments in `castWear.js`; marks per girl in `docs/likeness-cast.md`. Check all six after a change to shared hair, tops or paint.
+- `castTop()` returns linear colour already, do not wrap it in `toL()` again (clothes turned too dark). A trim follows a formula of the rest position or the 3D distance to the open edge (`hole` in tops.js); distances mixed per corner come out ragged.
+- Curls: ribbons wound round their own `core`; without it they looked like noodles.
+- Sandals (`sandals.js`): the base mesh has no toes, so the foot is a sum of soft blobs turned into a mesh; `o.drop` = how far the figure is lowered (sneakers and sandals), sole height and strap width are applied in `reshape()`. The lines between the toes are paint.
+- Every hair ornament needs an indexed geometry, or the export fails (`put()` in castWear.js adds one).
+- `lids` rests the eyelids and `eyeTall`/`chin` change the eye height and face length; the morph deltas follow `eyeTall`.
+- Eyes are drawn by `eyeball()` in paint.js from rest coordinates (no texture): colour, iris size (`uIris`), gaze (`uLook`, metres in rest space). `gaze.js` decides where they look; the exporter sets `uLook` to 0 first.
+- Settings that may be 0 or negative (`eyeTilt`, `bustSway`) need their own range in `clean()` (main.js), or a reload silently resets them.
+- Chest sway: `soften()` in model.js, `SOFT` in paint.js, the same offset for skin, cloth and tops, so nothing comes through. Keep it slight (about 5 mm walking, 11 mm running at normal size). Not in the export. `bustSway: 0` for Sonya and Minie.
 - Colour: no pieces of the full drawing on skin or cloth (they carry shadows of neighbours). One tone, rules, and soft masks for brows, nose and ear (`painted()` in maps_body.py).
 - `armhole()` and `HEM` in maps_body.py are the one edge line for cloth, trim and the vest under it. By depth at the sides and back, by |x| in front: with one of them alone, cloth went missing at the side of the bust or covered the back. The hem is lower than drawn on purpose, so the chest is fully covered.
 - Finger closing axes come from the bones in `fan()` (motion.js); the ones baked with the mesh were 20 degrees off because of the hand's `turn()`.

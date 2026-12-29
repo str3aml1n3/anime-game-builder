@@ -6,6 +6,7 @@ import { sample, blend, applyPose, MOVES } from './motion.js';
 import { Face } from './face.js';
 import { MIRA, PRESETS, preset, surprise } from './presets.js';
 import { Panel } from './ui.js';
+import { Gaze } from './gaze.js';
 import { NeuralCloth } from './neural.js';
 
 const KEY = 'anime-model-builder-v1', $ = (id) => document.getElementById(id), stage = $('stage'), msg = $('msg'), q = new URLSearchParams(location.search);
@@ -36,7 +37,7 @@ const app = window.app = {
   tick(ms = 1000 / 60) { frame(last + ms); },
   step({ yaw = 0.3, face: close = false, y = 0, d = 0 } = {}) { r.setAnimationLoop(null); view = ''; frame(last + 16); setView(close ? 'face' : 'body'); goal.on = 0; if (y) goal.t.y = y; ctl.target.copy(goal.t); const k = d * FAR || goal.d; cam.position.set(Math.sin(yaw) * k, goal.t.y + 0.05 * k, Math.cos(yaw) * k); for (let i = 0; i < 3; i++) frame(last + 16); },
 };
-function clean(x) { if (!x || typeof x !== 'object') throw new Error('These settings could not be read.'); const o = { ...MIRA, outline: true }; for (const k in MIRA) if (typeof x[k] === typeof MIRA[k] && (typeof x[k] !== 'number' || (Number.isFinite(x[k]) && (k === 'height' ? x[k] >= 150 && x[k] <= 185 : MIRA[k] === 0 ? x[k] >= 0 && x[k] <= 1 : x[k] >= 0.4 && x[k] <= 2.5))) && (!/^#/.test(MIRA[k]) || /^#[0-9a-f]{6}$/i.test(x[k]))) o[k] = x[k]; return o; }
+function clean(x) { if (!x || typeof x !== 'object') throw new Error('These settings could not be read.'); const o = { ...MIRA, outline: true }; for (const k in MIRA) if (typeof x[k] === typeof MIRA[k] && (typeof x[k] !== 'number' || (Number.isFinite(x[k]) && (k === 'height' ? x[k] >= 150 && x[k] <= 185 : k === 'eyeTilt' || k === 'bustSway' ? Math.abs(x[k]) <= 2 : MIRA[k] === 0 ? x[k] >= 0 && x[k] <= 1 : x[k] >= 0.4 && x[k] <= 2.5))) && (!/^#/.test(MIRA[k]) || /^#[0-9a-f]{6}$/i.test(x[k]))) o[k] = x[k]; return o; }
 async function give(name, ext, blob) { const filename = (name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'character') + '.' + ext, d = await window.claude?.use?.('downloads'); if (d) return d.save({ filename, data: blob }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 
 function size() { const w = stage.clientWidth, h = stage.clientHeight; r.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
@@ -54,12 +55,13 @@ function frame(now) {
   dir.copy(cam.position).sub(fig.group.position); const yaw = Math.atan2(dir.x, dir.z) * 180 / Math.PI, g = Math.abs(yaw) > 105 ? 0 : Math.max(-22, Math.min(22, yaw * 0.5)); look += (g - look) * (still === null ? 1 - Math.exp(-dt * 4) : 1); const x = { ...app.live.joints }; for (const [n, k] of [['Neck', 0.35], ['Head', 0.65]]) x[n] = [(x[n]?.[0] || 0), (x[n]?.[1] || 0) + look * k, (x[n]?.[2] || 0)];
   applyPose(fig, pose, x); if (still === null || app.settle) for (let i = 0; i < (app.settle || 1); i++) fig.swing(still === null ? dt : 0.02, clock, { soft: app.live.soft, wind: app.live.wind * 3, flow: pose.flow });
   if (still === null) app.neural.frame(fig, scene, dt, { flow: pose.flow, wind: app.live.wind });
-  blushNow = face.update(fig, clock, still === null ? dt : null, { mood: app.live.mood, talk: app.live.talk, custom: app.live.custom, lids: app.o.lids, extra: app.live.mood === 'neutral' ? pose.mood : null }); shared.uBlush.value = blushNow;
+  const eye = gaze.update(fig, cam, clock, still === null ? dt : null); shared.uLook.value.set(eye.x, eye.y);
+  blushNow = face.update(fig, clock, still === null ? dt : null, { lid: eye.lid, wink: eye.blink, mood: app.live.mood, talk: app.live.talk, custom: app.live.custom, lids: app.o.lids, extra: app.live.mood === 'neutral' ? pose.mood : null }); shared.uBlush.value = blushNow;
   if (pose.flow && still === null) path.offset.y = (path.offset.y - pose.flow * dt * (app.o.height / 166)) % 1; const lift = Math.min(pose.feet.L[1], pose.feet.R[1]); shadow.position.x = pose.root[0]; shadow.material.opacity = 1 - Math.min(0.6, lift * 4);
   if (goal.on) { const k = still === null ? 1 - Math.exp(-dt * 6) : 1; dir.copy(cam.position).sub(ctl.target); const d = dir.length() + (goal.d - dir.length()) * k; ctl.target.lerp(goal.t, k); cam.position.copy(ctl.target).add(dir.setLength(d)); if (Math.abs(d - goal.d) < 0.01 && ctl.target.distanceTo(goal.t) < 0.002) goal.on = 0; }
   ctl.update(); const away = cam.position.distanceTo(ctl.target); scene.fog.near = away + 1.6; scene.fog.far = away + 8.6; r.render(scene, cam);
 }
-let look = 0;
+let look = 0; const gaze = new Gaze();
 try { const s = localStorage.getItem(KEY); if (s && !q.has('fresh')) { app.o = clean(JSON.parse(s)); app.preset = ''; } } catch { /* unreadable: start from Mira */ }
 if (q.has('preset') && PRESETS[q.get('preset')]) app.load(q.get('preset')); app.dirty = 'shape';
 size(); cam.position.set(1.4, 1.15, 4.2); ctl.target.copy(goal.t); panel = new Panel(app);

@@ -25,7 +25,7 @@ export function glasses() {
 }
 // skull(az, el, lift) from hair.js; every piece = [geometry, colour name in paint.js]
 export function ornament(kind, skull, C) {
-  const out = [], frame = (p, up = V(0, 1, 0)) => { const z = p.clone().sub(C).normalize(), x = new THREE.Vector3().crossVectors(up, z).normalize(), y = new THREE.Vector3().crossVectors(z, x); return new THREE.Matrix4().makeBasis(x, y, z).setPosition(p); }, put = (g, m, c) => { if (m) g.applyMatrix4(m); out.push([g, c]); };
+  const out = [], frame = (p, up = V(0, 1, 0)) => { const z = p.clone().sub(C).normalize(), x = new THREE.Vector3().crossVectors(up, z).normalize(), y = new THREE.Vector3().crossVectors(z, x); return new THREE.Matrix4().makeBasis(x, y, z).setPosition(p); }, put = (g, m, c) => { if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]); if (m) g.applyMatrix4(m); out.push([g, c]); };
   const bar = (a, e, lift, tilt, len, r = 0.0036) => { const g = new THREE.CapsuleGeometry(r, len, 4, 10); g.rotateZ(Math.PI / 2 + tilt); g.scale(1, 1, 0.6); put(g, frame(skull(a, e, lift)), 'cMain'); };
   if (kind === 'pin') bar(47, 6, 0.0350, 0.38, 0.024, 0.0042);
   if (kind === 'pins') { bar(44, 20, 0.0265, 0.42, 0.026); bar(50, 11, 0.0265, 0.42, 0.026); bar(66, 2, 0.0250, 0.95, 0.020); }
