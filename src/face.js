@@ -6,6 +6,7 @@ export class Face {
   constructor() { this.now = Object.fromEntries([...SHAPES, 'blush'].map((n) => [n, 0])); this.blink = 9; this.next = 1.5; this.deep = this.slow = 1; }
   update(fig, t, dt, { mood, talk, custom = {}, extra = {}, lid = 0, wink = false, lids = 0 }) {
     const m = MOODS[mood] || {}, want = {}; for (const n in this.now) want[n] = Math.min(1, Math.max(m[n] || 0, extra?.[n] || 0) + (custom[n] || 0));
+    if (mood === 'neutral' && !talk && fig.o?.shape?.look?.mouth?.[3] === 2) want.Round = Math.max(want.Round, 0.5);      // drawn with her lips a little open
     if (talk) { const [n, a] = SAY[Math.floor(t * 7.5) % SAY.length]; want.Open = want.Round = want.Wide = want.Frown = 0; want.Smile *= 0.35; if (n) want[n] = a; }
     for (const n of ['BlinkL', 'BlinkR']) want[n] = lids + (1 - lids) * want[n];
     const k = dt === null ? 1 : 1 - Math.exp(-dt * 18); for (const n in want) this.now[n] += (want[n] - this.now[n]) * k;

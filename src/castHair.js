@@ -1,6 +1,6 @@
 // Hairstyles of the dating game's girls, traced from their drawings. Same units and helpers as hair.js (rest space of the head, +Z = front, + = her left).
 // k = { V, over, skull, lock, fall, curve, tie, rnd, C } from hair.js. Each entry adds locks and ties.
-import { vivFront, vivBack, petyaFront, petyaBack, yuzuFront, yuzuBack } from './castHair2.js';
+import { vivFront, vivBack, petyaFront, petyaBack, yuzuFront, yuzuBack, donaFront } from './castHair2.js';
 export const CAST_FRINGES = { sidepart: 'Side part', tucked: 'Swept, one ear free', puff: 'Full, swept', messy: 'Messy parting', centre: 'Lock between the eyes', open: 'Open parting' };
 export const CAST_BACKS = { lowbun: 'Low side bun', updo: 'Loose low knot', ringlets: 'Ringlets', topknot: 'Long with topknot', straight: 'Long straight, braid' };
 export const CAST_UP = Object.keys(CAST_BACKS);
@@ -20,13 +20,7 @@ export function castFringe(style, k, out, L = 1) {
     for (let i = 0; i < 4; i++) add([[34 + i * 5, 87, 0.004], [42 + i * 9, 56, 0.014], [48 + i * 11, 26, 0.024], [58 + i * 11, 0 - i * 3, 0.022], [66 + i * 10, -16 - i * 3, 0.023]], 0.0180, { seed: i + 10, h: 0.008 });
     for (const s of [-1, 1]) for (let i = 0; i < 2; i++) { const r = skull(s * (72 + i * 16), 8 - i * 8, 0.020); out.push(lock(curve([skull(s * (62 + i * 14), 34, 0.022), r, V(s * (0.158 + 0.006 * i), 1.505 - i * 0.022, 0.030 - i * 0.03), V(s * (0.186 + 0.004 * i), 1.512 - i * 0.020, 0.030 - i * 0.03)], 14), 0.0105, 0.006, 0, { seed: i + 20 + s })); }
   }
-  if (style === 'messy') {                                    // Dona: an open middle, thin uneven strands down to the eyes, long wisps before the ears
-    const S = [[-9, -4, 0.012], [-19, -9, 0.015], [-30, -5, 0.015], [-41, -15, 0.016], [-53, -11, 0.016], [13, 3, 0.012], [21, -8, 0.014], [31, -5, 0.015], [42, -14, 0.016], [54, -10, 0.016]];
-    S.forEach(([a, e, w], i) => { const s = Math.sign(a), j = Math.abs(a); add([[s * 4 + a * 0.4, 86, 0.006], [s * 14 + a * 0.45, 62, 0.018], [s * 15 + a * 0.62, 32, 0.022], [a * 1.0 + s * 3, 8, 0.018], [a - s * (j < 25 ? 1 : 4), e, 0.013]], w * 1.12, { seed: i * 1.7 }); });
-    for (const s of [-1, 1]) { add([[s * 24, 80, 0.010], [s * 40, 54, 0.021], [s * 58, 24, 0.022], [s * 70, -4, 0.018]], 0.021, { seed: 40 + s }); add([[s * 6, 72, 0.012], [s * 16, 46, 0.023], [s * 19, 20, 0.020], [s * 13, -2, 0.014]], 0.0075, { seed: 44 + s }); }
-    for (const [a, e, dx, dy, dz] of [[-118, 56, -0.062, 0.014, -0.018], [-135, 64, -0.052, 0.034, -0.022], [-155, 72, -0.030, 0.040, -0.030]]) { const r = skull(a, e, 0.004), o = V(dx, dy, dz); out.push(lock(curve([skull(a * 0.8, 84, 0.004), r, r.clone().addScaledVector(o, 0.5).add(V(0, 0.010, 0)), r.clone().add(o)], 12), 0.0185, 0.009, 0, { seed: a })); }      // tufts that stand off the crown
-    for (const [x, e, z, w] of [[-0.090, 1.350, 0.060, 0.0105], [-0.100, 1.392, 0.040, 0.0095], [0.100, 1.362, 0.056, 0.0095]]) { const s = Math.sign(x); out.push(lock([...over([[s * 56, 44, 0.018], [s * 66, 14, 0.019], [s * 73, -10, 0.014]], 8), ...curve([V(x, 1.462, z - 0.004), V(x * 1.02, (1.462 + e) / 2, z + 0.002), V(x * 0.86, e, z + 0.014)], 10)], w, 0.006, 2, { seed: 50 + e * 9 })); }
-  }
+  if (style === 'messy') return donaFront(k, out, L);
   if (style === 'centre') return yuzuFront(k, out, L);
   if (style === 'open') {                                     // Minie: parted a little to her left, forehead free, long hair in front of both shoulders
     for (let i = 0; i < 7; i++) { const t = i / 6; add([[7 - 3 * t, 62 + 25 * t, 0.006], [-10 - 10 * t, 45 + 20 * t, 0.018], [-34 - 10 * t, 22 + 16 * t, 0.021], [-56 - 10 * t, -2 + 12 * t, 0.017], [-68 - 10 * t, -24 + 10 * t, 0.012]], 0.0190, { seed: i }); }
