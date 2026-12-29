@@ -31,6 +31,10 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - `under` = the drawn shadow under the bust: from the front it is the only thing that shows it. 0 for Sonya and Minie.
 - What is drawn on a face is in `shape.look` (brows, lid crease, mouth, nose, mole, glasses, eye shadow, two iris colours), metres on the finished face from the point between the eyes. A new key also needs a line in `seen()` in main.js, or a reload drops it. `shape.skirt` = width of the skirt per height, after everything else.
 - Traced hair (`src/castHair2.js`): each lock is a table `[x, y, half width, z]` in mm on the finished head (x from the middle, y from the eyes, drawing turned so that the eyes are level); `sheet()` fills between traced edges, `bring()` undoes the girl's shape so any head can wear it. Ends that show from the side go under a band or on down the back, a row of blunt ends looks cut. Compare front, both sides and back beside the drawing at the same scale.
+- `shape.look.tone` (0 to 1) = drawn in warm grey: `tint()` takes the violet out of every shadow, lines get darker and thicker (inner hair lines vanish), cloth and skin get a wash, sheer tights, liner, jaw shadow and collar bones (`neckline()`). All in paint.js / castPaint.js behind `uTone`; 0 = Mira's look. Of all changes this one made Viv look like herself the most.
+- Blazer: `pad` = shoulder pads, `hung()` in shape.js keeps it from following a narrow waist, `lapels()` walks the open edge both ways and keeps the longer path (one way it ran to the hem: no lapels). Triangles with all corners on an edge are ink all over, give them their own `aLock`.
+- Bare hands are the part `glove` (kind 6), not `body`; nails are found at load (`nails()` in model.js, `aLock` of the hands).
+- Hanging hair: a few wide overlapping locks between traced edges (`mass()` in castHair2.js); many narrow ones look like a comb.
 - `PENCIL.hide` and `CUTS.pencil.hide` are the same height; a different one leaves a gap between skirt and tights.
 
 ## Traps
