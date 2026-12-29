@@ -12,7 +12,9 @@ The next open item is the next thing to do. Requests from the user go in here at
 6. [x] Randomizer: clearly different breast sizes and figures (user, 2026-12-29)
 8. [x] Natural eyes: at you, ahead, aside, small jumps, blinks, head follows (user, 2026-12-29)
 9. [x] Loading note when the character changes (user, 2026-12-29)
-7. [ ] The points still marked ~ in `likeness-checklist.md`: iris and lashes, bangs, shine band, crown and earrings, back of the ear
+7. [x] Mira's crown, earrings, shine band, roots of the bangs, back of the ear
+10. [ ] Mira's hair from the side: the cap ends in a straight corner above the ear, the drawing has one smooth lock sweeping back over it; locks at the jaw stand up to 8 px off (`head.py`)
+11. [ ] Mira's iris and lashes lighter, as drawn (after the characters thread is done with the eyes)
 
 ## Characters (worked on separately)
 1. [x] Yuzuriha's likeness: fitted to her traced front drawing 2026-12-29, open points in `likeness-cast.md`
