@@ -8,9 +8,9 @@ Same rows as [likeness-checklist.md](likeness-checklist.md), checked by eye besi
 |---|---|---|---|---|---|---|
 | Face, eyes | ✓ glasses, red lips | ✓ mole under her right eye | ✓ | ~ eyes a little rounder than drawn | ~ longer face and tilted eyes since 2026-12-29; drawn chin still finer | ✓ rosy cheeks |
 | Fringe, side locks | ✓ | ✓ | ✓ | ~ tufts on the crown a little stiff | ✓ lock between the eyes, two open triangles of forehead | ✓ |
-| Back hair | ✓ low side bun | ✓ loose knot | ✓ ringlets | ✓ side ponytail | ~ ends in even points, drawn in fewer, wider waves | ✓ small braid |
+| Back hair | ✓ low side bun | ✓ loose knot | ✓ rolled curls | ✓ side ponytail | ~ ends in even points, drawn in fewer, wider waves | ✓ small braid |
 | Figure | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Clothes | ✓ suit, lace camisole | ~ edge of the left armhole a little uneven | ✓ knit, shirt collar, tartan | ✓ jeans, short V-neck | ~ flowers fewer than drawn | ~ hoodie less oversized than drawn |
+| Clothes | ✓ suit with lapels, lace camisole | ~ edge of the left armhole a little uneven | ✓ knit, shirt collar, tartan | ✓ jeans, short V-neck | ~ flowers fewer than drawn | ~ hoodie less oversized than drawn |
 | Accessories, shoes | ✓ | ✓ sweatbands | ✓ clip | ✓ watch | ✓ pins, flower with tassel, sandals | ✓ three clips |
 | Walk, run, cheer | ✓ | ✓ | ✓ | ✓ | ✓ | ~ hem opens a little when she cheers |
 
@@ -25,10 +25,10 @@ Only the front drawing is original art; the side and back sheets came from an im
 |---|---|---|---|---|---|---|
 | Viv | 0.75 → 0.88 | 0.44 → 0.60 | 0.37 → 0.62 | 0.38 → 0.75 | 0.37 → 0.89 | 0.11 → 0.46 |
 | Petya | 0.73 → 0.84 | 0.49 → 0.77 | 0.55 → 0.61 | 0.60 → 0.64 | not drawn | |
-| Sonya | 0.82 → 0.90 | 0.58 → 0.73 | 0.51 → 0.55 | 0.57 → 0.85 | 0.53 → 0.81 | |
-| Dona | 0.85 → 0.87 | 0.22 → 0.50 | 0.38 → 0.55 | 0.53 → 0.68 | 0.73 → 0.91 | |
+| Sonya | 0.82 → 0.90 | 0.58 → 0.71 (ringlets 0.73, but read as drill curls; rolls since) | 0.51 → 0.60 | 0.57 → 0.85 | 0.53 → 0.84 | |
+| Dona | 0.85 → 0.87 | 0.22 → 0.65 | 0.38 → 0.57 | 0.53 → 0.77 | 0.73 → 0.91 | |
 | Yuzuriha | 0.87 → 0.93 | 0.22 → 0.43 | 0.36 → 0.60 | 0.59 → 0.65 | 0.49 → 0.69 | |
-| Minie | 0.89 → 0.92 | 0.30 → 0.49 | 0.60 → 0.67 | 0.43 → 0.63 | hidden | |
+| Minie | 0.89 → 0.92 | 0.30 → 0.53 | 0.60 → 0.67 | 0.43 → 0.71 | hidden | |
 
 Since 2026-12-29 the model stands in the pose of the drawing (`poses.json`: arms, hips, shoulders, head tilt), so a tilted hip is no longer read as a wide one. The pose is only for the check.
 
