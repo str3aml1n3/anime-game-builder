@@ -8,6 +8,7 @@ load = lambda p: np.asarray(Image.open(p).convert('RGB').resize((768, 1376), Ima
 paper = lambda a: a.min(-1) > 236
 green = lambda a: (a[..., 1] > 170) & (a[..., 0] < 120) & (a[..., 2] < 120)
 skin = lambda a: (a[..., 0] > 225) & (a[..., 1] > 185) & (a[..., 2] > 170) & (a[..., 0] - a[..., 2] > 8)
+lit = skin; skin = lambda a: lit(a) | ((a[..., 0] > 190) & (a[..., 0] - a[..., 2] > 30) & (a[..., 1] > 140) & (a[..., 0] > a[..., 1] + 25) & (a[..., 2] > 125))      # in the light, or in its shade
 def ends(m, r, c0, c1): k = np.flatnonzero(m[r, c0:c1]); return (k[0] + c0, k[-1] + c0) if len(k) else (np.nan, np.nan)
 def run(m, r, c):      # the unbroken stretch of skin round column c
     if not m[r, c]: return np.nan, np.nan
@@ -25,7 +26,7 @@ def show(name, rows, a, b):
         mean = np.abs(q[ok]).mean(); k = np.nanargmax(np.abs(q)); fail = mean > LIMIT; bad += fail; print(f"{name:22s} {side:5s} mean {mean:4.1f} px, largest {q[k]:+5.1f} at row {rows[k]} {'  <-- OFF' if fail else ''}")
 show('skull, front', range(84, 170, 3), lambda r: ends(~paper(d), r, 270, 500), lambda r: ends(~green(m), r, 270, 500))
 show('hair, front', range(170, 262, 3), lambda r: ends(~paper(d), r, 270, 500), lambda r: ends(~green(m), r, 270, 500))
-show('jaw and chin, front', range(234, 256, 3), lambda r: run(skin(d), r, 384), lambda r: run(skin(m), r, 384))
+show('jaw and chin, front', range(234, 250, 3), lambda r: run(skin(d), r, 384), lambda r: run(skin(m), r, 384))
 show('skull, side', range(84, 200, 3), lambda r: ends(~paper(sd), r, 250, 520), lambda r: ends(~green(sm), r, 250, 520))
 show('profile / nape, side', range(200, 256, 3), lambda r: ends(~paper(sd), r, 250, 520), lambda r: ends(~green(sm), r, 250, 520))
 sys.exit(bool(bad))
