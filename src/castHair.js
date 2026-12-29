@@ -36,11 +36,11 @@ export function castFringe(style, k, out, L = 1) {
     for (const [a, e, dx, dy, dz] of [[-118, 56, -0.062, 0.014, -0.018], [-135, 64, -0.052, 0.034, -0.022], [-155, 72, -0.030, 0.040, -0.030]]) { const r = skull(a, e, 0.004), o = V(dx, dy, dz); out.push(lock(curve([skull(a * 0.8, 84, 0.004), r, r.clone().addScaledVector(o, 0.5).add(V(0, 0.010, 0)), r.clone().add(o)], 12), 0.0185, 0.009, 0, { seed: a })); }      // tufts that stand off the crown
     for (const [x, e, z, w] of [[-0.103, 1.335, 0.056, 0.0105], [-0.112, 1.385, 0.036, 0.0095], [0.100, 1.362, 0.056, 0.0095]]) { const s = Math.sign(x); out.push(lock([...over([[s * 56, 44, 0.018], [s * 66, 14, 0.019], [s * 73, -10, 0.014]], 8), ...curve([V(x, 1.462, z - 0.004), V(x * 1.02, (1.462 + e) / 2, z + 0.002), V(x * 0.86, e, z + 0.014)], 10)], w, 0.006, 2, { seed: 50 + e * 9 })); }
   }
-  if (style === 'centre') {                                   // Yuzuriha: a long lock between the eyes, the rest swept aside
-    add([[2, 86, 0.006], [0, 60, 0.018], [-3, 30, 0.021], [1, 4, 0.016], [9, -22, 0.011]], 0.0150, { seed: 1 });
-    add([[-4, 86, 0.006], [-7, 60, 0.018], [-9, 30, 0.020], [-6, 8, 0.015], [-1, -9, 0.011]], 0.0120, { seed: 2 });
-    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const a = 17 + i * 9.5; add([[s * (5 + i * 7), 86, 0.005], [s * (9 + i * 8), 60, 0.017], [s * (a - 4), 32, 0.020], [s * (a + 5), 6, 0.016], [s * (a + 12), -8 - i * 5, 0.013]], 0.0160, { seed: i + 5 + s }); }
-    for (const s of [-1, 1]) for (let i = 0; i < 2; i++) out.push(lock(front(k, [[s * (50 + i * 10), 40, 0.017], [s * (62 + i * 8), 12, 0.018], [s * (70 + i * 7), -12, 0.014]], s * (0.106 + 0.006 * i), s * (0.098 + 0.012 * i), 1.40 - (0.115 - 0.05 * i) * L, 0.004), 0.0135, 0.007, 3, { seed: i + 30 + s }));
+  if (style === 'centre') {                                   // Yuzuriha: a long lock between the eyes, two open triangles of forehead, the rest swept down past the temples
+    add([[-3, 86, 0.006], [-5, 60, 0.018], [-6, 32, 0.022], [0, 6, 0.017], [11, -21, 0.012]], 0.0205, { seed: 1 });
+    add([[5, 86, 0.006], [6, 60, 0.017], [5, 34, 0.020], [4, 12, 0.016], [6, -7, 0.013]], 0.0150, { seed: 2 });
+    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) add([[s * (5 + i * 7), 86, 0.005], [s * (14 + i * 9), 60, 0.017], [s * (27 + i * 9.5), 34, 0.021], [s * (40 + i * 9), 8, 0.018], [s * (48 + i * 8), -14 - i * 2, 0.015], [s * (47 + i * 7.5), -29 - (i % 2) * 7, 0.012]], 0.0185, { seed: i + 5 + s, n: 22 });
+    for (const s of [-1, 1]) for (let i = 0; i < 2; i++) out.push(lock(front(k, [[s * (54 + i * 10), 40, 0.018], [s * (64 + i * 8), 12, 0.019], [s * (70 + i * 7), -12, 0.015]], s * (0.106 + 0.006 * i), s * (0.098 + 0.020 * i), 1.40 - (0.095 - 0.04 * i) * L, 0.004), 0.0135, 0.007, 3, { seed: i + 30 + s }));
   }
   if (style === 'open') {                                     // Minie: parted a little to her left, forehead free, long hair in front of both shoulders
     for (let i = 0; i < 7; i++) { const t = i / 6; add([[7 - 3 * t, 62 + 25 * t, 0.006], [-10 - 10 * t, 45 + 20 * t, 0.018], [-34 - 10 * t, 22 + 16 * t, 0.021], [-56 - 10 * t, -2 + 12 * t, 0.017], [-68 - 10 * t, -24 + 10 * t, 0.012]], 0.0190, { seed: i }); }

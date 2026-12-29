@@ -4,7 +4,7 @@
 import { clamp, sm } from './garment.js';
 
 const AX = [0.126, 1.316], DX = [0.186, -0.398], L = Math.hypot(...DX), ROWS = 30, UP = 10, SIDE = 13, M = UP + SIDE * 2;
-export const SLEEVE = [0.0, 0.93], bag = (t) => 0.020 + 0.085 * sm(0.10, 0.55, t) + 0.155 * sm(0.45, 0.93, t);
+export const SLEEVE = [0.0, 0.93], bag = (t) => 0.020 + 0.110 * sm(0.10, 0.45, t) + 0.220 * sm(0.34, 0.82, t);
 const armZ = (t) => -0.021 + 0.010 * t;
 // w(names, weights) -> skin weights; add(key, point, normal, u, v, [lock x, y], weights, arm, { hang, flat, pin })
 export function sleeves(add, w) {
@@ -23,12 +23,19 @@ export function sleeves(add, w) {
 const ell = (n, f) => Array.from({ length: n }, (_, i) => f(i / n * 2 * Math.PI));
 // R(y, angle) = how far the bodice reaches from the axis (0, ZC)
 export function sash(sweep, put, R, ZC, w) {
-  const hip = () => w(['Hips', 'Spine'], [0.7, 0.3]), at = (a, y, out) => { const r = R(y, a) + out; return [Math.sin(a) * r, y, ZC + Math.cos(a) * r]; };
-  sweep(put, (t) => { const a = Math.PI - t * 2 * Math.PI; return [[0.938, 0.006], [0.938, 0.040], [0.962, 0.040], [0.990, 0.034], [1.014, 0.029], [1.034, 0.027], [1.037, 0.023], [1.037, 0.002]].map(([y, o]) => at(a, y, o)).reverse(); }, 56, hip, 'sash', 0.465);
-  const f = at(0, 0.990, 0.036)[2];
+  const hip = () => w(['Hips', 'Spine'], [0.45, 0.55]), at = (a, y, out) => { const r = R(y, a) + out; return [Math.sin(a) * r, y, ZC + Math.cos(a) * r]; };
+  sweep(put, (t) => { const a = Math.PI - t * 2 * Math.PI; return [[0.980, 0.006], [0.980, 0.026], [0.996, 0.024], [1.018, 0.019], [1.040, 0.017], [1.060, 0.017], [1.063, 0.014], [1.063, 0.002]].map(([y, o]) => at(a, y, o)).reverse(); }, 56, hip, 'sash', 0.465);
+  const f = at(0, 1.022, 0.022)[2];
   for (const s of [1, -1]) {
-    sweep(put, (t) => { const x = s * (0.006 + 0.090 * t), k = Math.sin(Math.PI * (0.03 + t * 0.66)), h = 0.009 + 0.033 * k * (t < 0.97 ? 1 : 0.7), d = 0.004 + 0.011 * Math.sin(Math.PI * clamp(0.1 + 0.85 * t)); return ell(12, (a) => [x + s * 0.004 * Math.cos(a) ** 2, 0.996 + 0.004 * t + Math.sin(a) * h * s, f + 0.004 - 0.55 * x * x * 6 + Math.cos(a) * d]); }, 12, hip, 'loop' + s, 0.512);
-    sweep(put, (t) => { const y = 0.985 - 0.170 * t, x = s * (0.013 + 0.026 * t), z = f - 0.004 + 0.034 * sm(0, 0.6, t) + 0.024 * t, W = 0.013 + 0.007 * t; return [[-W, 0], [-W, 0.004], [0, 0.0055], [W, 0.004], [W, 0], [0, -0.001]].map(([q, o]) => [x + q, y - 0.004 * s * q / W * t, z + o]); }, 16, hip, 'tail' + s, 0.559);
+    sweep(put, (t) => { const x = s * (0.006 + 0.090 * t), k = Math.sin(Math.PI * (0.03 + t * 0.66)), h = 0.009 + 0.033 * k * (t < 0.97 ? 1 : 0.7), d = 0.004 + 0.011 * Math.sin(Math.PI * clamp(0.1 + 0.85 * t)); return ell(12, (a) => [x + s * 0.004 * Math.cos(a) ** 2, 1.026 + 0.004 * t + Math.sin(a) * h * s, f + 0.004 - 0.55 * x * x * 6 + Math.cos(a) * d]); }, 12, hip, 'loop' + s, 0.512);
+    sweep(put, (t) => { const y = 1.016 - 0.170 * t, x = s * (0.013 + 0.026 * t), z = f - 0.004 + 0.034 * sm(0, 0.6, t) + 0.024 * t, W = 0.013 + 0.007 * t; return [[-W, 0], [-W, 0.004], [0, 0.0055], [W, 0.004], [W, 0], [0, -0.001]].map(([q, o]) => [x + q, y - 0.004 * s * q / W * t, z + o]); }, 16, hip, 'tail' + s, 0.559);
   }
-  sweep(put, (t) => { const y = 1.013 - 0.036 * t, k = Math.sin(Math.PI * clamp(0.12 + 0.76 * t)); return ell(10, (a) => [Math.sin(a) * 0.014 * (0.8 + 0.2 * k), y, f + 0.007 + Math.cos(a) * 0.011 * k]); }, 6, hip, 'knot', 0.606);
+  sweep(put, (t) => { const y = 1.044 - 0.036 * t, k = Math.sin(Math.PI * clamp(0.12 + 0.76 * t)); return ell(10, (a) => [Math.sin(a) * 0.014 * (0.8 + 0.2 * k), y, f + 0.007 + Math.cos(a) * 0.011 * k]); }, 6, hip, 'knot', 0.606);
+  // the cord that holds her sleeves is tied in a small bow at her left shoulder
+  const chest = () => w(['Chest'], [1]), kx = 0.110, ky = 1.284, on = (x, y, out) => { let a = Math.asin(clamp(x / R(y, 1), -1, 1)); for (let i = 0; i < 6; i++) a = Math.asin(clamp(x / (R(y, a) + out), -1, 1)); return at(a, y, out); };
+  for (const m of [1, -1]) {
+    sweep(put, (t) => { const k = Math.sin(Math.PI * (0.05 + t * 0.70)), l = 0.050 * t, h = 0.005 + 0.013 * k, cx = kx + m * 0.30 * l, cy = ky + m * l * 0.95; return ell(10, (a) => { const p = on(cx + Math.sin(a) * h * m, cy - Math.sin(a) * h * 0.3, 0.015); p[2] += Math.cos(a) * 0.006; return p; }); }, 10, chest, 'shoulder loop' + m, 0.512);
+    sweep(put, (t) => { const y = ky - 0.004 - (m > 0 ? 0.100 : 0.070) * t, x = kx + m * (0.004 + 0.012 * t); return [[-0.0065, 0], [-0.0065, 0.003], [0, 0.004], [0.0065, 0.003], [0.0065, 0], [0, -0.001]].map(([q, o]) => on(x + q, y, 0.013 + o)); }, 12, chest, 'shoulder tail' + m, 0.559);
+  }
+  sweep(put, (t) => { const y = ky + 0.010 - 0.020 * t, k = Math.sin(Math.PI * clamp(0.12 + 0.76 * t)); return ell(8, (a) => { const p = on(kx + Math.sin(a) * 0.008, y, 0.018); p[2] += Math.cos(a) * 0.007 * k; return p; }); }, 4, chest, 'shoulder knot', 0.606);
 }

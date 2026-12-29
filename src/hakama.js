@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { sm, reach, at, blur } from './garment.js';
 
-export const HAKAMA = { top: 0.990, hem: 0.665, under: 0.628, hide: 0.74 };
+export const HAKAMA = { top: 1.012, hem: 0.650, under: 0.668, hide: 0.74 };
 const PLEATS = 14, U = [0, 0.26, 0.52, 0.76, 0.80, 0.97], ROWS = 18, ZC = 0.028, BAND = 0.012;
 export function cutHakama(s) {
   const pts = []; for (let i = 0; i < s.part.length; i++) { const p = s.part[i]; if ((p === 'body' && s.arm[i] < 0.3) || p === 'legL' || p === 'legR') pts.push([s.p0[i * 3], s.p0[i * 3 + 1], s.p0[i * 3 + 2]]); }

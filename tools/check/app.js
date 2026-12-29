@@ -7,7 +7,7 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
   const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' || /THREE\./.test(m.text())) errs.push(m.text().slice(0, 200)); });
   await p.goto('http://127.0.0.1:8130/'); await p.waitForFunction(() => window.app?.ready); const tap = async (s) => { await p.locator(s).first().scrollIntoViewIfNeeded(); await (+W < 900 ? p.locator(s).first().tap() : p.locator(s).first().click()); }, shot = (n) => p.screenshot({ path: path.join(out, `${n}_${W}.jpg`), type: 'jpeg', quality: 85 });
   ok('nothing wider than the screen', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await p.waitForTimeout(500); await shot('start');
-  await tap('.big button:nth-child(5)'); await p.waitForFunction(() => app.o.back === 'twintails' && app.fig.hair); ok('preset applied', true);
+  await tap('.big button:has-text("Skater")'); await p.waitForFunction(() => app.o.back === 'twintails' && app.fig.hair); ok('preset applied', true);
   await tap('#tab-Body'); await p.locator('#s-legs_').fill('1.15'); await p.waitForTimeout(700); ok('leg slider changes the skeleton', await p.evaluate(() => app.fig.leg.thigh > 0.42), await p.evaluate(() => app.fig.leg.thigh.toFixed(3)));
   await tap('#tab-Hair'); await tap('[data-v=ponytail]'); await p.waitForTimeout(500); ok('hair rebuilt', await p.evaluate(() => app.o.back === 'ponytail' && app.springs().chains.some((x) => x.tag === 'locks'))); await shot('hair');
   await tap('#tab-Move'); await tap('[data-v=walk]'); await p.waitForTimeout(1500); ok('walking', await p.evaluate(() => app.live.move === 'walk' && app.pose.flow > 0)); await shot('walk');
