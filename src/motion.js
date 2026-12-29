@@ -49,7 +49,11 @@ function pose(t) {      // hand on the hip, weight on one leg, a peace sign
   p.e.UpperArmR = [-34, 0, -8]; p.e.LowerArmR = [-10, 66, -128]; p.e.HandR = [0, 0, -4 + b]; p.hand.R = [1, 0, 0, 1, 1]; p.feet.R = [-0.03, 0.0, 0.055, 16, -16]; p.feet.L = [0, 0, -0.01, 0, 8]; return p;
 }
 const MAKE = { idle, wave, dance, cheer, pose, walk: (t, o) => gait(t, o, false), run: (t, o) => gait(t, o, true) };
-export const sample = (name, t, o) => MAKE[name](t, o);
+// Her hands hang turned a little inwards, as drawn. With the elbow bent that turn is taken back, so fists and signs keep facing the way they are posed.
+export function sample(name, t, o) {
+  const p = MAKE[name](t, o); for (const [q, m] of [['L', 1], ['R', -1]]) { const h = p.e['Hand' + q] ||= [0, 0, 0], k = clamp((Math.max(...(p.e['LowerArm' + q] || [0]).map(Math.abs)) - 25) / 30, 0, 1); h[1] += 35.5 * m * k; }
+  return p;
+}
 
 const lerp = (a, b, k) => a + (b - a) * k, mix = (a, b, k) => a.map((x, i) => lerp(x, b[i] ?? 0, k));
 export function blend(a, b, k) {

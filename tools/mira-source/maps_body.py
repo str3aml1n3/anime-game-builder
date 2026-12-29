@@ -31,7 +31,7 @@ R, C = np.mgrid[0:H, 0:W].astype(np.float32); X = C - CX
 rd = lambda n, m='RGB': np.asarray(Image.open(os.path.join(D, n + '.png')).convert(m), np.float32)
 
 # ------------------------------------------------------------ the drawings
-front, side, back = rd('front'), rd('side'), rd('back')
+front, side, back = rd('front'), rd('side_a'), rd('back')      # _a: rows aligned with the front view (align_views.py)
 nrm = lambda a: (lambda n: n / np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-6))(a / 127.5 - 1)
 NF, NB = nrm(rd('front_normal')), nrm(rd('back_normal'))
 DF, DB = rd('front_depth', 'L'), rd('back_depth', 'L')
@@ -39,7 +39,7 @@ PAL = dict(bg=(255, 255, 255), hair=(255, 0, 0), face=(255, 255, 0), crown=(255,
            armR=(0, 0, 255), armL=(255, 0, 255), legR=(0, 128, 0), legL=(0, 0, 128))
 def parts(view, fg):
     """The flat part map as one mask per part; stray specks go to the part around them."""
-    a = rd('seg_' + view); k = np.argmin([((a - np.array(c)) ** 2).sum(-1) for c in PAL.values()], 0); out = {}
+    a = rd('seg_' + view + ('_a' if view == 'side' else '')); k = np.argmin([((a - np.array(c)) ** 2).sum(-1) for c in PAL.values()], 0); out = {}
     lab = np.zeros(k.shape, int)
     for i, n in enumerate(PAL):
         if not i: continue
@@ -50,7 +50,7 @@ def parts(view, fg):
     near = nd.distance_transform_edt(lab == 0, return_distances=False, return_indices=True); lab = np.where(fg, lab[tuple(near)], 0)
     return {n: lab == i for i, n in enumerate(PAL)}
 fgF = nd.binary_fill_holes(DF > 28) & (DF > 28); fgB = DB > 28
-fgS = nd.binary_opening(side.min(-1) < 238) | (np.abs(rd('seg_side') - 255).max(-1) > 60)
+fgS = nd.binary_opening(side.min(-1) < 238) | (np.abs(rd('seg_side_a') - 255).max(-1) > 60)
 F, S, B = parts('front', fgF), parts('side', fgS), parts('back', fgB)
 # the back view turned to the front view's columns (her middle is column 394 there)
 flip = lambda a, o=1, cv=0: nd.map_coordinates(a, [R, 394 - (C - CX)], order=o, cval=cv)
@@ -303,7 +303,8 @@ def charms():
         B_.tube(P[:4], 1.9, 'UpperLeg' + n); B_.tube(P[3:], 1.9, 'UpperLeg' + n)
         fx = np.interp(1290, k, q['cx']); at, f = seat(q['v'], q['t'], fx, 1282.5); f = f + [0, 0.15, 0]; B_.charm(star5(12.5), at, f, 4, 'Foot' + n, base=2.2)
         # earring: a pin and a long drop
-        B_.tube([(sg * 60.5, SOLE - 201, ZC - 373.5), (sg * 61.5, SOLE - 206, ZC - 373)], 0.9, 'Head'); B_.charm([(0, 9), (2.6, 1), (3.1, -5), (0, -12), (-3.1, -5), (-2.6, 1)], (sg * 61.5, SOLE - 215, ZC - 373), (sg, 0, 0.25), 2.0, 'Head', rim=0.5); B_.charm([(0, 9), (2.6, 1), (3.1, -5), (0, -12), (-3.1, -5), (-2.6, 1)], (sg * 61.4, SOLE - 215, ZC - 373), (-sg, 0, -0.25), 2.0, 'Head', rim=0.5)
+        B_.tube([(sg * 59.5, SOLE - 208, ZC - 373.5), (sg * 60.5, SOLE - 214, ZC - 372)], 0.9, 'Head')
+        B_.tube([(sg * 60.5, SOLE - q, ZC - 372) for q in (213.5, 217, 221, 226, 230, 234, 238)], [0.5, 1.5, 2.4, 3.1, 2.8, 1.6, 0.3], 'Head', n=14, nr=10)
         # the clasp at the end of each strap
         x, y, z = sg * 48.5, SOLE - 563, ZC - 274; B_.tube([(x - 5, y + 3, z + 2), (x + 5, y + 3, z + 2), (x, y - 4.5, z + 3), (x - 5, y + 3, z + 2)], 1.1, 'Hips')
     hx, zm, hz = SK
@@ -357,7 +358,7 @@ f4 = np.asarray(Image.open(os.path.join(D, 'hunyuan/front4x.png')).convert('RGBA
 def x4(r, c): return 184 + (r - 32) * 2.823, 1152 + (c - 67) * 2.824
 _r, _c = x4(R, C); front4 = np.stack([nd.map_coordinates(nd.gaussian_filter(f4[..., i].astype(np.float32), 0.9), [_r, _c], order=1) for i in range(3)], -1)
 front4 = np.where(fgF[..., None], front4, 255)
-torsoF = keys({250: 350, 262: 346, 275: 338, 290: 320, 305: 312, 320: 302, 340: 284, 360: 262, 380: 245, 395: 242, 410: 244, 430: 250, 445: 262, 458: 281, 480: 288, 520: 286, 545: 284, 600: 284, 660: 296, 700: 300})
+torsoF = keys({212: 368, 235: 358, 250: 350, 262: 346, 275: 338, 290: 320, 305: 312, 320: 302, 340: 284, 360: 262, 380: 245, 395: 242, 410: 244, 430: 250, 445: 262, 458: 281, 480: 288, 520: 286, 545: 284, 600: 284, 660: 296, 700: 300})
 torsoB = keys({250: 414, 262: 412, 280: 418, 300: 436, 360: 440, 430: 432, 480: 422, 520: 420, 545: 425, 565: 429, 600: 438, 660: 446, 700: 442})
 FACE = {}
 # the bow, drawn clean from the front view (half of it, mirrored), as a picture at 8x and its outline
@@ -486,10 +487,10 @@ def tidy(p, n, r, t):
 def body():
     # outline of the torso, with what the bow, locks and skirt hide drawn on
     a, b = runs(F['torso'] & (np.abs(X) < 130), 345, 556); r = np.arange(H)
-    neck = keys({236: 22, 262: 23, 272: 27, 284: 40, 296: 66, 312: 88, 330: 97, 345: 99}); hip = keys({548: 86, 565: 91, 600: 102, 640: 111, 700: 114})
+    neck = keys({212: 21, 236: 22, 262: 23, 272: 27, 284: 40, 296: 66, 312: 88, 330: 97, 345: 99}); hip = keys({548: 86, 565: 91, 600: 102, 640: 111, 700: 114})
     k = ramp(r, 338, 352); k2 = ramp(r, 546, 560)
     a = ((CX - neck) * (1 - k) + a * k) * (1 - k2) + (CX - hip) * k2; b = ((CX + neck) * (1 - k) + b * k) * (1 - k2) + (CX + hip) * k2
-    m = (C >= a[:, None]) & (C <= b[:, None]) & (R > 238) & (R < 694); u = (C - (a + b)[:, None] / 2) / ((b - a)[:, None] / 2)
+    m = (C >= a[:, None]) & (C <= b[:, None]) & (R > 214) & (R < 694); u = (C - (a + b)[:, None] / 2) / ((b - a)[:, None] / 2)
     zf, zb = ZC - torsoF, ZC - torsoB; mid = (0.42 * zf + 0.58 * zb)[:, None]
     loft = mid + (zf[:, None] - mid) * dome(u, 2.2)
     # chest and belly from the depth map (0..255 → side view column measured on the drawings), rounded off to the outline
@@ -500,7 +501,7 @@ def body():
     zF = relief(m, z0.astype(np.float32), np.where(((seen & (R < 440)) | (R < 312))[..., None], NF, [0, 0, 1]), 0.05, 0.8)
     zF = nd.gaussian_filter(zF, 1.0); zB = mid + (zb[:, None] - mid) * dome(u, np.where(R > 545, 2.1, 2.5))
     zB = zB + 5 * np.exp(-(X / 7) ** 2) * ramp(R, 320, 350) * (1 - ramp(R, 545, 600))    # the hollow of the spine
-    g = Grid(234, 740, 62, 708, -72, 150, 1.8); f = g.slab(m, zF, zB) + 5 * ramp(g.r, 568, 578)[:, None, None].astype(np.float32); fT = f; fA = np.full_like(f, 99); arms = {}
+    g = Grid(210, 740, 62, 708, -72, 150, 1.8); f = g.slab(m, zF, zB) + 5 * ramp(g.r, 568, 578)[:, None, None].astype(np.float32); fT = f; fA = np.full_like(f, 99); arms = {}
     armZ = ZC - keys({290: 400, 330: 402, 460: 404, 600: 402, 740: 400}); hand = np.interp(R, [596, 640, 740], [1.0, 0.8, 0.8])
     for n, sg in (('armR', -1), ('armL', 1)):
         am = nd.binary_closing(F[n] & fgF, iterations=2) & ~(m & (R < 330) & (np.abs(X) < 74))
@@ -615,14 +616,17 @@ def brow_move(k, v):
     d[:, 1] = -dy * w; hit = w > 0.01; d[hit, 2] = FACE['h']((v[:, 0] + d[:, 0])[hit], r[hit] + (dy * w)[hit]) - FACE['h'](v[hit, 0], r[hit]); return d
 def head():
     hw = keys({62: 4, 66: 20, 74: 34, 90: 47, 110: 54, 140: 58, 175: 58.5, 200: 57, 215: 53, 228: 46, 238: 37, 246: 27, 252: 17, 257: 7, 260: 2})
-    zf = ZC - keys({62: 385, 66: 362, 74: 344, 90: 326, 110: 314, 135: 307, 155: 304, 175: 306, 190: 306, 205: 304, 220: 303, 232: 305, 243: 309, 252: 315, 260: 322})
-    zb = ZC - keys({62: 385, 66: 408, 74: 426, 90: 443, 110: 453, 150: 459, 180: 456, 205: 440, 222: 412, 236: 382, 248: 350, 257: 334, 260: 326})
-    m = (np.abs(X) <= hw[:, None]) & (R >= 63) & (R <= 259); u = X / np.maximum(hw[:, None], 1); mid = (0.38 * zf + 0.62 * zb)[:, None]
-    z0 = mid + (zf[:, None] - mid) * dome(u, 2.25)
-    z0 = z0 + 9.5 * np.exp(-(X / 4.6) ** 2) * np.where(R < 204, np.exp(-((R - 204) / 13.) ** 2), np.exp(-((R - 204) / 4.5) ** 2))       # nose, as far out as in the side view
-    z0 = z0 + 1.6 * np.exp(-(X / 13) ** 2) * np.exp(-((R - 229) / 6.) ** 2) - 2.2 * np.exp(-((np.abs(X) - 33) / 15) ** 2) * np.exp(-((R - 186) / 12.) ** 2)  # lips, eye hollows
+    # her profile, read off the side drawing (the bangs hide it above the nose), and the plane of the eyes beside it
+    line_ = {62: 385, 66: 362, 74: 344, 90: 326, 110: 314, 135: 308.5, 155: 306.5, 175: 305.5, 190: 304.5}
+    for q in range(199, 257): line_[q] = np.flatnonzero(side[q].min(-1) < 200)[0] + 0.8
+    line_.update({258: 322, 260: 330}); q = sorted(line_); prof = ZC - nd.gaussian_filter1d(np.interp(np.arange(H), q, [line_[i] for i in q]), 0.9)
+    zf = np.minimum(prof, ZC - keys({62: 385, 66: 362, 74: 344, 90: 326, 110: 314, 135: 310, 155: 313, 172: 317, 190: 317, 203: 313, 213: 309, 222: 306.5, 230: 306.5, 240: 311, 250: 315, 256: 318, 260: 330}))
+    zb = ZC - keys({62: 385, 66: 408, 74: 426, 90: 443, 110: 453, 150: 459, 180: 456, 200: 442, 211: 412, 221: 386, 232: 366, 244: 353, 252: 343, 257: 337, 260: 331})
+    m = (np.abs(X) <= hw[:, None]) & (R >= 63) & (R <= 259); u = X / np.maximum(hw[:, None], 1); mid = (0.38 * zf + 0.62 * zb)[:, None]; full = keys({62: 2.25, 110: 2.4, 150: 3.3, 170: 3.9, 200: 3.7, 225: 2.8, 250: 2.2, 260: 2.1})[:, None]
+    z0 = mid + (zf[:, None] - mid) * dome(u, full); ridge = keys({62: 14, 150: 12, 190: 8, 204: 5.6, 212: 5, 220: 6, 232: 10, 245: 14, 260: 14})[:, None]
+    z0 = z0 + (prof - zf)[:, None] * np.exp(-(X / ridge) ** 2) - 1.2 * np.exp(-((np.abs(X) - 33) / 15) ** 2) * np.exp(-((R - 186) / 12.) ** 2)      # nose and lips, eye hollows
     g = Grid(58, 264, 318, 450, -80, 98, 1.5); f = g.slab(m, z0, mid + (zb[:, None] - mid) * dome(u, 2.2))
-    em = S['face'] & (C > 366) & (C < 397) & (R > 164) & (R < 205); out = np.abs(g.c - CX)[None, :, None] - (57 + 0.32 * np.clip(ZC - g.z - 368, 0, 40))[None, None, :]     # ears from the side view, standing out to the back
+    em = S['face'] & (C > 366) & (C < 397) & (R > 173) & (R < 213); out = np.abs(g.c - CX)[None, :, None] - (57 + 0.32 * np.clip(ZC - g.z - 368, 0, 40))[None, None, :]     # ears from the side view, standing out to the back
     f = smin(f, np.maximum(g.sideways(em), np.maximum(out, -out - 9)).astype(np.float32), 2.5); v, t = surface(g, f, 16000, 5)
     from scipy.interpolate import griddata
     fr = (normals(v, t)[:, 2] > 0.1) & (v[:, 2] > 5); gx, gr = np.arange(-60, 61.0), np.arange(145, 262.0); hh = griddata((v[fr, 0], SOLE - v[fr, 1]), v[fr, 2], tuple(np.meshgrid(gx, gr)), 'linear'); bad = np.isnan(hh); hh = hh[tuple(nd.distance_transform_edt(bad, return_distances=False, return_indices=True))]
@@ -641,14 +645,14 @@ def head():
     eyes |= (R > 148) & (R < 172) & (X > 17) & (X < 48)                    # her open brow
     ok = nd.binary_erosion(face, iterations=3) | (eyes & fgF & ~F['hair']); lum = front4.sum(-1); violet = (front4[..., 2] - front4[..., 1] > 45) & ~eyes & (R < 172)
     ok &= ~nd.binary_dilation(violet, iterations=2); im = fill(front4, ok, 0); plain = soft(front4, ok & ~nd.binary_dilation((R > 144) & (R < 204) & (np.abs(X) > 6), iterations=2), 1)
-    r4 = f4[..., :3].astype(np.float32); ear = fill(side, S['face'] & (C > 312) & (R > 160) & (R < 240) & ((R < 205) | (C < 388)) & ((side.sum(-1) > 560) | (C > 362)) & ((side[..., 0] - side[..., 2] > 14) | (side.sum(-1) < 500)), 2)
+    r4 = f4[..., :3].astype(np.float32); ear = fill(side, S['face'] & (C > 312) & (R > 168) & (R < 246) & ((R < 213) | (C < 388)) & ((side.sum(-1) > 560) | (C > 362)) & ((side[..., 0] - side[..., 2] > 14) | (side.sum(-1) < 500)), 2)
     okf = nd.gaussian_filter(ok.astype(np.float32), 0.8)
     def colour(p, n):
         r, c = SOLE - p[:, 1], p[:, 0] + CX; a = pick(im, r, c); rr, cc = x4(r, c); sharp = np.stack([nd.map_coordinates(r4[..., i], [rr, cc], order=1) for i in range(3)], 1)
         k = np.clip(nd.map_coordinates(okf, [r, c], order=1) * 3 - 2, 0, 1)[:, None] * (n[:, 2] > 0.15)[:, None]; a = a * (1 - k) + sharp * k
         brow = p[:, 0] < -12; mr, mc = x4(r, CX - p[:, 0]); mk = (ramp(r, 146, 149) * (1 - ramp(r, 176, 179)) * brow * ramp(-p[:, 0], 13, 17) * (n[:, 2] > 0.1))[:, None]     # her other brow is behind the bangs: the open one, mirrored
         a = a * (1 - mk) + mk * np.stack([nd.map_coordinates(r4[..., i], [mr, mc], order=1) for i in range(3)], 1); col = ZC - p[:, 2]; b = np.maximum(ramp(col, 334, 340), ramp(p[:, 0], -20.5, -18.5) * (1 - ramp(p[:, 0], 15, 17)) * ramp(r, 144, 148) * (1 - ramp(r, 194, 199)))[:, None]; a = a * (1 - b) + b * pick(plain, r, c)
-        e = (ramp(ZC - p[:, 2], 358, 366) * np.maximum(ramp(np.abs(n[:, 0]), 0.4, 0.6), np.abs(p[:, 0]) > 57.5) * (r > 162) * (r < 236))[:, None]; return a * (1 - e) + e * pick(ear, r, ZC - p[:, 2])
+        e = (ramp(ZC - p[:, 2], 367, 370) * np.maximum(ramp(np.abs(n[:, 0]), 0.4, 0.6), np.abs(p[:, 0]) > 57.5) * ramp(r, 176, 179) * (r < 240))[:, None]; return a * (1 - e) + e * pick(ear, r, ZC - p[:, 2])
     cheek = pick(plain, np.full(9, 216.), CX + np.linspace(-14, 14, 9)).mean(0)
     def painted(p, n):
         """The lashes, the eyes and the lip line are parts of their own: only skin here."""
@@ -656,7 +660,7 @@ def head():
         k = ((ax > 40) * (ax < 52) * ramp(r, 190, 191.5) * (1 - ramp(r, 199, 202)) * (p[:, 2] > 5) * (n[:, 2] > 0.05))[:, None]; a = a * (1 - k) + k * pick(plain, r, p[:, 0] + CX)
         # cheeks by rule: the drawn blush ends in hair tips and hard edges
         k = (ramp(ax, 14, 26) * (1 - ramp(ax, 55, 58.5)) * ramp(r, 196.5, 199.5) * (1 - ramp(r, 224, 238)) * (n[:, 2] > 0.02) * (p[:, 2] > 0))[:, None]; red = (0.62 * np.exp(-((ax - 39) / 11) ** 2 - ((r - 206) / 7.5) ** 2))[:, None]; a = a * (1 - k) + k * (cheek * (1 - red) + red * np.array([247, 196, 196.]))
-        h = ZC - p[:, 2]; k = (ramp(ax, 30, 36) * ramp(h, 334, 346) * np.maximum(ramp(r, 201.5, 203), ramp(h, 393, 397)))[:, None]; a = a * (1 - k) + k * (SKIN - ramp(r - 205 - 1.35 * np.maximum(370 - h, 0), 0, 1.5)[:, None] * [26, 50, 48])
+        h = ZC - p[:, 2]; k = (ramp(ax, 30, 36) * ramp(h, 334, 346) * np.maximum(ramp(r, 205, 216), ramp(h, 393, 397)))[:, None]; a = a * (1 - k) + k * (SKIN - ramp(r - 217 - 1.06 * np.maximum(370 - h, 0), 0, 1.5)[:, None] * [26, 50, 48])
         q = r - lipline(p[:, 0]); k = ((1 - ramp(np.abs(q), 2.6, 4)) * (1 - ramp(np.abs(p[:, 0]), 15.5, 17.5)) * (p[:, 2] > 5))[:, None]; f = np.clip(q / 9 + 0.5, 0, 1)[:, None]; lip = pick(plain, r - q - 4.5, p[:, 0] + CX) * (1 - f) + f * pick(plain, r - q + 4.5, p[:, 0] + CX); return a * (1 - k) + k * lip
     return v, t, painted, lambda p: W_(p, Head=1.0)
 
@@ -730,11 +734,11 @@ def cap():
     a, b = CX - hairW, CX + hairW; m = (C >= a[:, None]) & (C <= b[:, None]) & (R > 57) & (R < 300); u = X / hairW[:, None]; zf, zb = ZC - hairF[:, None] - 3, ZC - hairB[:, None] + 3; mid = 0.45 * zf + 0.55 * zb
     g = Grid(52, 304, 288, 480, -96, 104, 1.8); f = g.slab(m, mid + (zf - mid) * dome(u, 2.3), mid + (zb - mid) * dome(u, 2.4))
     # the hairline as a line in the side view: forehead, temple, round the ear, down behind it
-    line = keys({56: 280, 90: 296, 104: 322, 120: 340, 150: 352, 164: 364, 176: 392, 215: 400, 250: 418, 304: 428}); rr, zz = np.meshgrid(g.r, ZC - g.z, indexing='ij')
+    line = keys({56: 280, 90: 296, 104: 322, 120: 334, 145: 344, 162: 354, 172: 362, 179: 378, 185: 396, 215: 404, 250: 420, 304: 428}); rr, zz = np.meshgrid(g.r, ZC - g.z, indexing='ij')
     f = -smin(-f, (zz - np.interp(rr, np.arange(H), line))[:, None, :], 9.0); v, t = surface(g, f, 9000, 8)
     def colour(p, n):
         an = np.arctan2(p[:, 0], -(p[:, 2] + 5)); r = SOLE - p[:, 1]; q = an * 24 / (2 * np.pi) + 0.35 * np.sin(an * 3) + 0.25 * np.sin(r / 30); i = np.floor(q); u = (q - i) * 2 - 1; near_ = np.hypot(p[:, 0], p[:, 2] + 5); fine = np.clip((near_ - 14) / 40, 0, 1)
-        c = strands(u * (0.55 + 0.45 * fine), np.clip((r - 57) / 190, 0, 1), np.round((i * 0.618) % 1 * 10, 3), p, n, ramp(r, 215, 245)); k = np.maximum(1 - ramp(near_, 10, 30), np.maximum(ramp(-n[:, 1], -0.05, 0.2), ramp(n[:, 2], 0.45, 0.7) * (r > 120)))[:, None] * 0.9; return c * (1 - k) + k * (BASE * 0.6 + SHADE * 0.4 if False else np.where((r > 120)[:, None], SHADE * 0.5 + BASE * 0.5, BASE))
+        c = strands(u * (0.55 + 0.45 * fine), np.clip((r - 57) / 190, 0, 1), np.round((i * 0.618) % 1 * 10, 3), p, n, ramp(r, 215, 245)); k = np.maximum(1 - ramp(near_, 10, 30), np.maximum(ramp(-n[:, 1], -0.05, 0.2), ramp(n[:, 2], 0.45, 0.7) * ramp(r, 104, 150)))[:, None] * 0.9; return c * (1 - k) + k * (BASE * 0.6 + SHADE * 0.4 if False else BASE + (SHADE - BASE) * 0.5 * ramp(r, 104, 150)[:, None])
     return v, t, colour, lambda p: chain(p, ['Head', 'Hair1'], [(262, 34)])
 def on_cap(x, r, off=2.0):
     """z of the hair's front on the head at x, row r."""
@@ -768,38 +772,39 @@ def fringe():
         L.add([(q[0] - CX, q[1], ZC - q[2] if len(q) > 2 else on_cap(q[0] - CX, q[1], off)) for q in pts], w, axis=(0, -30), **k)
     lay([(345, 90), (306, 116), (293, 160), (290, 205, 385), (294, 250, 370), (310, 282, 340), (342, 294, 316)], 15, tip=.5)
     lay([(350, 86), (314, 110), (300, 150), (297, 200, 366), (304, 236, 352), (324, 260, 334), (347, 264, 322)], 14, 4, tip=.5)
-    lay([(360, 82), (324, 106), (311, 140), (308, 180, 340), (315, 212, 330), (334, 233, 322)], 13, 5, tip=.5)
+    lay([(360, 82), (324, 106), (311, 140), (306, 175, 349), (311, 200, 345), (325, 216, 336), (345, 225, 324)], 12, 5, tip=.5)
     lay([(368, 80), (338, 102), (325, 138), (325, 172), (332, 202, 317), (346, 222, 311)], 11.5, 6, tip=.55)
-    for q, w in (([(374, 78), (350, 104), (340, 140), (333, 174)], 9), ([(380, 78), (363, 106), (353, 142), (345, 176)], 8), ([(386, 78), (375, 106), (366, 142), (356, 178)], 8), ([(392, 78), (387, 106), (380, 145), (364, 186)], 9.5), ([(398, 78), (399, 108), (395, 145), (386, 172), (373, 191)], 9.5)): lay(q, w, 6.5, tip=.6)
-    lay([(402, 78), (424, 100), (441, 130), (447, 162), (444, 192, 340), (434, 212, 330), (420, 224, 320)], 10.5, 5, tip=.5)
-    lay([(404, 80), (436, 102), (454, 130), (462, 156, 372), (466, 176, 398)], 13, 3, tip=.5)
+    for q, w in (([(374, 78), (350, 104), (340, 140), (333, 174)], 9), ([(380, 78), (363, 106), (353, 142), (345, 176)], 8), ([(386, 78), (375, 106), (366, 142), (356, 178)], 8), ([(392, 78), (387, 106), (380, 145), (364, 186)], 9.5), ([(398, 78), (399, 108), (395, 145), (386, 172), (373, 191)], 9.5)): lay(q, w, 6.0, tip=.6, thick=.75)
+    lay([(402, 78), (424, 100, 331), (441, 130, 344), (447, 162, 348), (446, 184, 348), (441, 202, 343), (432, 215, 335), (420, 224, 325)], 10.5, 5, tip=.5)
+    lay([(406, 82), (438, 102, 346), (456, 130, 356), (463, 158, 364), (464, 184, 368)], 12, 3, tip=.5)      # temple, in front of the ear
+    for q in ([(378, 78), (354, 102), (342, 128), (336, 158)], [(384, 78), (372, 104), (366, 130), (360, 160)], [(394, 78), (388, 104), (383, 134), (374, 168)]): lay(q, 13, 3.5, tip=.5, thick=.6)      # closes the gaps between the bangs
     lay([(460, 150, 392), (467, 200, 402), (462, 240, 388), (446, 258, 362), (425, 264, 342)], 11, tip=.55)
     lay([(463, 150, 402), (473, 215, 408), (471, 256, 392), (456, 283, 358), (424, 295, 322)], 14, tip=.5)
     lay([(466, 150, 414), (481, 222, 416), (482, 268, 402), (472, 292, 376), (456, 304, 356)], 12, tip=.5)
     lay([(316, 104), (297, 138, 362), (280, 180, 374), (273, 215, 378), (278, 246, 374), (291, 263, 368)], 3.2, thick=.8, tip=.4)
     return L.part()
-BX = {k: keys(q) for k, q in dict(env={60: 60, 120: 80, 230: 92, 300: 112, 360: 134, 420: 158, 480: 178, 540: 194, 600: 200, 650: 190, 700: 165, 760: 140}, gap={240: 0, 290: 4, 350: 24, 400: 40, 450: 50, 500: 54, 560: 50, 620: 42, 700: 28, 760: 20},
-      front={100: 400, 290: 440, 430: 450, 560: 462, 640: 498, 700: 512, 757: 520}).items()}
+BX = {k: keys(q) for k, q in dict(env={60: 60, 120: 80, 230: 94, 300: 118, 360: 146, 420: 176, 480: 200, 540: 216, 600: 220, 650: 206, 700: 178, 760: 146}, gap={240: 0, 290: 3, 340: 20, 390: 46, 440: 64, 490: 78, 540: 90, 580: 92, 630: 80, 690: 54, 760: 36},
+      bulge={100: 0, 200: -5, 330: -5, 400: 6, 480: 13, 600: 15, 670: 5, 760: 0}, front={100: 400, 290: 440, 430: 452, 560: 458, 640: 494, 700: 512, 757: 520}).items()}
 def tail():
     """The long hair down her back: three layers between the front and back edge of the hair in the side view, parted as in the back view."""
     L = Locks(); k = np.arange(H); at = lambda q, r: np.interp(r, k, q); rng = np.random.default_rng(4)
     def z_(x, r, dep):
-        back_, fr = at(hb, r) - 5, at(BX['front'], r); e = np.clip(np.abs(x) / at(BX['env'], r), 0, 1.35); col = back_ + (fr - back_) * np.clip(dep + (1 - dep) * 0.62 * e ** 2.2, 0, 1); an = np.clip(e, 0, 1); hd = ZC - (0.55 * hairB[int(min(r, 310))] + 0.45 * hairF[int(min(r, 310))])
-        cap_z = hd + (ZC - hairB[int(min(r, 310))] - hd) * float(dome(np.array(x / (hairW[int(min(r, 311))] + 2)), 2.4)) - 2 - 5 * (r < 76) + 14 * dep; q = float(ramp(r, 215, 330)); return cap_z * (1 - q) + q * (ZC - col)
-    for dep, fs, w, r0 in ((0.0, np.linspace(.07, .97, 7), 21, 59), (0.42, np.linspace(.14, 1.0, 7), 20, 140), (0.85, np.linspace(.2, .98, 6), 21, 190)):
+        back_, fr = at(hb, r) - 5 + at(BX['bulge'], r), at(BX['front'], r); e = np.clip(np.abs(x) / at(BX['env'], r), 0, 1.35); col = back_ + (fr - back_) * np.clip(dep + (1 - dep) * 0.62 * e ** 2.2, 0, 1); an = np.clip(e, 0, 1); hd = ZC - (0.55 * hairB[int(min(r, 310))] + 0.45 * hairF[int(min(r, 310))])
+        cap_z = hd + (ZC - hairB[int(min(r, 310))] - hd) * float(dome(np.array(x / (hairW[int(min(r, 311))] + 2)), 2.4)) + 3 - 7 * min(1, abs(x) / hairW[int(min(r, 311))]) ** 2 - 5 * (r < 76) + 14 * dep; q = float(ramp(r, 215, 330)); return cap_z * (1 - q) + q * (ZC - col)
+    for dep, fs, w, r0 in ((0.0, np.linspace(.08, .95, 6), 27, 59), (0.42, np.linspace(.14, 1.0, 7), 20, 140), (0.85, np.linspace(.2, .98, 6), 21, 190)):
         for sg in (-1, 1):
             for f in fs:
-                end = 690 + rng.uniform(-28, 40) - 40 * f; rows = np.r_[r0, r0 + 5, r0 + 14, np.linspace(r0 + 30, 250, 5), np.linspace(300, end, 7)]; pts = []; curl = rng.uniform(-1, 1)
+                end = 716 + rng.uniform(-28, 36) - 50 * f; rows = np.r_[r0, r0 + 5, r0 + 14, np.linspace(r0 + 30, 250, 5), np.linspace(300, end, 7)]; pts = []; curl = rng.uniform(-1, 1)
                 for r in rows:
-                    e, g_ = at(BX['env'], r), at(BX['gap'], r); q = float(ramp(r, 235, 330)); x = at(hairW, r) * np.sin(f * np.pi / 2) * (1 - q) + q * (g_ + (e - g_ - 6) * f); x += q * (7 * np.sin(r / 62 + curl * 3) + (22 * curl - 26 * f) * ramp(r, 570, end + 20) ** 1.5); pts.append((sg * x, r, z_(x, r, dep)))
-                L.add(pts, w * rng.uniform(.88, 1.12), 0.34, axis=(0, -20 if r0 < 200 else 40), tip=.42, root=.12, rise=2.5, n=34, wave=2.5)
+                    e, g_ = at(BX['env'], r), at(BX['gap'], r); q = float(ramp(r, 235, 330)); x = at(hairW, r) * np.sin(min(f, 0.7 + 0.1 * dep) * np.pi / 2) * (1 + 0.05 * f) * (1 - q) + q * (g_ + (e - g_ - 6) * f); x += q * (7 * np.sin(r / 62 + curl * 3) + (22 * curl - 26 * f) * ramp(r, 570, end + 20) ** 1.5); x *= 1 - 0.16 * (r0 > 100) * (1 - ramp(r, r0 + 10, r0 + 90)); pts.append((sg * x, r, z_(x, r, dep)))
+                L.add(pts, w * rng.uniform(.75, 1.2), 0.26, axis=(0, -20 if r0 < 200 else 40), tip=.42, root=.12, rise=2.5, n=34, wave=2.5)
     return L.part()
 
 def loose():
     """The free strands beside her: they swing out from the shoulders and hook back in at the tips, as in the front and back views."""
     L = Locks(); r_ = [205, 250, 300, 370, 450, 530, 590, 640, 672, 690]; c_ = [432, 440, 450, 464, 482, 504, 518, 526, 522, 512]
     for sg in (-1, 1):
-        for x, w, dr, dc in (([80, 92, 122, 180, 246, 292, 304, 286, 252, 208], 7.5, 0, 0), ([78, 88, 114, 168, 232, 278, 292, 280, 256, 236], 4.2, 14, 14), ([82, 96, 128, 190, 238, 256, 246, 226, 206, 190], 5.5, -34, -10), ([76, 86, 108, 150, 200, 232, 238, 222, 192, 156], 6.5, 6, 22), ([82, 94, 124, 184, 256, 306, 322, 312, 292, 276], 2.6, -10, 6)):
+        for x, w, dr, dc in (([80, 92, 118, 168, 224, 266, 280, 262, 230, 196], 14, 0, 0), ([84, 95, 119, 172, 230, 272, 286, 264, 230, 200], 13, 8, 10), ([78, 88, 110, 158, 212, 254, 268, 256, 234, 214], 12, 14, 14), ([82, 96, 122, 176, 222, 242, 236, 218, 200, 186], 12, -34, -10), ([76, 86, 108, 150, 196, 224, 230, 214, 186, 152], 13, 6, 22), ([84, 98, 126, 180, 242, 288, 299, 272, 246, 228], 5, -10, 6)):
             L.add([(sg * (a + 3 * np.sin(b / 40 + w)), b + dr * ramp(b, 300, 690) + 5 * sg * ramp(b, 500, 690), ZC - c - dc * ramp(b, 260, 500)) for a, b, c in zip(x, r_, c_)], w, 0.55, axis=(0, 20), tip=.62, root=.1, n=44, wave=4)
     v, t, colour, _, *rest = L.part()
     def weights(p):
@@ -815,7 +820,7 @@ def skirt(kind='skirt'):
         f_, b_ = keys({556: 279, 577: 276, 600: 271, 640: 262, 690: 253, 710: 250}), keys({556: 440, 577: 446, 600: 456, 640: 472, 690: 497, 710: 503})
         zig = nd.gaussian_filter1d(np.array([np.flatnonzero(F['skirt'][:712, c]).max() if F['skirt'][600:712, c].any() else 0 for c in range(W)], float), 1.0); zig = np.where(zig < 640, 690, zig)
     else:
-        r0, r1 = 666, 738; hw = keys({660: 142, 700: 160, 738: 180}); cx = np.full(H, 384.); f_, b_ = keys({640: 290, 738: 276}), keys({660: 456, 700: 482, 738: 503}); zig = 728 + 7 * np.sign(np.sin(np.arange(W) / 7.0)); zig = nd.gaussian_filter1d(zig, 1.5)
+        r0, r1 = 666, 738; hw = keys({660: 142, 700: 160, 738: 170}); cx = np.full(H, 384.); f_, b_ = keys({640: 290, 738: 276}), keys({660: 456, 700: 482, 738: 503}); zig = 728 + 7 * np.sign(np.sin(np.arange(W) / 7.0)); zig = nd.gaussian_filter1d(zig, 1.5)
     if kind == 'skirt': global SK; SK = (float(hw[579]) + 1.5, float(ZC - (f_[579] + b_[579]) / 2), float((b_[579] - f_[579]) / 2) + 1.5)
     g = Grid(r0 - 6, r1 + 16, 190, 580, -130, 146, 1.9); rr, cc = g.at; i = lambda q: np.interp(rr, np.arange(H), q)
     zm = ZC - (i(f_) * 0.5 + i(b_) * 0.5); hz = (i(b_) - i(f_)) / 2; hx = i(hw); x = (cc - i(cx))[..., None]; z = g.z - zm[..., None]
@@ -843,9 +848,9 @@ def skirt(kind='skirt'):
 
 def crown():
     """The tiara as bent gold wire along the drawn lines (right half, mirrored)."""
-    B_ = Bits(); at = lambda P, dz=0: [(sg * (x - 384), SOLE - r, ZC - 366 + 50 * np.sqrt(np.clip(1 - ((x - 384) / 66) ** 2, 0.02, 1)) + dz + 3.5) for x, r in P]
+    B_ = Bits(); at = lambda P, dz=0: [(sg * (x - 384), SOLE - r, ZC - 376 + 55 * np.sqrt(np.clip(1 - ((x - 384) / 62) ** 2, 0.02, 1)) + dz + 3.5 - 0.24 * max(0, 73 - r)) for x, r in P]; on = lambda P: [(x * (1 + 0.07 * float(ramp(SOLE - y, 78, 96))), y, z + 5 * float(ramp(SOLE - y, 72, 84))) for x, y, z in at(P)]
     for sg in (-1, 1):
-        B_.tube(at([(384, 72.5), (398, 73.4), (412, 77), (425, 83), (435, 90), (442, 97.5)]), [3.4, 3.2, 3.0, 2.7, 2.3, 1.2], 'Head', smooth=1)
+        B_.tube(on([(384, 72.5), (398, 73.4), (412, 77), (425, 83), (435, 90), (442, 97.5)]), [3.4, 3.2, 3.0, 2.7, 2.3, 1.2], 'Head', smooth=1)
         for P, w in (([(384, 42), (389, 49), (395, 54.5), (401, 54.3), (407, 48.5)], 1.7), ([(407, 48.5), (411, 61), (416, 76)], 1.9), ([(411, 61.5), (418, 62), (427, 57.5)], 1.6), ([(427, 57.5), (429.5, 68), (433, 84)], 1.7), ([(430, 72), (434, 75.5), (439.5, 74.5)], 1.4), ([(439.5, 74.5), (441.5, 95)], 1.5), ([(384, 69), (393, 66), (401, 61.5), (408, 59)], 1.7), ([(393, 55), (401, 58), (408, 59)], 1.2), ([(417, 76), (421, 70), (426, 66)], 1.1)): B_.tube(at(P, 0.4), w, 'Head', smooth=0.8)
         for x, r, k in ((407, 47, 2.6), (427, 56, 2.3), (439.5, 73.5, 2.0)): B_.charm(star4(k, k * 1.5, 0.5), at([(x, r)], 1.6)[0], (sg * (x - 384) / 60, 0.1, 1), 1.5, 'Head', rim=0.3)
         B_.charm(star4(4.4, 4.4, 0.45), at([(422.5, 73.5)], 1)[0], (sg * 0.7, 0.1, 1), 2, 'Head', rim=0.4)
@@ -866,6 +871,15 @@ def braces():
 part('body', body); part('glove', glove); part('bow', bow); part('trim', ribbon); part('head', head); part('eyes', eyes); part('lash', lash); part('mouth', mouth); part('legR', lambda: leg(-1)); part('legL', lambda: leg(1)); part('cuffR', lambda: cuff(-1)); part('cuffL', lambda: cuff(1)); part('skirt', skirt); part('tulle', lambda: skirt('tulle')); part('charms', charms)
 part('cap', cap); part('fringe', fringe); part('tail', tail); part('loose', loose); part('crown', crown); part('braces', braces)
 
+TURN = 0.62
+def turn(p, vec=False, sg=None):
+    """The hands are built with the fingers side by side as seen from the side; below the wrist they turn about the upright, thumb inwards."""
+    q = p.copy(); r = SOLE - p[:, 1]; sg = np.sign(p[:, 0]) if sg is None else sg; a = TURN * (np.ones(len(p)) if vec is True else ramp(r if vec is False else vec, 622, 652)); c, s_ = np.cos(a), np.sin(a); x0, z0 = (0, 0) if vec is not False else (sg * handX(r), ZC - 393.0)
+    dx, dz = (p[:, 0] - x0) * sg, p[:, 2] - z0; q[:, 0] = x0 + sg * (dx * c - dz * s_ + (0 if vec is not False else 9 * ramp(r, 625, 715))); q[:, 2] = z0 + dx * s_ + dz * c; return q
+fg_ = np.array([b.startswith(tuple(FING)) for b in BN])
+for k_, a_ in list(CURL.items()):      # an axis is turned like the finger it closes; mirrored axes keep their sign rule
+    sg = 1 if k_.endswith('L') else -1; t_ = TURN * float(ramp(SOLE - JP[BN.index(k_), 1], 622, 652)); a_ = np.array(a_); c_, s_ = np.cos(t_), np.sin(t_) * sg; CURL[k_] = [round(float(x), 4) for x in (a_[0] * c_ - a_[2] * s_, a_[1], a_[0] * s_ + a_[2] * c_)]
+JP[fg_] = turn(JP[fg_])
 # ------------------------------------------------------------ one mesh, atlas, bake
 @numba.njit
 def raster(uv, tri, size):
@@ -905,11 +919,15 @@ pos = shelves(sizes, lo); at = []; k0 = 0; print('%d charts, %.2f texels per dra
 for (vm, tri, uv, ch, wh), k in zip(CH, gain): at.append((vm, tri, (uv * k * lo + pos[k0 + ch]) / SIZE)); k0 += len(wh)
 MM = []; tex = np.zeros((SIZE, SIZE, 3), np.uint8); seen = np.zeros((SIZE, SIZE), bool); VV, NN, UV, TT, WW, off = [], [], [], [], [], 0; ranges = []
 for i, (name, v, t, colour, weights, extra, _) in enumerate(PARTS):
-    vm, tri, uv = at[i]; n = normals(v, t); n = weld(v, n) if name == 'head' else n; vv, nn = v[vm], n[vm]; ids, bar = raster((uv * SIZE).astype(np.float64), tri.astype(np.int64), SIZE); y, x = np.nonzero(ids >= 0)
+    vm, tri, uv = at[i]; n = normals(v, t); n = weld(v, n) if name == 'head' else n; vv, nn = v[vm], n[vm]
+    if name == 'glove': TURNR, TURNS = SOLE - vv[:, 1], np.sign(vv[:, 0])
+    ids, bar = raster((uv * SIZE).astype(np.float64), tri.astype(np.int64), SIZE); y, x = np.nonzero(ids >= 0)
     q = tri[ids[y, x]]; b = bar[y, x][..., None]; P, N = (vv[q] * b).sum(1), (nn[q] * b).sum(1); N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9); free = ~seen[y, x]
     tex[y[free], x[free]] = np.clip(colour(P[free], N[free], *([] if extra is None else [(extra[vm][q] * b).sum(1)[free]])), 0, 255).astype(np.uint8); seen[y, x] = True
     w = np.maximum(weights(vv), 0); o = np.argsort(-w, 1)[:, :4]; w4 = np.take_along_axis(w, o, 1); w4 /= w4.sum(1, keepdims=True)
     ranges.append((name, sum(map(len, TT)) * 3, len(tri) * 3)); MM.append({k: d[vm] for k, d in MORPH.get(name, {}).items()}); VV.append(vv); NN.append(nn); UV.append(uv); TT.append(tri.astype(np.uint32) + off); WW.append((o, w4)); off += len(vv)
+for i, p_ in enumerate(PARTS):
+    if p_[0] == 'glove': VV[i] = turn(VV[i]); NN[i] = turn(NN[i], TURNR, TURNS)
 print('atlas used %.0f %%' % (100 * seen.mean())); q = nd.distance_transform_edt(~seen, return_distances=False, return_indices=True); tex = tex[tuple(q)]
 Image.fromarray(tex).save('/tmp/_atlas.webp', quality=92); img = open('/tmp/_atlas.webp', 'rb').read()
 

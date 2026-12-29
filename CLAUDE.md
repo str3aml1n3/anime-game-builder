@@ -11,6 +11,13 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - New setting = a default in `MIRA` (`src/presets.js`), a control in `TABS` (`src/ui.js`), its use in `model.js` / `paint.js`; if it moves vertices, add it to `key` in `reshape()`.
 - Log research in `docs/research.md`, plans in `docs/roadmap.md`.
 
+## Matching Mira to her drawings
+- Drawings: `tools/mira-source/mira/{front,side,back}.png`; `_a` files are the same with every row moved to the front view's row (`align_views.py`): the side drawing's chin sits 10 px higher.
+- Rebuild (~65 s): `cd tools/mira-source && python3 maps_body.py mira ../../assets/models/mira.glb` (pip: numpy scipy numba pillow fast-simplification).
+- Measure: `node tools/check/match.js /tmp/mt 4 && python3 tools/check/match.py /tmp/mt /tmp/mo`: overlap numbers and red (only drawn) / blue (only modelled) sheets. The drawings disagree among themselves (hands, sway of the hair): the front view wins.
+- Numbers hide faces: always look at the head at 4x from front and side beside the drawing as well, and check that the ear is not covered.
+- Her hands hang turned 35 degrees inwards (`TURN`); `sample()` in motion.js takes it back when the elbow is bent.
+
 ## Traps
 - Spring chains: each link feeds the next, so drag must stay near 2·√stiffness or hair whips itself apart at the tips.
 - Garment rules use rest-pose coordinates (`aRest`). When the body is smoothed for another top, `aRest` must be the smoothed copy or hems turn ragged.
