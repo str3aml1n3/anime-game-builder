@@ -14,8 +14,8 @@ export function faceShape(p, s, hair = false) {
   if (s.skull && p.y > EYE) { const d = p.y - EYE; p.y = EYE + d * (1 + (s.skull - 1) * sm(0, 0.09, d)); } if (hair && s.hair) { const k = row(s.hair, p.y); p.x *= k; p.z = p.z < 0 ? p.z * (1 + (k - 1) * 0.6) : p.z; } return p;
 }
 // a point of body or clothes; arm = how much it belongs to the arm. Front and back have their own width, so a fuller chest does not make a broad back
-export function bodyShape(p, s, arm) {
-  if (!s?.body || p.y > NECK + 0.03) return p; const f = sm(-0.02, 0.07, p.z), k = row(s.body, p.y, 2) * (1 - f) + row(s.body, p.y, 1) * f; p.x *= 1 + (k - 1) * (1 - Math.min(1, arm * 1.6)); p.y += rise(s, p.y) * (1 - Math.min(1, arm * 1.6)); return p;
+export function bodyShape(p, s, arm, low = 0) {      // low: a short loose top hangs from here down as wide as it is here
+  if (!s?.body || p.y > NECK + 0.03) return p; const f = sm(-0.02, 0.07, p.z), y = Math.max(low, p.y), k = row(s.body, y, 2) * (1 - f) + row(s.body, y, 1) * f; p.x *= 1 + (k - 1) * (1 - Math.min(1, arm * 1.6)); p.y += rise(s, p.y) * (1 - Math.min(1, arm * 1.6)); return p;
 }
 // a jacket hangs from the widest place above: its table never falls faster than cloth does
 const HUNG = new WeakMap(); export function hung(s) { if (!s?.body) return s; if (!HUNG.has(s.body)) { const t = []; let a = 0, b = 0; for (let y = 1.31; y > 0.84; y -= 0.02) { a = Math.max(row(s.body, y, 1), a - 0.018); b = Math.max(row(s.body, y, 2), b - 0.045); t.unshift([y, a, b]); } HUNG.set(s.body, { ...s, body: t }); } return HUNG.get(s.body); }

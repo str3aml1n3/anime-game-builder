@@ -26,7 +26,7 @@ Only the front drawing is original art; the side and back sheets came from an im
 | Viv | 0.75 → 0.89 | 0.44 → 0.60 | 0.37 → 0.62 | 0.38 → 0.74 | 0.37 → 0.89 | 0.11 → 0.48 |
 | Petya | 0.73 → 0.84 | 0.49 → 0.77 | 0.55 → 0.61 | 0.60 → 0.64 | not drawn | |
 | Sonya | 0.82 → 0.91 | 0.58 → 0.73 (ringlets 0.73, but read as drill curls; rolls since) | 0.51 → 0.60 | 0.57 → 0.85 | 0.53 → 0.84 | |
-| Dona | 0.85 → 0.88 | 0.22 → 0.65 | 0.38 → 0.57 | 0.53 → 0.80 | 0.73 → 0.91 | |
+| Dona | 0.85 → 0.88 | 0.22 → 0.54 | 0.38 → 0.53 | 0.53 → 0.69 | 0.73 → 0.91 | |
 | Yuzuriha | 0.87 → 0.92 | 0.22 → 0.44 | 0.36 → 0.62 | 0.59 → 0.65 | 0.49 → 0.68 (sash lowered to its drawn place) | |
 | Minie | 0.89 → 0.92 | 0.30 → 0.54 | 0.60 → 0.67 | 0.43 → 0.72 | hidden | |
 
@@ -47,5 +47,5 @@ Faces (`face.js` + `face.py`): mean distance between drawn and modelled lines in
 
 Arms that hold or lean on something in the drawing (Viv, Petya, Sonya) are not posed, that keeps their numbers down.
 
-Open: Viv's lapels and fuller front locks; Petya's knot fuller; Sonya's skirt a little wide at the hem, her fringe lower; Dona's ponytail looser and nearer the middle, edge of her V-neck uneven, sleeves wider;
+Open: Viv's lapels and fuller front locks; Petya's knot fuller; Sonya's skirt a little wide at the hem, her fringe lower; Dona (traced hair, shirt and jeans of 2026-12-29 look much closer though the overlap numbers fell: her tail and hem hang elsewhere): tail nearer the middle, hem rounder, her jeans narrower at the waist;
 Yuzuriha's hands loosely closed, long hair spreading behind the sleeves; Minie's front lock sweeping to the middle, hair wider at the bottom, hood fuller.
