@@ -28,7 +28,7 @@ const back = (s, y) => 1 / (s?.face ? row(s.face, EYE + y) : 1);
 const worn = (s, y) => back(s, y) / (s?.hair ? row(s.hair, EYE + y) : 1);      // the glasses go through the same rule as the hair
 export function drawn(s) {
   const L = s?.look, at = ([x, y, w = 0]) => [x * back(s, y), EYE + y, w]; if (!L) return null;
-  return { brow: L.brow?.map(at), crease: L.crease?.map(at), wing: L.wing?.map(at), mole: L.mole && at(L.mole).slice(0, 2), nose: L.nose?.[1] || 0, teeth: L.mouth?.[3] || 0, lens: L.lens && [L.lens[0] * worn(s, L.lens[1]), EYE + L.lens[1], L.lens[2] * worn(s, L.lens[1]), ...L.lens.slice(3)], low: L.low, mix: L.mix || 0 };
+  return { brow: L.brow?.map(at), crease: L.crease?.map(at), wing: L.wing?.map(at), mole: L.mole && at(L.mole).slice(0, 2), nose: L.nose?.[1] || 0, teeth: L.mouth?.[3] || 0, lens: L.lens && [L.lens[0] * worn(s, L.lens[1]), EYE + L.lens[1], L.lens[2] * worn(s, L.lens[1]), ...L.lens.slice(3)], low: L.low, mix: L.mix || 0, ink: L.ink || 0 };
 }
 export function features(p, s, lash = false) {
   const L = s?.look; if (!L || p.z < 0) return p;
