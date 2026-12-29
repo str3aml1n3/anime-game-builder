@@ -7,7 +7,7 @@ const V = () => new THREE.Vector3(), a = V(), b = V(), d = V(), q = new THREE.Qu
 
 export class Skirt {
   constructor(fig) {
-    this.fig = fig; this.meshes = ['skirt', 'tulle', 'hakama'].map((n) => fig.parts[n]).filter(Boolean); this.bones = []; this.flow = 0;
+    this.fig = fig; this.meshes = ['skirt', 'pleats', 'frill', 'hakama'].map((n) => fig.parts[n]).filter(Boolean); this.bones = []; this.flow = 0;
     for (let k = 0; k < COLS; k++) for (let j = 0; j < ROWS; j++) { const x = new THREE.Bone(); x.name = `Skirt${k}_${j}`; (j ? this.bones[k * ROWS + j - 1] : fig.bones.Hips).add(x); this.bones.push(x); }
     this.skeleton = new THREE.Skeleton([fig.bones.Hips, ...this.bones], [fig.bones.Hips, ...this.bones].map(() => new THREE.Matrix4()));
     for (const x of this.meshes) {
