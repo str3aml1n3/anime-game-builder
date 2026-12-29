@@ -745,17 +745,16 @@ hairF = keys({56: 385, 60: 352, 68: 334, 80: 316, 100: 299, 120: 291, 140: 288, 
 hairB = keys({56: 385, 58: 410, 66: 432, 80: 447, 100: 458, 130: 466, 160: 467, 200: 463, 250: 461, 312: 466})
 BASE, SHADE, DEEP, LINE, SHINE = np.array([[147, 96, 187], [101, 53, 155], [78, 34, 128], [58, 26, 96], [184, 139, 221.]])
 def strands(u, t, seed, p, n, inside):
-    """Cel-painted hair: flat tone, one shaded side, a few tapering lines along the lock, the shine ring round the head."""
+    """Cel-painted hair: flat tone, a few tapering lines along the lock, the shine ring round the head. No shade: the light does that."""
     r = SOLE - p[:, 1]; w = lambda a, b: 0.5 + 0.5 * np.sin(a + seed * b); mix = lambda c, k, d: c * (1 - k[:, None]) + d * k[:, None]
     c = np.tile(BASE, (len(u), 1)); side_ = np.where(w(0, 9.7) > 0.5, 1, -1)
-    lim = 0.58 + 0.5 * w(1, 3.3); c = mix(c, ramp(u * side_ + 0.22 * np.sin(t * 5 + seed * 3), lim, lim + 0.08), SHADE)
     ring = 115 + 4 * (w(0, 3.7) - 0.5) - 3 * u * side_; low_ = ring + 6.5 + 4.5 * np.sin(u * 2.4 + seed * 5) + 1.8 * np.sin(u * 7 + seed * 11); top_ = ring - 8 + 1.6 * np.cos(u * 3.5 + seed * 3); gap = np.abs(u - 0.9 * (w(0, 7.3) - 0.5)) - 0.10 * np.clip((r - top_ - 2) / 9, 0, 1)
     h = ramp(r, top_, top_ + 1.4) * (1 - ramp(r, low_, low_ + 1.8)) * np.clip(gap * 30, 0, 1)      # one block of light to a lock, its lower edge in waves, one thin notch that opens downwards
     low = 335 + 25 * w(0, 5.1) + 16 * np.sin(u * 6 + seed); h = np.maximum(h, 0.6 * ramp(r, low - 16, low - 10) * (1 - ramp(r, low + 3, low + 18)) * (p[:, 2] < 0) * (np.abs(u) < 0.62))
     c = mix(c, h * (np.abs(u) < 0.8), SHINE)
     for k in range(1):
         u0 = -0.25 + 0.7 * k + 0.25 * (w(k, 13.1 + k) - 0.5); lo = 0.05 + 0.5 * w(k * 2, 5.3); width = 0.075 * np.clip(np.minimum(t - lo, lo + 0.42 - t) * 6, 0, 1); c = mix(c, (1 - ramp(np.abs(u - u0), width * 0.6, width + 0.05)) * np.clip(width * 40, 0, 1) * 0.7, DEEP)
-    c = mix(c, ramp(np.abs(u), 0.90, 0.97) * 0.55, LINE); return mix(c, inside * 0.85, DEEP)
+    return mix(c, ramp(np.abs(u), 0.90, 0.97) * 0.55, LINE)
 def cap():
     a, b = CX - hairW, CX + hairW; m = (C >= a[:, None]) & (C <= b[:, None]) & (R > 57) & (R < 300); u = X / hairW[:, None]; zf, zb = ZC - hairF[:, None] - 3, ZC - hairB[:, None] + 3; mid = 0.45 * zf + 0.55 * zb
     g = Grid(52, 304, 288, 480, -96, 104, 1.8); f = g.slab(m, mid + (zf - mid) * dome(u, 2.3), mid + (zb - mid) * dome(u, 2.4))
@@ -765,7 +764,7 @@ def cap():
     lim = np.interp(g.r, np.arange(H), hairW)[:, None] - 15 * ramp(g.r, 112, 165)[:, None] * (1 - ramp(ZC - g.z, 362, 408))[None]; f = -smin(-f, lim[:, None, :] - np.abs(g.c - CX)[None, :, None], 8.0); v, t = surface(g, f, 9000, 8)      # narrower at the temples, where the locks hang
     def colour(p, n):
         an = np.arctan2(p[:, 0], -(p[:, 2] + 5)); r = SOLE - p[:, 1]; q = an * 15 / (2 * np.pi) + 0.35 * np.sin(an * 3) + 0.25 * np.sin(r / 30); i = np.floor(q); u = (q - i) * 2 - 1; near_ = np.hypot(p[:, 0], p[:, 2] + 5); fine = np.clip((near_ - 14) / 40, 0, 1)
-        kz = ramp(p[:, 2], 8, 30); c = strands(u * (0.55 + 0.45 * fine) * (1 - 0.8 * kz) + 0.3 * kz, np.clip((r - 57) / 190, 0, 1), np.round((i * 0.618) % 1 * 10, 3), p, n, ramp(r, 215, 245)); k = np.maximum(1 - ramp(near_, 10, 30), np.maximum(ramp(-n[:, 1], -0.05, 0.2), ramp(n[:, 2], 0.45, 0.7) * ramp(r, 104, 150)))[:, None] * 0.9; dk = (ramp(n[:, 2], 0.3, 0.6) * ramp(r, 168, 178))[:, None]; return c * (1 - k) + k * (BASE + (SHADE - BASE) * 0.5 * ramp(r, 104, 150)[:, None] * (1 - dk) + dk * (DEEP - BASE))      # behind the neck: in shadow, as drawn
+        kz = ramp(p[:, 2], 8, 30); c = strands(u * (0.55 + 0.45 * fine) * (1 - 0.8 * kz) + 0.3 * kz, np.clip((r - 57) / 190, 0, 1), np.round((i * 0.618) % 1 * 10, 3), p, n, ramp(r, 215, 245)); k = np.maximum(1 - ramp(near_, 10, 30), np.maximum(ramp(-n[:, 1], -0.05, 0.2), ramp(n[:, 2], 0.45, 0.7) * ramp(r, 104, 150)))[:, None] * 0.9; return c * (1 - k) + k * BASE
     return v, t, colour, lambda p: chain(p, ['Head', 'Hair1'], [(262, 34)])
 def on_cap(x, r, off=2.0):
     """z of the hair's front on the head at x, row r."""
@@ -812,10 +811,12 @@ def fringe():
     for q in ([(378, 78), (354, 102), (342, 126), (337, 146)], [(384, 78), (372, 104), (364, 126), (359, 146)], [(394, 78), (386, 104), (380, 126), (375, 146)]): lay(q, 12, 2.6, tip=.3, thick=.35)      # closes the gaps between them
     lay([(396, 84, 326), (396, 104, 303), (392, 138, 296), (385, 166, 296), (375, 190, 301)], 9.5, axis=(-300, 0), tip=.6, thick=.2)      # the edge of the bangs is as deep as the side view shows it, no gap to the forehead
     # her left side: the lock along the face, the temple in front of the ear, then the locks behind the ear
-    lay([(399, 84, 330), (422, 100, 330), (441, 130, 344), (448, 158, 348), (447, 180, 348), (442, 200, 343), (432, 214, 335), (419, 223, 325)], 9.5, 4, tip=.5)
+    lay([(399, 84, 330), (422, 100, 330), (441, 130, 344), (448, 158, 348), (447, 180, 348), (443, 202, 344), (433, 217, 334), (416, 228, 319)], 11, 4, tip=.5)
     lay([(398, 84), (436, 102, 346), (452, 130, 354), (455, 158, 361), (449, 195, 368)], 11, 3, tip=.55)
-    lay([(428, 96, 336), (456, 122, 350), (463, 146, 364), (467, 163, 384), (469, 180, 404), (468, 215, 416)], 12, tip=.5, thick=.28)      # sweeps back over the top of the ear
-    lay([(434, 92, 368), (458, 122, 386), (468, 160, 402), (468, 204, 408), (460, 236, 389), (447, 253, 362), (425, 260, 342)], 9.5, tip=.5)
+    # over the temple: one broad lock down to the top of the ear and back over it, a small one ends in a point before the ear
+    lay([(424, 92, 334), (450, 118, 344), (460, 142, 354), (464, 160, 370), (466, 168, 390), (468, 182, 408), (467, 215, 416)], 14, tip=.45, thick=.24)
+    lay([(440, 104, 344), (457, 132, 352), (462, 158, 360), (464, 178, 365), (464, 196, 367)], 7.5, tip=.5, thick=.3)
+    lay([(434, 92, 368), (458, 122, 386), (466, 160, 402), (465, 202, 401), (457, 232, 382), (445, 251, 360), (425, 260, 340)], 11, tip=.5)
     lay([(434, 90, 384), (460, 122, 400), (470, 160, 413), (470, 215, 416), (467, 256, 396), (454, 283, 358), (424, 295, 322)], 16, tip=.5, thick=.32)
     lay([(434, 88, 398), (461, 122, 412), (468, 170, 422), (473, 222, 422), (476, 268, 402), (470, 296, 376), (452, 312, 350)], 15, tip=.5, thick=.32)
     lay([(316, 104), (297, 138, 362), (280, 180, 374), (273, 215, 378), (278, 246, 374), (291, 263, 368)], 3.2, thick=.8, tip=.4)
@@ -846,11 +847,10 @@ def tail():
                 L.add([(sg * x, r, z_(sg * x, r, dep)) for x, r, w in P], 1, 0.20, axis=(0, -45), rise=1, n=30, ws=[w for *_, w in P])
     for sg in (-1, 1):      # beside the neck, over the cap's lower edge
         for q, w in (([(52, 96, 394), (68, 132, 406), (84, 190, 416), (88, 250, 412), (92, 310, 390), (84, 350, 372)], 14), ([(48, 94, 414), (66, 130, 420), (85, 190, 428), (92, 260, 428), (98, 330, 420), (94, 372, 408)], 15)): L.add([(sg * x, r, ZC - c) for x, r, c in q], w, axis=(0, -30), tip=.4)
-    v, t, colour, *rest = L.part(); under = np.round([k * 0.618 % 1 * 10 for k in L.dark], 3)
-    def shaded(p, n, a):      # what one sees of it beside the neck, from the front, is in shadow
-        r = SOLE - p[:, 1]; k = (ramp(n[:, 2], 0.0, 0.35) * ramp(r, 200, 222) * (1 - ramp(r, 320, 380)) * (1 - ramp(np.abs(p[:, 0]), 72, 88)))[:, None] * 0.9; c = colour(p, n, a); calm = ((1 - ramp(r, 250, 340)) * ramp(r, 135, 150))[:, None]; c = c * (1 - 0.6 * calm) + 0.6 * calm * BASE      # quiet between the two rings of shine, as drawn
-        d = np.isin(np.round(a[:, 2], 3), under)[:, None] * 0.85; c = c * (1 - d) + d * DEEP; return c * (1 - k) + k * DEEP
-    return v, t, shaded, *rest
+    v, t, colour, *rest = L.part()
+    def quiet(p, n, a):      # between the two rings of shine, as drawn
+        r = SOLE - p[:, 1]; calm = ((1 - ramp(r, 250, 340)) * ramp(r, 135, 150))[:, None]; return colour(p, n, a) * (1 - 0.6 * calm) + 0.6 * calm * BASE
+    return v, t, quiet, *rest
 
 def loose():
     """The free strands beside her: they swing out from the shoulders and hook back in at the tips, as in the front and back views."""
