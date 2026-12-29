@@ -1,6 +1,7 @@
 // Procedural hair: chunky tapered locks swept over the skull and left to fall, each on its own chain of spring bones.
 // Units: metres in the head's original (rest) space, facing +Z. `at` maps that space onto the current proportions.
 import * as THREE from 'three';
+import { gathered } from './castHair2.js';
 import { CAST_EXTRAS, ornament } from './castWear.js';
 import { CAST_FRINGES, CAST_BACKS, CAST_UP, castFringe, castBack } from './castHair.js';
 
@@ -60,13 +61,13 @@ export function design({ back, fringe: fr, length = 1, volume = 1 }) {
     for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const a0 = 62 + i * 8, e0 = 14 + i * 13; locks.push(lock(over([[s * (a0 - 6), e0, 0.002], [s * (a0 + 26), e0 + 14 - i * 4, 0.011], [s * (150 + i * 3), 34 - i * 0.5 + i * 2, 0.012], [s * 178, 32, 0.004]], 15), 0.0165, 0.007, 0, { seed: i + 70 + s, even: true })); }
     for (let i = 0; i < 7; i++) { const a = i / 6 * 2 - 1; locks.push(lock(fall(g, V(a * 0.30 * volume, 0.12 - 0.2 * Math.abs(a), -0.40 * volume), (0.36 + 0.07 * rnd(i)) * length, { stiff: 0.24, flick: 0.06, seed: i }), 0.0165 * volume, 0.010, 4, { seed: i + 80 })); } }
   if (back === 'sidepony') {                                  // tied low behind her left ear, laid over the shoulder
-    const g = V(0.088, 1.446, -0.052); tie(g, 0.018, 'main', ties);
-    for (let i = 0; i < 7; i++) { const e = 16 - i * 8; locks.push(lock(over([[252 - i * 3, e, -0.002], [215, e - 8 - (7 - i), 0.005], [165, -14 - i * 3.6, 0.006], [122, -38, 0.000]], 15), 0.0150, 0.007, 0, { seed: i + 90, even: true })); }      // drawn across the nape
+    const g = V(0.088, 1.446, -0.052); tie(g, 0.0275, 'main', ties);
+    gathered(kit, 'Dona', locks, 0.60, 0.5);
     // a full tail over the shoulder that narrows, is held together once more low down and ends in loose points; a few short ends stand off it
-    const fall1 = 0.27 * length, low = 1.36 - fall1, at = (t) => curve([g, V(0.110, 1.418, 0.012), V(0.072, 1.352, 0.094), V(0.030, 1.262, 0.166), V(0.010, 1.262 - (1.262 - low) * 0.55, 0.186), V(0.008, low, 0.180)], 60)[Math.round(t * 60)];
-    for (let i = 0; i < 10; i++) { const a = i / 9 * Math.PI * 2, k = i === 9 ? 0 : 1, p = []; for (let j = 0; j <= 20; j++) { const t = j / 20, r = k * volume * (0.006 + 0.023 * Math.sin(Math.min(1, t * 1.9) * Math.PI / 2)) * (1 - 0.80 * smooth(Math.max(0, (t - 0.35) / 0.65))), c = at(t); p.push(c.add(V(Math.cos(a + t * 1.4) * r, Math.sin(a) * r * 0.25, Math.sin(a + t * 1.4) * r * 0.65))); }
+    const fall1 = 0.27 * length, low = 1.36 - fall1, at = (t) => curve([g, V(0.108, 1.404, 0.004), V(0.072, 1.344, 0.084), V(0.036, 1.262, 0.166), V(0.046, 1.262 - (1.262 - low) * 0.50, 0.184), V(0.036, low, 0.176)], 60)[Math.round(t * 60)];
+    for (let i = 0; i < 10; i++) { const a = i / 9 * Math.PI * 2, k = i === 9 ? 0 : 1, p = []; for (let j = 0; j <= 20; j++) { const t = j / 20, r = k * volume * (0.006 + 0.018 * Math.sin(Math.min(1, t * 1.9) * Math.PI / 2)) * (1 - 0.80 * smooth(Math.max(0, (t - 0.35) / 0.65))), c = at(t); p.push(c.add(V(Math.cos(a + t * 1.4) * r, Math.sin(a) * r * 0.25, Math.sin(a + t * 1.4) * r * 0.65))); }
       const e = p[p.length - 1], s1 = Math.cos(a) * k; for (let j = 1; j <= 8; j++) { const t = j / 8, l = (0.085 + 0.045 * rnd(i)) * length; p.push(V(e.x + s1 * 0.024 * Math.sin(t * Math.PI * 0.75) + 0.006 * Math.sin(t * 5 + i), e.y - l * t, e.z - 0.010 * t)); }
-      locks.push(lock(p, 0.0165 * volume, 0.011, 5, { seed: i, widths: (t) => (0.55 + 0.45 * smooth(Math.min(1, t * 5))) * (1 - 0.62 * smooth(Math.max(0, Math.min(1, (t - 0.35) / 0.35)))) * (t < 0.80 ? 1 : Math.max(0.03, (1 - t) / 0.20)) * (t > 0.72 ? 1.25 : 1) })); }
+      locks.push(lock(p, 0.0140 * volume, 0.011, 5, { seed: i, widths: (t) => (0.55 + 0.45 * smooth(Math.min(1, t * 5))) * (1 - 0.62 * smooth(Math.max(0, Math.min(1, (t - 0.35) / 0.35)))) * (t < 0.80 ? 1 : Math.max(0.03, (1 - t) / 0.20)) * (t > 0.72 ? 1.25 : 1) })); }
     for (const [t, d, l] of [[0.40, -1, 0.050], [0.46, 1, 0.042], [0.62, -1, 0.046], [0.70, 1, 0.034]]) { const c = at(t), way = []; for (let j = 0; j < 12; j++) way.push(at(t * j / 12)); const p = [c, V(c.x + d * 0.022, c.y - 0.012, c.z + 0.012), V(c.x + d * (0.022 + l * 0.55), c.y - 0.018 - l * 0.35, c.z + 0.010), V(c.x + d * (0.026 + l), c.y - 0.008 - l * 0.45, c.z + 0.004)]; locks.push(lock([...way, ...curve(p, 8)], 0.0085, 0.005, 4, { seed: t * 9, full: 0.7 })); } }
   if (fr !== 'hers') { for (const l of locks) l.pts.forEach((p) => snug(p)); for (const t of ties) snug(t.ring || t.bun); }
   return { locks, ties };
@@ -96,7 +97,7 @@ export function build(style, skinTo) {
   const S = 8, T = V(0, 0, 0), B = V(0, 0, 0), N = V(0, 0, 0), q = V(0, 0, 0), total = locks.length; let braidTip = -1;
   locks.forEach((L, li) => {
     const n = L.pts.length, base = pos.length / 3, js = [], cum = [0]; for (let i = 1; i < n; i++) cum.push(cum[i - 1] + L.pts[i].distanceTo(L.pts[i - 1])); const len = cum[n - 1];
-    if (L.joints) { for (let k = 0; k <= L.joints; k++) { const at = len * (0.10 + 0.90 * k / L.joints); let i = 1; while (i < n - 1 && cum[i] < at) i++; const f = Math.min(1, (at - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1])); js.push(joints.length); joints.push({ p: L.pts[i - 1].clone().lerp(L.pts[i], f), parent: k ? joints.length - 1 : -1 }); } chains.push(js); if (L.even) braidTip = js[js.length - 1]; }
+    if (L.joints) { for (let k = 0; k <= L.joints; k++) { const at = len * (0.10 + 0.90 * k / L.joints); let i = 1; while (i < n - 1 && cum[i] < at) i++; const f = Math.min(1, (at - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1])); js.push(joints.length); joints.push({ p: L.pts[i - 1].clone().lerp(L.pts[i], f), parent: k ? joints.length - 1 : -1 }); } js.firm = L.firm || 1; chains.push(js); if (L.even) braidTip = js[js.length - 1]; }
     for (let i = 0; i < n; i++) {
       const t = cum[i] / len; T.subVectors(L.pts[Math.min(n - 1, i + 1)], L.pts[Math.max(0, i - 1)]).normalize();
       if (L.core) N.subVectors(L.pts[i], L.core[i]); else if (L.around) N.subVectors(L.pts[i], L.around); else N.subVectors(L.pts[i], q.set(C.x, Math.min(C.y, L.pts[i].y), C.z)); N.addScaledVector(T, -N.dot(T)); if (N.lengthSq() < 1e-8) N.set(0, 0, -1); N.normalize(); B.crossVectors(T, N).normalize();
