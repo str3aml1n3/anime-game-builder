@@ -27,8 +27,8 @@ export function sash(sweep, put, R, ZC, w) {
   sweep(put, (t) => { const a = Math.PI - t * 2 * Math.PI; return [[0.980, 0.006], [0.980, 0.026], [0.996, 0.024], [1.018, 0.019], [1.040, 0.017], [1.060, 0.017], [1.063, 0.014], [1.063, 0.002]].map(([y, o]) => at(a, y, o)).reverse(); }, 56, hip, 'sash', 0.465);
   const f = at(0, 1.022, 0.022)[2];
   for (const s of [1, -1]) {
-    sweep(put, (t) => { const x = s * (0.006 + 0.090 * t), k = Math.sin(Math.PI * (0.03 + t * 0.66)), h = 0.009 + 0.033 * k * (t < 0.97 ? 1 : 0.7), d = 0.004 + 0.011 * Math.sin(Math.PI * clamp(0.1 + 0.85 * t)); return ell(12, (a) => [x + s * 0.004 * Math.cos(a) ** 2, 1.026 + 0.004 * t + Math.sin(a) * h * s, f + 0.004 - 0.55 * x * x * 6 + Math.cos(a) * d]); }, 12, hip, 'loop' + s, 0.512);
-    sweep(put, (t) => { const y = 1.016 - 0.170 * t, x = s * (0.013 + 0.026 * t), z = f - 0.004 + 0.034 * sm(0, 0.6, t) + 0.024 * t, W = 0.013 + 0.007 * t; return [[-W, 0], [-W, 0.004], [0, 0.0055], [W, 0.004], [W, 0], [0, -0.001]].map(([q, o]) => [x + q, y - 0.004 * s * q / W * t, z + o]); }, 16, hip, 'tail' + s, 0.559);
+    sweep(put, (t) => { const x = s * (0.006 + 0.072 * t), k = Math.sin(Math.PI * (0.03 + t * 0.66)), h = 0.008 + 0.026 * k * (t < 0.97 ? 1 : 0.7), d = 0.004 + 0.011 * Math.sin(Math.PI * clamp(0.1 + 0.85 * t)); return ell(12, (a) => [x + s * 0.004 * Math.cos(a) ** 2, 1.026 + 0.004 * t + Math.sin(a) * h * s, f + 0.004 - 0.55 * x * x * 6 + Math.cos(a) * d]); }, 12, hip, 'loop' + s, 0.512);
+    sweep(put, (t) => { const y = 1.016 - 0.122 * t, x = s * (0.012 + 0.030 * t), z = f - 0.004 + 0.034 * sm(0, 0.6, t) + 0.024 * t, W = 0.013 + 0.007 * t; return [[-W, 0], [-W, 0.004], [0, 0.0055], [W, 0.004], [W, 0], [0, -0.001]].map(([q, o]) => [x + q, y - 0.004 * s * q / W * t, z + o]); }, 16, hip, 'tail' + s, 0.559);
   }
   sweep(put, (t) => { const y = 1.044 - 0.036 * t, k = Math.sin(Math.PI * clamp(0.12 + 0.76 * t)); return ell(10, (a) => [Math.sin(a) * 0.014 * (0.8 + 0.2 * k), y, f + 0.007 + Math.cos(a) * 0.011 * k]); }, 6, hip, 'knot', 0.606);
   // the cord that holds her sleeves is tied in a small bow at her left shoulder
