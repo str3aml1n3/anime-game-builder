@@ -3,7 +3,7 @@
 // aLock.x: 3 = foot, 4 = strap, 5 = side of the sole, 6 = its top and bottom; aLock.y: across a strap, or height of the sole.
 import * as THREE from 'three';
 import { clamp, sm, reach, at } from './garment.js';
-import { SHOE } from './shoes.js';
+import { SHOE, ANKLE, ring, round } from './shoes.js';
 
 export const FOOT = 0.030, SOLE = 0.015;      // height of the foot's underside before the figure is lowered; the sole's own thickness
 export const STRAPS = { sandals: 'Sandals', laced: 'Sandals with ankle straps', band: 'Slides' };
@@ -13,17 +13,17 @@ const TOES = [[-0.0190, 0.1000, 0.0092], [-0.0045, 0.1020, 0.0066], [0.0068, 0.0
 
 export function cutSandals(s, style) {
   const F = []; for (let i = 0; i < s.part.length; i++) if (s.part[i] === 'legL' && s.p0[i * 3 + 1] < 0.135) F.push([s.p0[i * 3], s.p0[i * 3 + 1], s.p0[i * 3 + 2], i]);
-  const mid = (y) => { const k = sm(0.02, 0.10, y); return [0.001 * k, 0.028 - 0.054 * k]; }, ring = (y) => reach(F.filter((p) => Math.abs(p[1] - y) < 0.006).map((p) => [p[0], p[2]]), CX + mid(y)[0], mid(y)[1]), low = ring(0.092), high = ring(0.108);
+  const mid = (y) => [ANKLE - CX, ring(y)[0]];
   // distance to the foot; p from (CX, FOOT, 0)
   const f = (p) => {
-    const y = p[1] + FOOT, k = sm(0.092, 0.108, y), m = mid(Math.max(0.090, y)), x = p[0] - m[0], z = p[2] - m[1], a = Math.atan2(x, z), R = at(low, a) + (at(high, a) - at(low, a)) * k + 0.0006 - 0.012 * sm(0.054, 0.018, p[1]); let d = Math.max(Math.hypot(x, z) - R, 0.016 - p[1], p[1] - 0.080);
-    d = soft(d, caps(p, [0.001, 0.0225, -0.0395], [0.001, 0.046, -0.0330], 0.0245, 0.0235), 0.022); d = soft(d, caps(p, [0.001, 0.034, -0.012], [-0.003, 0.0135, 0.052], 0.0250, 0.0145, 1.32), 0.026);
+    const y = p[1] + FOOT, r = ring(Math.max(0.082, y)), x = p[0] - (ANKLE - CX), z = p[2] - r[0], a = Math.atan2(x, z), R = round(r, a) + 0.0006 - 0.0045 * sm(0.094, 0.108, y) - 0.012 * sm(0.056, 0.018, p[1]); let d = Math.max((Math.hypot(x, z) - R) * 0.85, 0.016 - p[1], p[1] - 0.080);
+    d = soft(d, caps(p, [0.001, 0.0225, -0.0395], [0.001, 0.044, -0.0400], 0.0232, 0.0190), 0.016); d = soft(d, caps(p, [0.001, 0.0385, -0.014], [-0.003, 0.0135, 0.052], 0.0205, 0.0145, 1 + 0.32 * sm(-0.015, 0.045, p[2])), 0.022);
     d = soft(d, caps(p, [-0.0150, 0.0110, 0.060], [0.0170, 0.0100, 0.050], 0.0130, 0.0110), 0.018);
     for (const [q, tip, r] of TOES) d = soft(d, caps(p, [q * 0.86, 0.0115, 0.064 - Math.abs(q) * 0.1], [q, r - 0.0005, tip - r], r * 0.98, r), 0.0042);
     return Math.max(d, -p[1]); };
   const V = [], tris = [], tag = [], core = [], add = (p, t, c) => { V.push([p[0] + CX, p[1] + FOOT, p[2]]); tag.push(t); core.push(c ? [c[0] + CX, c[1] + FOOT, c[2]] : null); return V.length - 1; };
   // ---- foot: one point per cell the surface passes through, pulled onto the surface
-  { const h = 0.0034, lo = [-0.044, -0.0034, -0.074], n = [27, 27, 55], id = (i, j, k) => (k * n[1] + j) * n[0] + i, D = new Float32Array(n[0] * n[1] * n[2]), pt = (i, j, k) => [lo[0] + i * h, lo[1] + j * h, lo[2] + k * h], cell = new Map();
+  { const h = 0.0034, lo = [-0.044, -0.0034, -0.0842], n = [27, 27, 58], id = (i, j, k) => (k * n[1] + j) * n[0] + i, D = new Float32Array(n[0] * n[1] * n[2]), pt = (i, j, k) => [lo[0] + i * h, lo[1] + j * h, lo[2] + k * h], cell = new Map();
     for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) D[id(i, j, k)] = f(pt(i, j, k));
     const C = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]], E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
     for (let k = 0; k + 1 < n[2]; k++) for (let j = 0; j + 1 < n[1]; j++) for (let i = 0; i + 1 < n[0]; i++) { const v = C.map((c) => D[id(i + c[0], j + c[1], k + c[2])]), neg = v.filter((x) => x < 0).length; if (!neg || neg === 8) continue; const q = [0, 0, 0]; let m = 0; for (const [a, b] of E) if (v[a] < 0 !== v[b] < 0) { const t = v[a] / (v[a] - v[b]), A = pt(i + C[a][0], j + C[a][1], k + C[a][2]), B = pt(i + C[b][0], j + C[b][1], k + C[b][2]); for (let c = 0; c < 3; c++) q[c] += A[c] + (B[c] - A[c]) * t; m++; } cell.set(id(i, j, k), add(q.map((x) => x / m), [3, 0])); }
@@ -48,7 +48,9 @@ export function cutSandals(s, style) {
   const Nn = V.map(() => [0, 0, 0]); for (const t of tris) { const [a, b, c] = t.map((i) => V[i]), u = [0, 1, 2].map((k) => b[k] - a[k]), w = [0, 1, 2].map((k) => c[k] - a[k]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; for (const i of t) for (let k = 0; k < 3; k++) Nn[i][k] += n[k]; } for (let i = 0; i < foot; i++) Nn[i] = grad([V[i][0] - CX, V[i][1] - FOOT, V[i][2]]);
   const J = s.joints, bone = J.indexOf('FootL'), shin = J.indexOf('LowerLegL'), right = [J.indexOf('FootR'), J.indexOf('LowerLegR')], pull = V.map((p) => { const k = sm(0.070, 0.092, p[1]); if (!k) return 0; let b = 0, bd = 9; for (const q of F) { const d = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 + (q[2] - p[2]) ** 2; if (d < bd) { bd = d; b = q[3]; } } let w = 0; for (let c = 0; c < 4; c++) if (s.si.array[b * 4 + c] === shin) w += s.sw.array[b * 4 + c]; return w * k; });
   const O = { pos: [], nor: [], uv: [], lk: [], si: [], sw: [], idx: [], core: [] }, n = V.length;
-  for (const side of [1, -1]) { const base = O.pos.length / 3; V.forEach((p, i) => { const l = Math.hypot(...Nn[i]) || 1, c = core[i] || p, u = clamp((p[0] - CX + 0.05) / 0.1), v = clamp((p[2] + 0.07) / 0.185), t = tag[i][0], down = Nn[i][1] < 0; O.pos.push(p[0] * side, p[1], p[2]); O.nor.push(Nn[i][0] / l * side, Nn[i][1] / l, Nn[i][2] / l);
-      O.uv.push((side > 0 ? 0 : 0.5) + 0.01 + 0.48 * u, t === 3 ? (down ? 0.26 : 0.01) + 0.23 * v : t === 4 ? 0.51 + 0.23 * v : 0.76 + 0.23 * v); O.lk.push(...tag[i]); O.si.push(side > 0 ? bone : right[0], side > 0 ? shin : right[1], 0, 0); O.sw.push(1 - pull[i], pull[i], 0, 0); O.core.push(c[0] * side, c[1], c[2]); }); for (const t of tris) O.idx.push(...(side > 0 ? t : [t[0], t[2], t[1]]).map((i) => i + base)); }
+  for (const side of [1, -1]) { const base = O.pos.length / 3, twin = new Map(), put = (i, down) => { const p = V[i], l = Math.hypot(...Nn[i]) || 1, c = core[i] || p, u = clamp((p[0] - CX + 0.05) / 0.1), v = clamp((p[2] + 0.07) / 0.185), t = tag[i][0]; O.pos.push(p[0] * side, p[1], p[2]); O.nor.push(Nn[i][0] / l * side, Nn[i][1] / l, Nn[i][2] / l);
+      O.uv.push((side > 0 ? 0 : 0.5) + 0.01 + 0.48 * u, t === 3 ? (down ? 0.26 : 0.01) + 0.23 * v : t === 4 ? 0.51 + 0.23 * v : 0.76 + 0.23 * v); O.lk.push(...tag[i]); O.si.push(side > 0 ? bone : right[0], side > 0 ? shin : right[1], 0, 0); O.sw.push(1 - pull[i], pull[i], 0, 0); O.core.push(c[0] * side, c[1], c[2]); }; V.forEach((p, i) => put(i, Nn[i][1] < 0));
+    // a triangle of the foot lies on one side of the texture, top or underside: one that reached from the one to the other drew lines across the heel of a saved file
+    for (const t of tris) { const down = t[0] < foot && t.reduce((m, i) => m + Nn[i][1] / (Math.hypot(...Nn[i]) || 1), 0) < 0, T = t.map((i) => { if (i >= foot || Nn[i][1] < 0 === down) return i + base; if (!twin.has(i)) { twin.set(i, O.pos.length / 3); put(i, down); } return twin.get(i); }); O.idx.push(...(side > 0 ? T : [T[0], T[2], T[1]])); } }
   const g = new THREE.BufferGeometry(), set = (k, A, c) => g.setAttribute(k, new THREE.BufferAttribute(A, c)); set('position', new Float32Array(O.pos), 3); set('normal', new Float32Array(O.nor), 3); set('uv', new Float32Array(O.uv), 2); set('aLock', new Float32Array(O.lk), 2); set('skinIndex', new Uint16Array(O.si), 4); set('skinWeight', new Float32Array(O.sw), 4); g.setIndex(O.idx); g.userData.core = new Float32Array(O.core); g.userData.tag = O.lk; return g;
 }
