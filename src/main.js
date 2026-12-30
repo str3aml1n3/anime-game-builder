@@ -80,4 +80,5 @@ size(); cam.position.set(1.4, 1.15, 4.2); ctl.target.copy(goal.t); panel = new P
 r.setAnimationLoop(frame);
 loadFigure('assets/models/mira.glb', (e) => { if (e.loaded) msg.textContent = `Loading Mira… ${(e.loaded / 1048576).toFixed(1)} MB`; }).then((f) => {
   fig = f; fig.apply(app.o); scene.add(fig.group); app.dirty = null; bones = new THREE.SkeletonHelper(fig.group); bones.material.depthTest = false; bones.material.vertexColors = false; bones.material.color = new THREE.Color(0xff2f7e); bones.material.linewidth = 2; bones.visible = panel.tab === 'Rig'; scene.add(bones); view = ''; setView('body'); cam.position.copy(goal.t).add(new THREE.Vector3(0.30, 0.10, 0.95).setLength(goal.d)); ctl.target.copy(goal.t); goal.on = 0; msg.remove();
+  let off = q.get('neural') === '0'; try { off ||= !q.has('fresh') && localStorage.getItem('model-builder-neural') === '0'; } catch { /* not kept */ } if (!off) { app.neural.wake(); panel.refresh(); }
 }).catch((e) => { console.error(e); msg.textContent = 'Mira could not be loaded. Reload the page to try again.'; });
