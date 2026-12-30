@@ -108,6 +108,10 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - Rim on hair goes by each strand's own normal: along the smoothed sheet it washed Mira's whole back hair out. It stops where the surface looks away, or the inside of an open jacket lights up.
 - `swing` in `STYLES` = how much a hem lags without neural cloth; `DANGLE` (paint.js) = Mira's bow and earrings.
 
+## Under clothes (`net`, 2026-12-30)
+- `fishnet()` in paint.js draws the net on bare skin only (kinds 0, 5 and the sandal foot), before any garment; it is paint, so it needs no mesh and is in the export. Angle round the limb's axis x a whole number + length = diamonds without a seam. The sleeve's net starts on a line over the shoulder (`sx`), not where the arm's weight passes one half: that edge follows triangles.
+- Angles jump where they wrap round: line widths take the smaller of two `fwidth`s. `plainOnly` (Sonya, Minie) keeps it off and hides its controls.
+
 ## Traps
 - The neural cloth changes clip values of other parts (`keep()` in neural.js) and gives them back at the end. It must never run while she is being dressed (`!job` in `frame()`), or the next girl gets the last one's hidden torso (user, 2026-12-30: "missing her whole torso"). Check: `node tools/check/switch.js out.jpg`.
 - Under an open jacket the shirt is whole in front and at the sides, only its back is left out (`uHide.w` from 0.1 up means: behind only, in shader and exporter), and it is sorted 3.4 cm deeper between waist and armpits. A narrow strip in front looked naked from the side. Look at every jacket at yaw 0.75 and -1, neural cloth on and off.

@@ -42,6 +42,8 @@ The next open item is the next thing to do. Requests from the user go in here at
 34. [x] Loading (user, 2026-12-30): says who is loading, with a bar and what is being done; no standstill, half the time; the same when switching characters
 35. [x] The Librarian becomes Celeste, as in the game (user, 2026-12-30): updo with a pencil through the bun, round gold glasses, key on a cord, open cardigan, long pencil skirt
 36. [x] Visual polish from https://www.youtube.com/watch?v=YKhldkWFodg (user, 2026-12-30): depth of material for cloth, hair and accessories, light through skin, rim light, tone and colour grading, more secondary motion. Must stay quick to load
+37. [x] Under clothes (user, 2026-12-30): fishnet tights and full body fishnet as a general option, good with skirt and crop top
+38. [ ] 3/4 drawings and the outlines of the base model (user, 2026-12-30): new ones from AI Horde as soon as it can be reached; until then the four 3/4 drawings of Mira
 
 ## Characters (worked on separately)
 1. [x] Yuzuriha's likeness: fitted to her traced front drawing 2026-12-29, open points in `likeness-cast.md`
