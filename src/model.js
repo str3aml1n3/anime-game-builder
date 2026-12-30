@@ -44,7 +44,7 @@ async function fromParts(url, onProgress) {
 
 // The base mesh stands with its shins swept back: knees bent the wrong way from the side. Metres forward at each height, for bones and everything worn on the legs alike
 const ease = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-const SHIN = [[0.10, 0.034], [0.20, 0.033], [0.30, 0.031], [0.40, 0.0235], [0.50, 0.008], [0.58, 0.001], [0.66, 0]], shin = (y) => row(SHIN, y);
+const SHIN = [[0.10, 0.046], [0.20, 0.0445], [0.30, 0.040], [0.40, 0.029], [0.50, 0.0105], [0.58, 0.002], [0.66, 0]], shin = (y) => row(SHIN, y);
 const knee = (x, y, z) => { const u = (Math.abs(x) - 0.080) / 0.026, f = Math.exp(-u * u), t = (y - 0.518) / 0.027; return f * (z > 0.005 ? 0.0075 * Math.exp(-t * t) : 0.005 * Math.exp(-(((y - 0.535) / 0.04) ** 2)) * ease(0, -0.03, z)); };      // a kneecap in front, a hollow behind
 const SKIRTS = new Set(['skirt', 'tulle', 'pleats', 'frill', 'hakama', 'andon', 'tail', 'loose']);
 class Figure {
