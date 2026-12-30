@@ -127,7 +127,7 @@ function forearms(B) {
 }
 // sitting: each hand lies on its thigh, whatever her proportions. The arm keeps the bend of the pose and is only led there, elbow and shoulder in turn
 const E = new THREE.Vector3(), H = new THREE.Vector3(), T = new THREE.Vector3(), K = new THREE.Vector3(), N = new THREE.Vector3(), qw = new THREE.Quaternion(), qp = new THREE.Quaternion(), m4 = new THREE.Matrix4(), m5 = new THREE.Matrix4();
-const HIP = { up: 0.066, wrist: 1.75, palm: 1.50, off: 0.030, down: 0.45 };
+const HIP = { up: 0.048, wrist: 1.75, palm: 1.50, off: 0.030, down: 0.45 };
 // brings the wrist to T by turning elbow and shoulder in turn
 function lead(B, s, hand, T) {
   for (let i = 0; i < 10; i++) for (const n of ['LowerArm', 'UpperArm']) { const b = B[n + s]; b.updateWorldMatrix(true, true); b.getWorldPosition(E); hand.getWorldPosition(H); H.sub(E).normalize(); K.subVectors(T, E).normalize(); qw.setFromUnitVectors(H, K); b.parent.getWorldQuaternion(qp); qw.premultiply(qp.clone().invert()).multiply(qp); b.quaternion.premultiply(qw); }

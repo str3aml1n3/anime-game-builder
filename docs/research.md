@@ -127,3 +127,6 @@ Nothing usable on X. The usual fix in figure software is a "breast bridge", a sh
 
 ### 2026-12-30, collar from behind, hand on an edge
 Two searches (outlines on collars, blazers from behind on X) gave little that applies. [Inverted hull outlines](https://noggi3d.notion.site/Line-Art-36a2ccea40b18002a370ca9655169cd0) explains the thick black rim: a band that stands off its cloth shows the shell behind it at full width, so it has to lie close. [How to draw a suit collar](https://medibangpaint.com/en/use/2021/02/how-to-draw-a-suit-or-jacket-collar): behind, the collar is a narrow even band. Own code.
+
+### 2026-12-31, lapels
+[Anatomy of a suit jacket](https://www.gentlemansgazette.com/the-anatomy-suit-jacket/) and [lapel types](https://enzocustom.com/journal/the-peak-notch-shawl-lapel): the notch belongs near the collarbone, the lapel's tip is a corner and its outer edge runs nearly straight down to the button. Ours sat 3 cm too low with a round tip. For faces at an angle, [ruki on X](https://x.com/rukikuri/status/1224022213600272385) favours front to 3/4 and mends the rest with shape keys, as `cheek()` and `evenEdge()` do here.
