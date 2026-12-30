@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 const D = Math.PI / 180, sin = Math.sin, cos = Math.cos, PI2 = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), ease = (t) => t * t * (3 - 2 * t);
 const FINGERS = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'], BEND = [[34, 52, 62], [82, 110, 70], [86, 112, 72], [88, 112, 72], [90, 110, 70]], MEET = [0, 3, 0, -5, -10];      // degrees at a full fist; how far the closing fingers lean towards the middle of the palm
-// A hand is five curls (thumb to little finger, 0 open to 1 fist) and optionally how far the fingers are spread. At rest the little finger is always the most bent.
-const REST = [0.16, 0.13, 0.2, 0.28, 0.36], FIST = [0.94, 0.95, 0.98, 1, 1], LOOSE = [0.45, 0.5, 0.58, 0.67, 0.75], OPEN = [0, 0.02, 0.04, 0.08, 0.12, 1], PEACE = [0.98, 0.02, 0.05, 1, 1, 1.3], HOLD = [0.16, 0, 0, 0.01, 0.03], ONHIP = [0.1, 0.13, 0.17, 0.21, 0.26];
+// A hand is five curls (thumb to little finger, 0 open to 1 fist) and optionally how far the fingers are spread, and how much the knuckles stay straight while the fingers hook over an edge. At rest the little finger is always the most bent.
+const REST = [0.16, 0.13, 0.2, 0.28, 0.36], FIST = [0.94, 0.95, 0.98, 1, 1], LOOSE = [0.45, 0.5, 0.58, 0.67, 0.75], OPEN = [0, 0.02, 0.04, 0.08, 0.12, 1], PEACE = [0.98, 0.02, 0.05, 1, 1, 1.3], HOLD = [0.20, 0.66, 0.72, 0.74, 0.70, 0, 1], ONHIP = [0.1, 0.13, 0.17, 0.21, 0.26];
 export const MOVES = ['idle', 'walk', 'run', 'dance', 'wave', 'cheer', 'jump', 'turn', 'sit', 'pose'];
 
 const base = () => ({ e: {}, root: [0, 0, 0], lag: { L: 0, R: 0 }, hand: { L: REST, R: REST }, feet: { L: [0, 0, 0, 0, 0], R: [0, 0, 0, 0, 0] } });      // foot: x, lift, z, pitch, yaw
@@ -157,7 +157,7 @@ function onHip(fig, hip) {
   forearms(B);
 }
 // the right hand with the folder: at the height of the shoulder and in front of it, back of the hand outwards
-const HELD = { at: [-0.120, 0.000, 0.140], along: [0.02, 1, -0.10], back: [-0.93, 0.05, 0.36] };
+const HELD = { at: [-0.120, 0.025, 0.140], along: [0.02, 1, -0.10], back: [-0.93, 0.05, 0.36] };
 function onFolder(fig, k) {
   const B = fig.bones, now = fig.now, C = B.Chest.matrixWorld, hand = B.HandR; fig.group.updateWorldMatrix(true, true); T.fromArray(HELD.at).multiplyScalar(now.UpperArmR.distanceTo(now.LowerArmR) / 0.245).add(now.UpperArmR).sub(now.Chest).applyMatrix4(C); hand.getWorldPosition(H); T.lerpVectors(H, T, k); lead(B, 'R', hand, T);
   hand.updateWorldMatrix(true, false); N.fromArray(HELD.back).transformDirection(C); lay(hand, fan(B, 'R'), B.Middle2R.position.clone().normalize(), new THREE.Vector3().fromArray(HELD.along).transformDirection(C), k); forearms(B);
@@ -166,10 +166,10 @@ export function applyPose(fig, p, extra = {}) {
   const B = fig.bones, now = fig.now, deg = (n, a) => { const x = extra[n]; B[n].quaternion.setFromEuler(eul.set((a[0] + (x?.[0] || 0)) * D, (a[1] + (x?.[1] || 0)) * D, (a[2] + (x?.[2] || 0)) * D)); };
   fig.heading = p.heading || 0; const o = fig.o; B.Hips.position.set(now.Hips.x + p.root[0], now.Hips.y + p.root[1], now.Hips.z + p.root[2]); for (const n of ['Hips', 'Spine', 'Chest', 'Neck', 'Head', 'UpperArmL', 'UpperArmR', 'LowerArmL', 'LowerArmR', 'HandL', 'HandR']) deg(n, p.e[n] || [0, 0, 0]);
   forearms(B);
-  for (const s of ['L', 'R']) { const F = fan(B, s), hand = p.hand[s], wide = hand[5] || 0; FINGERS.forEach((f, i) => { const c = hand[i], shut = clamp(c * 1.6, 0, 1); for (let j = 0; j < 3; j++) {
-    const b = B[f + (j + 1) + s], a = BEND[i][j] * (j === 0 ? Math.pow(Math.max(c, 0), 1.35) : Math.pow(Math.max(c, 0), j === 1 ? 0.9 : 1.1));      // a finger closes from its middle joint first, the knuckle follows
+  for (const s of ['L', 'R']) { const F = fan(B, s), hand = p.hand[s], wide = hand[5] || 0, hook = hand[6] || 0; FINGERS.forEach((f, i) => { const c = hand[i], shut = clamp(c * 1.6, 0, 1); for (let j = 0; j < 3; j++) {
+    const b = B[f + (j + 1) + s], a = BEND[i][j] * (j === 0 ? Math.pow(Math.max(c, 0), 1.35) * (i ? 1 - 0.93 * hook : 1) : Math.pow(Math.max(c, 0), j === 1 ? 0.9 : 1.1));      // a finger closes from its middle joint first, the knuckle follows
     b.quaternion.setFromAxisAngle(i && !j ? F.close : i ? F.own[i][j] : ax.fromArray(b.userData.curl), a * D);
-    if (i && !j) b.quaternion.multiply(q0.setFromAxisAngle(F.up, -(F.splay[i] * shut + -MEET[i] * F.side * D * shut) + F.splay[i] * wide * 0.35 * (1 - shut) + (p.lag?.[s] || 0) * 0.5 * D * (1 - shut) * (0.6 + 0.2 * i)));
+    if (i && !j) b.quaternion.multiply(q0.setFromAxisAngle(F.up, -(F.splay[i] * shut + -MEET[i] * F.side * D * shut) + F.splay[i] * (wide * 0.35 * (1 - shut) + hook * shut * 0.8) + (p.lag?.[s] || 0) * 0.5 * D * (1 - shut) * (0.6 + 0.2 * i)));
   } }); }
   for (const s of ['L', 'R']) { v0.subVectors(now['LowerArm' + s], now['UpperArm' + s]).normalize(); const y = v0.y, up = clamp((v0.applyQuaternion(B['UpperArm' + s].quaternion).y - y - 0.06) / 0.22, 0, 1); B['Pit' + s].scale.setScalar(Math.max(0.02, 1 - up * up * (3 - 2 * up))); }
   qh.copy(B.Hips.quaternion).invert();
