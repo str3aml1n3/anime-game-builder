@@ -39,6 +39,9 @@ The next open item is the next thing to do. Requests from the user go in here at
 30. [x] No second heel above the shoe: the ankle flows into it, on heels, boots, sneakers and sandals (user, 2026-12-30)
 31. [ ] Viv until she is picture perfect (user, 2026-12-30): lashes, lids, brows, iris, glasses, parting, locks, bun, hanging jacket front, lapels, skirt, her own pose with the folder, one-sided smile, hand lying on the hip, settings kept on reload. Second round: head tipped and hip out further, folds in the white top, bolder smile, front edge of the jacket. Next: wider eyes of the drawing's 3/4 view, jacket sleeves with folds at the elbow, bust line a little lower
 32. [x] Viv's blazer hangs more naturally, neural cloth on by default (user, 2026-12-30)
+34. [x] Loading (user, 2026-12-30): says who is loading, with a bar and what is being done; no standstill, half the time; the same when switching characters
+35. [x] The Librarian becomes Celeste, as in the game (user, 2026-12-30): updo with a pencil through the bun, round gold glasses, key on a cord, open cardigan, long pencil skirt
+36. [ ] Visual polish from https://www.youtube.com/watch?v=YKhldkWFodg (user, 2026-12-30): depth of material for cloth, hair and accessories, light through skin, rim light, tone and colour grading, more secondary motion. Must stay quick to load
 
 ## Characters (worked on separately)
 1. [x] Yuzuriha's likeness: fitted to her traced front drawing 2026-12-29, open points in `likeness-cast.md`

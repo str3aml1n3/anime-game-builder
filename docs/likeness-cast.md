@@ -64,3 +64,6 @@ Traced outline against her approved drawing (kept in the project's files). The d
 
 ## Base head, 2026-12-30
 Jaw lines of all seven lie on the drawn ones (before: cheeks beside the mouth 5 to 18 % too narrow, Mizuha's face 14 % too long). Necks: Petya, Sonya and Minie wider, Mizuha slimmer. Mizuha's jacket ends at the hip on request (user, 2026-12-29: "a short jacket"), do not lengthen it to the drawing.
+
+## Celeste, 2026-12-30
+Set up beside her drawing from the game, measured by eye at the same pupil distance (0.70 mm per pixel), not yet traced: updo, bun, fringe, glasses, key, cardigan and skirt sit where they are drawn. ~ bun a little smaller than drawn · ~ shirt has a chest pocket the drawing lacks · ~ skirt starts 4 cm lower · hem of the skirt is not in the drawing, it ends above the knee here

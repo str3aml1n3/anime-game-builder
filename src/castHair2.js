@@ -57,11 +57,14 @@ function bun(k, me, out, c, r, n = 10, turn = 0.7) {
   for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, rows = []; for (let j = 0; j <= 6; j++) { const t = j / 6, e = (0.06 + 0.88 * t) * Math.PI, s = Math.sin(e), lean = 0.35 * Math.cos(e), x = Math.cos(a + t * turn) * s, z = Math.sin(a + t * turn) * s; rows.push([c[0] + r[0] * (x - lean * 0.6), c[1] + r[1] * Math.cos(e), (3 + 10 * s) * r[1] / 40, c[2] + r[2] * z]); } out.push(traced(k, me, rows, 0, { seed: 40 + i * 1.3, h: 0.007 + 0.002 * (i % 2), around: mid })); }
 }
 export function vivBack(k, out, ties, L = 1, vol = 1) {
-  const s = 0.6 + 0.4 * vol, c = [75, -68, -50], r = [29 * s, 37 * s, 30 * s], mid = snug(bring(k.V, CAST.Viv.shape)([c[0], c[1], 1, c[2]]).p); gathered(k, 'Viv', out); bun(k, 'Viv', out, c, r, 9, 1.1);
-  // three broad turns wound round it, each on an axis of its own
+  const s = 0.6 + 0.4 * vol, c = [75, -68, -50], r = [29 * s, 37 * s, 30 * s]; gathered(k, 'Viv', out); bun(k, 'Viv', out, c, r, 9, 1.1);
+  wound(k, 'Viv', out, c, r, s, 60); }
+// three broad turns wound round a bun, each on an axis of its own
+function wound(k, me, out, c, r, s, seed) {
+  const mid = snug(bring(k.V, CAST[me].shape)([c[0], c[1], 1, c[2]]).p);
   for (const [ax, az, a0, a1, w, q] of [[0.9, 0.3, -0.6, 3.0, 15, 1.03], [-0.5, 0.9, 0.4, 3.9, 13, 1.05], [0.2, -1.1, 1.6, 4.9, 12, 1.04]]) { const N = new THREE.Vector3(ax, 0.9, az).normalize(), U = new THREE.Vector3(1, 0, 0).addScaledVector(N, -N.x).normalize(), W = N.clone().cross(U), rows = [];
     for (let j = 0; j <= 8; j++) { const t = j / 8, a = a0 + (a1 - a0) * t, d = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(W, Math.sin(a)), e = q - 0.16 * (Math.abs(t * 2 - 1) ** 4); rows.push([c[0] + r[0] * d.x * e, c[1] + r[1] * d.y * e, w * s * (1 - 0.6 * Math.abs(t * 2 - 1) ** 3), c[2] + r[2] * d.z * e]); }
-    out.push(traced(k, 'Viv', rows, 0, { seed: 60 + a0, h: 0.009, around: mid })); } }
+    out.push(traced(k, me, rows, 0, { seed: seed + a0, h: 0.009, around: mid })); } }
 
 // a round, full top; the fringe sweeps over her right eye, the ear on her left stays free, the sides bulge out over the curls
 export function sonyaFront(k, out, L = 1) {
@@ -298,4 +301,54 @@ export function mizuBack(k, out, ties, L = 1, vol = 1) {
     out.push(k.lock(pts, 0.0275 * vol, 0.0195, 5, { seed: 50 + q * 1.1, core, even: true, firm: 1.7, widths: (t) => (0.45 + 0.55 * Math.min(1, t * 5)) * (1 - 0.40 * t) * (t > 0.92 ? 1 - (t - 0.92) * 6 : 1) })); }
   { const p = B([at(tie).x, ln(tie), 1, at(tie).z]).p; ties.push({ ring: p, r: 0.0150, color: 'main', follow: true, thick: 1.5 }); const p2 = B([at(tie - 12).x, ln(tie - 12), 1, at(tie - 12).z]).p; ties.push({ ring: p2, r: 0.0140, color: 'main', follow: true, thick: 1.5, metal: true }); }
   for (let i = 0; i < 7; i++) { const a = i / 6 * Math.PI * 2, r = i === 6 ? 0 : 1, rows = []; for (let j = 0; j <= 10; j++) { const t = j / 10, y = tie - 4 - t * (122 + 10 * k.rnd(i)), c = at(y), b = 14 * Math.sin(Math.min(1, t * 1.25 + 0.08) * Math.PI) * r + 2; rows.push([c.x + Math.cos(a) * b * 1.15, ln(y), t > 0.98 ? 0.6 : 5 + 11 * Math.sin(Math.min(1, t * 1.05 + 0.12) * Math.PI), c.z + Math.sin(a) * b * 0.7]); } out.push(traced(k, me, rows, 0, { seed: 60 + i * 0.8, h: 0.008, follow: 1 })); }
+}
+
+// Celeste: a straight cut fringe of parted strands, the hair swept up at the sides into a loose bun high at the back on her left, a wavy strand before each ear
+export function celesteFront(k, out, L = 1) {
+  const me = 'Celeste', hang = (rows, j, o) => out.push(traced(k, me, rows.map(([x, y, w, z]) => [x, y < -40 ? -40 + (y + 40) * L : y, w, z]), j, o));
+  sheet(k, me, [
+    [[-10, 137, 5, 40], [-40, 120, 9, 62], [-58, 92, 9, 82], [-66, 60, 6.5, 86], [-68, 34, 4.6, 85]],
+    [[-8, 138, 5, 46], [-24, 116, 9, 84], [-35, 86, 9, 106], [-40, 56, 6.8, 111], [-42, 32, 4.6, 109]],
+    [[-6, 138, 5, 46], [-7, 112, 9, 92], [-9, 82, 9, 114], [-10, 54, 6.8, 119], [-10, 33, 4.6, 118]],
+    [[-4, 138, 5, 46], [10, 114, 9, 90], [20, 84, 9, 111], [25, 54, 6.8, 115], [26, 34, 4.6, 114]],
+    [[-2, 138, 5, 44], [28, 118, 9, 76], [45, 90, 9, 95], [53, 60, 6.4, 98], [55, 38, 4.4, 97]]], 10, out, { h: 0.006, seed: 0.3, blunt: 0.9 });
+  hang([[-4, 134, 3, 66], [14, 100, 6, 108], [30, 66, 5, 118], [44, 38, 3, 112], [54, 34, 0.5, 106]], 0, { seed: 7.3, h: 0.004 });      // one strand that falls across
+  // her right side: from the crown over the temple, full, down to the cheek
+  sheet(k, me, [
+    [[-10, 140, 5, 34], [-50, 122, 10, 50], [-74, 90, 11, 62], [-83, 52, 11, 66], [-84, 14, 10, 66], [-80, -14, 4, 70]],
+    [[-10, 142, 6, 20], [-56, 126, 13, 22], [-88, 92, 14, 30], [-101, 50, 14, 32], [-103, 8, 13, 36], [-93, -26, 4, 48]],
+    [[-8, 142, 6, 4], [-54, 128, 15, -12], [-90, 94, 16, -14], [-106, 48, 16, -14], [-104, 2, 14, -4], [-90, -34, 4, 16]]], 6, out, { h: 0.008, seed: 10.2 });
+  // the wavy strands before the ears
+  hang([[-84, 34, 5, 58], [-82, -4, 9, 60], [-74, -36, 10, 62], [-80, -66, 9, 64], [-68, -92, 6, 70], [-58, -114, 0.6, 74]], 3, { seed: 15, firm: 1.6 });
+  hang([[-88, 24, 4, 44], [-90, -14, 8, 46], [-88, -44, 8, 50], [-94, -70, 6, 52], [-82, -98, 0.6, 60]], 3, { seed: 16.2, firm: 1.6 });
+  hang([[70, 50, 4, 62], [76, 12, 7, 60], [70, -22, 9, 60], [66, -52, 9, 64], [77, -82, 7, 66], [68, -112, 0.6, 72]], 3, { seed: 18, firm: 1.6 });
+  hang([[75, 40, 3, 52], [82, 4, 5, 50], [78, -28, 6, 52], [86, -58, 5, 52], [80, -82, 0.5, 56]], 3, { seed: 19.1, firm: 1.6 });
+  // her left: past the temple back over the ear, up into the bun
+  sheet(k, me, [
+    [[2, 138, 5, 46], [44, 116, 9, 66], [66, 82, 10, 74], [80, 50, 10, 52], [92, 30, 10, 14], [92, 38, 9, -26], [74, 70, 6, -58]],
+    [[2, 142, 6, 28], [48, 126, 12, 36], [78, 94, 13, 36], [94, 64, 13, 10], [94, 56, 12, -24], [78, 78, 8, -54]],
+    [[2, 143, 6, 8], [40, 135, 12, 6], [70, 114, 13, 0], [86, 92, 13, -20], [80, 88, 12, -42], [64, 98, 7, -58]]].map((e) => e.length === 7 ? e : [...e.slice(0, 3), e[3].map((v, c) => (v + e[2][c]) / 2), ...e.slice(3)]), 7, out, { h: 0.008, seed: 21.4 });
+}
+const KNOT = [62, 124, -58];
+export function celesteBack(k, out, ties, L = 1, vol = 1) {
+  const me = 'Celeste', s = 0.6 + 0.4 * vol, r = [41 * s, 38 * s, 38 * s];
+  // everything is drawn up from the hairline to the knot: from the crown, round both sides and from the nape
+  const dir = (a, e) => { const A = a * Math.PI / 180, E = e * Math.PI / 180; return new THREE.Vector3(Math.sin(A) * Math.cos(E), Math.sin(E), Math.cos(A) * Math.cos(E)); }, to = dir(134, 50);
+  const up = (a, e, w, seed, h = 0.008, root = 0.35) => { const from = dir(a, e), stops = []; for (let j = 0; j <= 5; j++) { const t = j / 5, d = from.clone().lerp(to, t).normalize(); stops.push([(Math.atan2(d.x, d.z) * 180 / Math.PI + 360) % 360, Math.asin(d.y) * 180 / Math.PI, 0.003 + 0.012 * Math.sin(Math.min(1, t * 1.4) * Math.PI * 0.6)]); }
+    for (let j = 1; j < stops.length; j++) while (stops[j][0] - stops[j - 1][0] > 180) stops[j][0] -= 360; for (let j = 1; j < stops.length; j++) while (stops[j - 1][0] - stops[j][0] > 180) stops[j][0] += 360;
+    out.push(k.lock(k.over(stops, 18), w, h, 0, { seed, widths: (t) => (root + (1 - root) * Math.min(1, t * 4)) * (1 - 0.45 * t) })); };
+  for (let i = 0; i < 15; i++) { const a = 92 + i * 13.2, u = Math.abs(a - 180) / 90; up(a, -37 + 27 * Math.min(1, u) ** 1.6, 0.0235, 30 + i * 0.7, 0.008, 0.85); }
+  for (let i = 0; i < 9; i++) up(270 + i * 17, 6 + 46 * Math.min(1, i / 4), 0.0235, 45 + i * 0.7);
+  for (let i = 0; i < 5; i++) up(60 + i * 12, 58 - i * 9, 0.0215, 55 + i * 0.7);
+  // the hairline at the nape: two bands drawn round it, or the strands end in a row of blunt tips
+  for (let i = 0; i < 3; i++) { const c = 1 - i * 0.07, y = -i * 8; out.push(traced(k, me, [[-88, -8, 3, -10], [-82, -32, 9, -34], [-56, -46, 11, -64], [-12, -52, 11, -80], [36, -50, 11, -74], [74, -32, 9, -44], [90, -4, 3, -18]].map(([x, h, w, z]) => [x * c, h + y, w, z * c]), 0, { seed: 80 + i, h: 0.005 })); }
+  bun(k, me, out, KNOT, r, 10, 1.0); wound(k, me, out, KNOT, r, s, 62);
+  // what got loose at the nape
+  for (const [i, b] of [[[74, -30, 4, -34], [84, -52, 6, -30], [80, -78, 5, -26], [90, -100, 0.5, -20]], [[-60, -38, 3, -50], [-68, -62, 5, -46], [-62, -86, 4, -44], [-70, -104, 0.5, -38]], [[30, -44, 3, -74], [36, -66, 5, -76], [30, -88, 0.5, -76]]].entries()) out.push(traced(k, me, b, 0, { seed: 70 + i, h: 0.004 }));
+}
+// the pencil stuck through her bun: [geometry, colour] pieces in the head's rest space
+export function pencil() {
+  const at = bring((x, y, z) => new THREE.Vector3(x, y, z), CAST.Celeste.shape), a = at([-12, 184, 1, -40]).p, b = at([134, 66, 1, -74]).p, d = b.clone().sub(a), n = d.length(), Q = new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), d.normalize())).setPosition(a), out = [], R = 0.0044;
+  const rod = (y0, y1, r0, r1, c, m = 6) => { const g = new THREE.CylinderGeometry(r0, r1, y1 - y0, m); g.translate(0, -(y0 + y1) / 2, 0); g.applyMatrix4(Q); out.push([g, c]); };
+  rod(0, 0.005, 0.0002, 0.0013, 'cLead', 10); rod(0.005, 0.017, 0.0013, R, 'cWood', 10); rod(0.017, n - 0.020, R, R, 'cPencil'); rod(n - 0.020, n - 0.010, R * 1.08, R * 1.08, 'cSteel', 12); rod(n - 0.010, n, R * 1.02, R * 0.96, 'cRubber', 12); return out;
 }
