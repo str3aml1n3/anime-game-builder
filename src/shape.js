@@ -42,7 +42,7 @@ const HUNG = new WeakMap(); export function hung(s) { if (!s?.body) return s; if
 // a higher or lower waistline: metres up at each height
 export const rise = (s, y, skirt = false) => (s?.rise ? row(s.rise, y) : 0) + (skirt && s?.high ? s.high * Math.min(1, Math.max(0, (y - 0.80) / 0.14)) : 0);      // only its upper part is drawn up, over the hips it stays as it falls
 
-// what is drawn on the face, traced as well. look = { brow: [[x, y, thick] x 3], crease: [[x, y, thick] x 3], mouth: [lower, wide, corners up], nose: [lower, shade], corner: outer eye corner further out, mole: [x, y],
+// what is drawn on the face, traced as well. look = { brow: [[x, y, thick] x 3], crease: [[x, y, thick] x 3], mouth: [lower, wide, corners up, open at rest, her left corner higher than the right], nose: [lower, shade], corner: outer eye corner further out, mole: [x, y],
 // lash: a drawn lash line running out to a tip, lidTone: colour above it (lidColor), ridge: the line on one side of the nose, from the top down,
 // wing: eye shadow at the outer corner, in the colour of the lips,
 // lens: [x, y, half width, half height, rim below, rim above; 0 above = half rims, y is their open upper edge], low: colour of the lower iris, mix: how much of it }: metres on her finished face, x from the middle, y from the eyes
@@ -57,7 +57,7 @@ export function drawn(s) {
 export function fine(x, y) { const u = Math.abs(x) - 0.0452, t = y - (1.5084 - u * u * 15); return y > 1.48 && t > 0 ? y - t * 0.50 * Math.exp(-((u / 0.021) ** 4)) : y; }
 export function features(p, s, lash = false) {
   const L = s?.look; if (!L || p.z < 0) return p;
-  if (L.mouth) { const [dy, wide, up] = L.mouth, e = (p.x / 0.036) ** 2 + ((p.y - MOUTH) / 0.0155) ** 2, f = Math.exp(-e * e); p.y += f * (dy + up * Math.min(1.5, (p.x / 0.0145) ** 2)); p.x *= 1 + (wide - 1) * f; }
+  if (L.mouth) { const [dy, wide, up, , smirk = 0] = L.mouth, e = (p.x / 0.036) ** 2 + ((p.y - MOUTH) / 0.0155) ** 2, f = Math.exp(-e * e); p.y += f * (dy + up * Math.min(1.5, (p.x / 0.0145) ** 2) + smirk * Math.max(-0.8, Math.min(1.4, p.x / 0.0145))); p.x *= 1 + (wide - 1) * f; }
   if (L.nose) { const e = (p.x / 0.018) ** 2 + ((p.y - NOSE) / 0.012) ** 2; p.y += L.nose[0] * Math.exp(-e * e); }
   if (L.corner) { const u = Math.abs(p.x) - 0.0454, v = (p.y - EYE) / (p.y > EYE ? 0.030 : 0.016), f = (lash ? sm(0.002, 0.013, u) : sm(0.009, 0.024, u)) * (1 - sm(0.026, 0.060, u)) * Math.exp(-(v ** 4)); p.x += Math.sign(p.x) * L.corner * f; if (lash) p.z += 0.30 * L.corner * f + 0.0012; }
   return p;

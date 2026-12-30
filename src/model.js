@@ -17,7 +17,8 @@ import { sm } from './garment.js';
 import { Outline } from './outline.js';
 import { Springs } from './springs.js';
 import { Stool, SEAT } from './stool.js';
-import { SIT } from './motion.js';
+import { Folder } from './folder.js';
+import { SIT, fan } from './motion.js';
 import { Skirt } from './skirt.js';
 import { cutPleats, cutFrill, hemAt, BELT } from './pleats.js';
 
@@ -72,7 +73,7 @@ class Figure {
     this.baseColliders = [{ bone: B.Head, a: C(0, 0.10, 0.0), r: 0.098, src: 'Head' }, { bone: B.Neck, a: C(0, 0.02, -0.005), r: 0.047, src: 'Neck' }];
     for (const s of ['L', 'R']) this.springs.add([B['HairSide1' + s], B['HairSide2' + s], B['HairSide3' + s]], { stiff: 70, drag: 9, gravity: 0, collide: false, tag: 'hers' });
     this.springs.add([B.Hair1, B.Hair2, B.Hair3], { stiff: 95, drag: 11, gravity: 0, collide: false, tag: 'hers' }); this.o = MIRA; this.tailor('hakama'); this.tailor('andon'); this.tailor('pleats'); this.tailor('frill'); { const g = this.parts.skirt.geometry, s = this.shapes.find((x) => x.geos.includes(g)), I = g.index.array, keep = []; for (let i = 0; i < I.length; i += 3) if ([0, 1, 2].every((k) => s.p0[I[i + k] * 3 + 1] > BELT)) keep.push(I[i], I[i + 1], I[i + 2]); for (const m of [this.parts.skirt, ...this.lines.filter((l) => l.userData.of === this.parts.skirt)]) m.geometry.setIndex(keep); }      // of the baked skirt only the belt is worn
-    this.stool = new Stool(); this.group.add(this.stool.group); this.skirt = new Skirt(this); this.hull = this.springs.outline = new Outline(this);
+    this.stool = new Stool(); this.group.add(this.stool.group); this.folder = new Folder(); this.group.add(this.folder.group); this.skirt = new Skirt(this); this.hull = this.springs.outline = new Outline(this);
   }
   // A forearm turns from the elbow to the wrist, not at one of them. Three helpers sit on the lower arm's own joint, each turned about the forearm only (applyPose sets how far),
   // and share its weights by the way along it: A at the elbow, M halfway, Z at the wrist.
@@ -282,6 +283,8 @@ class Figure {
     const { now, leg } = this, s = (leg.thigh + leg.shin) / 0.78; this.sitting = k; shared.uSeat.value = k; V1.set(0, 0, now.Hips.z - SIT.back * s + 0.035); this.stool.show(Math.min(1, k * 1.8), V1, now.UpperLegL.y - SIT.drop * s - 0.085);
     const on = k > 0.5, S = this.group.scale.x; this.skirt.seat = this.springs.seat = on ? { x: 0, z: V1.z * S, y: this.stool.high * S, r: SEAT.r * S } : null;
   }
+  // the folder in her right hand
+  hold(k) { this.folder.show(k, this.bones.HandR, fan(this.bones, 'R'), this.bones.Middle2R.position, this.group); }
   swing(dt, time, { soft = 1, wind = 0, flow = 0 } = {}) { this.group.updateWorldMatrix(true, true); this.hull.frame(); this.springs.scale = this.group.scale.x; this.springs.upright = this.group.matrixWorld; this.springs.softness = soft; this.springs.wind = wind; this.springs.step(dt, time); this.skirt.flow = flow; this.skirt.step(dt, { wind, soft, time }); this.sway(dt, { soft, wind, flow, time }); this.soften(dt); this.arms(); this.hang(dt, { soft, wind, flow, time }); }
   // the robe's sleeves: a weight at each wrist, left behind when the arm moves
   hang(dt, { soft, wind, flow, time }) {
