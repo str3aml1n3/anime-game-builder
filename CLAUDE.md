@@ -86,7 +86,7 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - Cloth offsets fade in over 1 cm from a hem; a hard step shows the mesh's triangles as teeth.
 - The model faces +Z; thigh pitch negative = forward, shin positive = back. Feet targets are offsets from the rest ankle.
 - Morph textures are cached per geometry: after changing deltas call `geometry.dispose()`.
-- A hosted artifact blocks `<a download>`: `give()` in main.js uses the `downloads` capability there.
+- A hosted artifact blocks `<a download>`: `give()` in main.js uses the `downloads` capability there. It only takes certain kinds of files: `.glb` and `.vrm` are refused, so `give()` puts them in a zip (`src/zip.js`) there.
 
 - Shorts and trousers are own meshes (`garment.js`, built once per cut, own atlas in the export); body and legs inside them are clipped by `uClip`. No lips on open edges: their outline shell came out ragged, the edge line is painted.
 - Loose tops (`tops.js`): cut from the smoothed body, short edges joined first (the frill's slivers tear otherwise). The shell carries the body's own arm weight per vertex, or bust and arm rules split its seam. Skin inside is dropped by `uHide`; the exporter's `hid()` repeats the same rule. The jacket's opening is written twice: `gap()` in tops.js, `uGap()` in paint.js.
