@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { paint, ink } from './stool.js';
 
+const LOW = -0.012;      // its upper edge lies in the bend of the fingers
 const M = new THREE.Matrix4(), Q = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
 export class Folder {
   constructor() {
@@ -11,7 +12,7 @@ export class Folder {
   // hand: the bone, fan: how its palm lies (motion.js), inside `figure`
   show(k, hand, fan, along, figure) {
     this.group.visible = k > 0.02; if (!this.group.visible) return; hand.updateWorldMatrix(true, false); M.copy(figure.matrixWorld).invert().multiply(hand.matrixWorld);
-    A.copy(along).normalize(); B.copy(fan.up).addScaledVector(A, -fan.up.dot(A)).normalize(); C.crossVectors(A, B); Q.copy(A).multiplyScalar(0.070).addScaledVector(B, -0.026);
+    A.copy(along).normalize(); B.copy(fan.up).addScaledVector(A, -fan.up.dot(A)).normalize(); C.crossVectors(A, B); Q.copy(A).multiplyScalar(LOW).addScaledVector(B, -0.026);
     this.group.position.copy(Q).applyMatrix4(M); this.group.quaternion.setFromRotationMatrix(new THREE.Matrix4().extractRotation(M).multiply(new THREE.Matrix4().makeBasis(A, B, C))); this.group.scale.setScalar(Math.min(1, k));
   }
 }
