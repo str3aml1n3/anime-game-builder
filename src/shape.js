@@ -18,12 +18,19 @@ export function faceShape(p, s, hair = false) {
 const bell = (x, w) => Math.exp(-((x / w) ** 2));
 export function form(p) {
   const { y } = p, ax = Math.abs(p.x), side = sm(0.026, 0.066, ax);
-  if (y > 1.515) { p.x *= 1 + side * 0.17 * sm(1.515, 1.572, y) * (1 - 0.8 * sm(1.572, 1.640, y)); if (p.z > 0) p.z += 0.006 * bell(y - 1.560, 0.032) * sm(0.02, 0.08, p.z); }
+  if (y > 1.515) { p.x *= 1 + side * 0.13 * sm(1.500, 1.590, y) * (1 - 0.6 * sm(1.590, 1.640, y)); if (p.z > 0) p.z += 0.006 * bell(y - 1.560, 0.032) * sm(0.02, 0.08, p.z); }
   if (y < 1.475) { const low = sm(1.475, 1.445, y); if (p.z > 0.03) p.z += 0.0055 * sm(1.440, 1.402, y) * sm(0.03, 0.08, p.z); p.y -= 0.014 * low * sm(0.018, 0.044, ax) * bell(p.z - 0.006, 0.034); }
   if (p.z > 0.05) p.z -= 0.0035 * bell(y - 1.498, 0.017) * sm(0.030, 0.006, ax);      // the root of the nose
-  if (p.z > 0.02) { const f = sm(0.02, 0.06, p.z); p.x *= 1 + f * sm(0.040, 0.062, ax) * (0.022 * bell(y - 1.468, 0.014) - 0.030 * bell(y - 1.508, 0.013)); p.z -= f * 0.0095 * Math.min(1.4, (ax / 0.060) ** 2); }      // the face is round from the side as well: cheeks forward, temples back, a dip beside the eyes
+  if (p.z > 0.02) { const f = sm(0.02, 0.06, p.z); p.x *= 1 + f * sm(0.040, 0.062, ax) * 0.022 * bell(y - 1.468, 0.014); p.z -= f * 0.0020 * Math.min(1.4, (ax / 0.060) ** 2); }
   if (ax > 0.0735 && y > 1.452 && y < 1.515 && Math.abs(p.z - 0.004) < 0.022) p.y -= 0.006 * sm(0.0735, 0.0768, ax);      // ears a little lower
   return p;
+}
+// Everybody's lower face, seen at an angle: fullest right under the eyes, then falling away to a small chin. The mesh had its fullest place beside the mouth, which read as a snout.
+// Rows: height, then how far (mm) the surface goes back at 0, 20, 30, 40 and 50 mm from the middle
+const TAPER = [[1.3950, 2, 2, 2, 2, 2], [1.4125, 3, 5, 8, 9, 9], [1.4250, 2.5, 8, 14, 14, 12], [1.4375, 2.5, 6, 11, 17, 16], [1.4500, 3, 2.5, 5, 11, 14], [1.4625, 5, 0.5, 1, 3, 6], [1.4760, 0, 0, 0, 0, 0]], ACROSS = [0, 0.020, 0.030, 0.040, 0.050];
+export function taper(p, inside = false) {
+  if (p.y > 1.476 || p.z < 0.02) return p; const ax = Math.min(0.0499, Math.abs(p.x)); let i = 0; while (ax > ACROSS[i + 1]) i++; const u = (ax - ACROSS[i]) / (ACROSS[i + 1] - ACROSS[i]), a = row(TAPER, p.y, i + 1), b = row(TAPER, p.y, i + 2), k = u * u * (3 - 2 * u);
+  p.z -= (a + (b - a) * (i ? u : k)) * 0.001 * (inside ? 1 : sm(0.03, 0.062, p.z)); return p;
 }
 // a point of body or clothes; arm = how much it belongs to the arm. Front and back have their own width, so a fuller chest does not make a broad back
 export function bodyShape(p, s, arm, low = 0) {      // low: a short loose top hangs from here down as wide as it is here
