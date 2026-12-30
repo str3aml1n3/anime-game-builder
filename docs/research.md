@@ -98,3 +98,7 @@ Asked for by the user. Posts found by web search and read through Apify; what wa
 ## 2026-12-30: VRM export
 - The VRM 1.0 specification ([vrm-c/vrm-specification](https://github.com/vrm-c/vrm-specification)) and the type definitions beside [pixiv/three-vrm](https://github.com/pixiv/three-vrm) (MIT) say what goes in the file. three-vrm only reads; [vrm-transform](https://github.com/mrxz/vrm-transform) edits files that exist. The writer (`src/vrm.js`) is own code on GLTFExporter's plugin hook; three-vrm is only used by the check.
 - Skirt colliders: a thigh capsule as thick as the thigh pushes a close skirt out at the waist, one kept clear of the whole skirt lets the thigh through in a long step. Its thickness is limited only by the part of the skirt below 30 % of the thigh.
+
+## 2026-12-30: starting and stopping
+- Searches for gait initiation and termination and for foot sliding gave papers on walk engines (e.g. [Bruderlin and Calvert 1989](https://www.cs.princeton.edu/courses/archive/spr01/cs598b/papers/bruderlin89.pdf)) and GitHub issues asking for the same thing ([aurelith #11](https://github.com/ejsadiarin/aurelith/issues/11)); search hits only, not read further, nothing copied. X gave nothing for it.
+- Own approach (`src/change.js`): keep the difference between where a foot is and where the new movement wants it, and let it shrink only while the foot is in the air. A walk starts and ends at mid-stance, where both feet are under her, so the differences stay below 5 cm.

@@ -22,8 +22,9 @@ function step(u, stride, stance, lift, toe, heel) {
   if (u < stance) { const k = u / stance, off = Math.max(0, (k - 0.62) / 0.38), hit = Math.max(0, 1 - k / 0.16); return [stride * (0.5 - k), 0, toe * ease(off) - heel * hit * hit]; }
   const k = (u - stance) / (1 - stance), z = -0.5 + k + 0.10 * sin(k * Math.PI * 2) * -1; return [stride * z, lift * sin(Math.PI * Math.pow(k, 0.85)), k < 0.45 ? toe * (1 - ease(k / 0.45)) : -heel * ease((k - 0.45) / 0.55)];
 }
+export const gaitRate = (o, run) => o.speed * (run ? 1.42 : 0.98) / Math.sqrt(o.leg / 0.78);      // strides a second
 function gait(t, o, run) {
-  const p = base(), leg = o.leg / 0.78, stride = (run ? 0.92 : 0.56) * o.stride * leg, f = o.speed * (run ? 1.42 : 0.98) / Math.sqrt(leg), u = t * f, st = run ? 0.36 : 0.60, a = u * PI2, s = sin(a + 0.6), c2 = cos(a * 2 + (run ? 2.6 : 0.9));
+  const p = base(), leg = o.leg / 0.78, stride = (run ? 0.92 : 0.56) * o.stride * leg, f = gaitRate(o, run), u = t * f, st = run ? 0.36 : 0.60, a = u * PI2, s = sin(a + 0.6), c2 = cos(a * 2 + (run ? 2.6 : 0.9));
   for (const [q, ph] of [['L', 0], ['R', 0.5]]) { const [z, y, pitch] = step(u + ph, stride, st, run ? 0.17 : 0.058, run ? 42 : 34, run ? 8 : 15), m = q === 'L' ? 1 : -1; p.feet[q] = [-m * (run ? 0.050 : 0.044), y, z + (run ? -0.03 : 0), pitch, m * 3]; }
   const w = o.sway, hop = run ? 0.026 * c2 : 0.012 * c2; p.root = [0.017 * w * cos(a - 0.5), (run ? -0.060 : -0.026) * leg + hop, run ? 0.03 : 0];
   p.e = { Hips: [run ? 8 : 2, 7 * w * cos(a), 4.2 * w * sin(a + 0.9) * -1], Spine: [run ? 4 : 0.5, -5 * w * cos(a), 3 * w * sin(a + 0.9)], Chest: [run ? 3 : -1.5, -6 * w * cos(a), 1.6 * w * sin(a + 0.9)], Neck: [0, 2 * cos(a), 0], Head: [(run ? -8 : 0) + 1.2 * c2, 3 * cos(a), 0.8 * s] };
@@ -33,8 +34,11 @@ function gait(t, o, run) {
 const raise = (p, q, s, x = 0) => { const m = q === 'R' ? 1 : -1; p.e['UpperArm' + q] = [-18, 0, m * (-34 + x)]; p.e['LowerArm' + q] = [0, m * 70, m * (-104 + 12 * s)]; p.e['Hand' + q] = [0, 0, m * 6 * s]; };
 function wave(t) { const p = idle(t), w = sin(t * 6.2); p.e.UpperArmR = [-20, 0, -30]; p.e.LowerArmR = [0, 70, -112 + 15 * w]; p.e.HandR = [0, 0, 9 * sin(t * 6.2 - 0.7)]; p.e.Head = [2, 0, 5]; p.e.Chest = [0, 0, -2]; p.hand.R = OPEN; return p; }
 // an idol routine, 16 beats: hips lead, knees bounce on every beat with the feet planted, arms change every 4 beats
-function dance(t) {
-  const p = base(), b = t * 2.1, s = sin(b * Math.PI / 2), hop = 0.5 - 0.5 * cos(b * PI2), part = Math.floor(b / 4) % 4;
+function dance(t) {      // the arms are on their way to the next figure for a beat
+  const b = t * 2.1, part = Math.floor(b / 4); let p = figure(b, part % 4); const k = ease(clamp((b - part * 4) / 1.1, 0, 1)); if (k < 1) p = blend(figure(b, (part + 3) % 4), p, k); return p;
+}
+function figure(b, part) {
+  const p = base(), s = sin(b * Math.PI / 2), hop = 0.5 - 0.5 * cos(b * PI2);
   p.root = [0.045 * s, -0.012 - 0.026 * hop, 0]; p.e = { Hips: [0, 10 * s, 3.5 * s], Spine: [0, -6 * s, -4 * s], Chest: [0, -8 * s, -3 * s], Neck: [0, 0, 0], Head: [3 * hop, 0, 5 * s] };
   for (const [q, m] of [['L', 1], ['R', -1]]) { const k = clamp(-m * s * 1.3 - 0.35, 0, 1); p.feet[q] = [m * 0.018, 0.0, 0, 24 * k, m * 8]; }
   const hip = (q) => { const m = q === 'R' ? 1 : -1; p.e['UpperArm' + q] = [24, 0, m * -14]; p.e['LowerArm' + q] = [-34, 0, m * 52]; p.hand[q] = ONHIP; }, sw = (q) => { const m = q === 'R' ? 1 : -1; p.e['UpperArm' + q] = [-16 * m * s - 10, 0, m * -4]; p.e['LowerArm' + q] = [-62 - 14 * m * s, 0, 0]; p.hand[q] = LOOSE.map((x) => x + 0.15); };

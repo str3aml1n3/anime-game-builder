@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { loadFigure } from './model.js';
 import { shared } from './paint.js';
-import { sample, blend, applyPose, MOVES } from './motion.js';
+import { sample, applyPose, MOVES } from './motion.js';
+import { Change } from './change.js';
 import { Face } from './face.js';
 import { MIRA, PRESETS, preset, surprise } from './presets.js';
 import { Panel } from './ui.js';
@@ -28,7 +29,7 @@ const app = window.app = {
   change(what, wait) { if (wait) busy(wait); this.dirty = this.dirty === 'shape' ? 'shape' : what; this.preset = ''; this.keep(); },
   load(n) { busy(`Loading ${n}…`); this.o = { ...preset(n), outline: true }; this.preset = n; this.dirty = 'shape'; this.keep(); }, surprise() { busy('Making a new character…'); this.o = { ...surprise(), outline: true }; this.preset = ''; this.dirty = 'shape'; this.keep(); },
   paste(text) { this.o = clean(JSON.parse(text)); busy('Loading…'); this.preset = ''; this.dirty = 'shape'; this.keep(); }, keep() { try { localStorage.setItem(KEY, JSON.stringify(this.o)); } catch { /* private mode: not kept */ } },
-  move(m) { if (m === this.live.move) return; from = pose; fade = 0; const far = 'jump' === m || 'jump' === this.live.move; this.live.move = m; t0 = clock; if (far && !free && view === 'body') { view = ''; setView('body'); } },
+  move(m) { if (m === this.live.move) return; const far = 'jump' === m || 'jump' === this.live.move; this.live.move = m; if (far && !free && view === 'body') { view = ''; setView('body'); } },
   onTab(n) { free = false; setView(n === 'Face' || n === 'Hair' ? 'face' : 'body'); if (bones) bones.visible = n === 'Rig'; },
   neural: new NeuralCloth((text, off) => { app.neuralNote = text; const n = $('neural-note'), t = $('t-neural'); if (n) n.textContent = text; if (off && t) t.checked = false; }), neuralNote: '',
   async exportGLB() { const { exportGLB } = await import('./exporter.js'); const buf = await this.neural.without(() => exportGLB(fig, r, { ...this.live, name: this.o.name })); await give(this.o.name, 'glb', new Blob([buf], { type: 'model/gltf-binary' })); return `Saved ${(buf.byteLength / 1048576).toFixed(1)} MB with bones, nine face shapes and four movements.`; },
@@ -56,12 +57,12 @@ function setView(v) { if (v === view && goal.on === 0) return; view = v; const a
 new ResizeObserver(() => { size(); const v = view; view = ''; setView(v); }).observe(stage);
 let free = false; ctl.addEventListener('start', () => { goal.on = 0; free = true; });
 
-let clock = 0, last = 0, t0 = 0, pose = null, from = null, fade = 1, blushNow = 0; const dir = new THREE.Vector3();
+const change = new Change(); let clock = 0, last = 0, pose = null, blushNow = 0; const dir = new THREE.Vector3();
 function frame(now) {
   const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now; clock += dt; if (!fig) return;
   if (wait > 0) wait--; else if (wait === 0 && !app.dirty) { wait = -1; $('busy').classList.remove('on'); }
   if (app.dirty && wait <= 0) { app.neural.stop(); fig.apply(app.o, app.dirty === 'color' ? 'color' : 'all'); app.dirty = null; if (!free) { const v = view; view = ''; setView(v); } }
-  const o = { ...app.live, leg: fig.leg.thigh + fig.leg.shin }, t = still ?? clock - t0; pose = sample(app.live.move, t, o); if (from && fade < 1 && still === null) { fade = Math.min(1, fade + dt / (pose.seat || from.seat ? 0.75 : 0.38)); pose = blend(from, pose, fade * fade * (3 - 2 * fade)); }
+  const o = { ...app.live, leg: fig.leg.thigh + fig.leg.shin }, t = still ?? clock; pose = still === null ? change.step(dt, o) : sample(app.live.move, still, o);
   // her head follows her eyes a little (gaze.js); turning it further tips it slightly
   const eyeDt = still === null ? dt : null, turn = gaze.turn(fig, cam, clock, eyeDt, app.live), x = { ...app.live.joints }; for (const [n, k] of [['Neck', 0.35], ['Head', 0.65]]) x[n] = [(x[n]?.[0] || 0) - turn[1] * k, (x[n]?.[1] || 0) + turn[0] * k, (x[n]?.[2] || 0) - (eyeDt === null ? 0 : turn[0] * 0.06)];
   applyPose(fig, pose, x); fig.seat(pose.seat || 0); if (still === null || app.settle) for (let i = 0; i < (app.settle || 1); i++) fig.swing(still === null ? dt : 0.02, clock, { soft: app.live.soft, wind: app.live.wind * 3, flow: pose.flow });
