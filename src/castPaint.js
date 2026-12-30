@@ -48,8 +48,11 @@ vec3 castTop(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
   float pk = f * tor * band(ax, 0.062, 0.118); line = max(line, pk * (band(up, 0.082, 0.0835) + band(up, 0.064, 0.0653))); line = max(line, f * tor * band(up, 0.0640, 0.0835) * (band(ax, 0.0607, 0.062) + band(ax, 0.118, 0.1193)));
   line = max(line, f * tor * band(ax, 0.0760, 0.0772) * band(y, 0.985, 1.19) * 0.7); line = max(line, (1.0 - f) * tor * max(band(ax, 0.0, 0.0008) * step(y, 1.33), band(ax, 0.070, 0.0714) * step(y, 1.25)));
   float bt = length(vec2((atan(ax, r.z) - 0.985) * 0.17, y - 1.045)); /* by the way round her: the mark of the edge is squeezed where the front is drawn out */ line = max(line, f * tor * step(0.0, r.x) * band(bt, 0.0052, 0.0066)); if (f * tor * step(0.0, r.x) * step(bt, 0.0052) > 0.5) col = b * 0.42;
-  if (lk.x > 0.5) line = max(line, step(0.0, -n.z) * 0.0 + band(h, 0.0260, 0.0272) * 0.6);
-  return toL(mix(mix(col, d, clamp(line, 0.0, 1.0)), ink, 1.0 - smoothstep(0.0012, 0.0018, h))); }
+  if (lk.x > 0.5) { line = max(line, band(h, 0.0260, 0.0272) * 0.6);
+    // drawn folds of the sleeve: they run together in the crook of the elbow, one more below the shoulder; none on the outside
+    vec2 w = vec2(ax, y) - vec2(0.126, 1.316), q = vec2(dot(w, vec2(0.9060, 0.4234)), dot(w, vec2(0.4234, -0.9060))); float g = r.x < 0.0 ? 0.006 : 0.0, k;
+    k = max(max(stroke(vec3[3](vec3(-0.0600, 0.214, 0.004), vec3(-0.0260, 0.206, 0.0034), vec3(0.0120, 0.178 - g, 0.0002)), q), stroke(vec3[3](vec3(-0.0600, 0.226, 0.0042), vec3(-0.0200, 0.230, 0.0036), vec3(0.0280, 0.224 + g, 0.0002)), q)), max(stroke(vec3[3](vec3(-0.0600, 0.238, 0.0038), vec3(-0.0300, 0.252, 0.003), vec3(0.0020, 0.276 + g, 0.0002)), q), 0.8 * stroke(vec3[3](vec3(-0.0550, 0.066, 0.0036), vec3(-0.0260, 0.088, 0.0028), vec3(-0.0020, 0.126 + g, 0.0002)), q))) * smoothstep(0.034, 0.020, q.x); line = max(line, k * uTone); }
+  return toL(mix(mix(col, d, clamp(line, 0.0, 1.0)), ink, (1.0 - smoothstep(0.0012, 0.0018, h)) * (1.0 - f * tor * smoothstep(1.015, 1.035, y)))); }      // above the hem the lapel covers the edge: its line, drawn out by the cloth, looked out from under it
 
 // the wave pattern of a haori: rows of scales made of rings, each row half a step aside and in front of the one above. keep(cell) decides where the pattern ends, always between two scales
 float waves(vec2 p, float R, float top, float cuff) {      // cuff: p is a place on the hanging sleeve in the rest pose, the pattern fills its lower corner

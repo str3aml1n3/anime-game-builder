@@ -1,7 +1,7 @@
 // A character: Mira's drawn mesh (assets/models/mira.glb) as the base, re-proportioned on its own skeleton, dressed and painted by rule.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { skinGrid, settle, hangOpen } from './fit.js';
+import { SPAN, span, skinGrid, settle, hangOpen } from './fit.js';
 import { KIND, PART_KIND, TOPS, LEGS, BOTTOMS, shared, toonMaterial, lineMaterial, clothOffset } from './paint.js';
 import { build, extra, snug, UP } from './hair.js'; import { row, form, taper, cheek, evenEdge, legShape, trunk, faceShape, bodyShape, hung as hungShape, rise, drawn, features, fine } from './shape.js';
 import { MIRA } from './presets.js';
@@ -225,6 +225,7 @@ class Figure {
         if (oh) { const a = s.morph[this.parts.head.morphTargetDictionary.Round].a; for (let k = 0; k < p0.length; k += 3) { const x = p0[k], y = p0[k + 1] - 1.4409, e = (x / 0.021) ** 2 + (y / 0.011) ** 2; if (p0[k + 2] < 0.04 || e > 6) continue; const f = Math.exp(-e * e * 0.5); a.array[k] -= x * f * 0.36; if (a.array[k + 1] > -0.001) a.array[k + 1] += 0.0100 * f * Math.max(0, 1 - (x / 0.0165) ** 4); } }
         for (const g of s.geos) g.dispose(); }   // morph textures are rebuilt from the new deltas
     }
+    if (SPAN[o.top]) for (const s of this.shapes) if (s.part.includes('body')) span(s, SPAN[o.top], o.top === 'cami' ? 0.85 : 0.6);
     { const g = this.parts.head.geometry, s = this.shapes.find((x) => x.geos.includes(g)), E = this.parts.eyes.geometry.index.array; let a = 9, b = 0; for (const i of E) { const y = s.pos.array[i * 3 + 1]; a = Math.min(a, y); b = Math.max(b, y); } evenEdge(s.pos.array, g.index.array, (a + b) / 2, (i) => s.part[i] === 'head' || s.part[i] === 'mouth'); }
     yield; if (this.parts.skirt.visible || robed(o)) this.follow(hung);
     // loose tops and shorts are lifted off the skin where the new proportions pushed it through
