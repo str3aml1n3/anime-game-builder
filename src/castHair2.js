@@ -44,12 +44,12 @@ export function vivFront(k, out, L = 1) {
 
 // drawn back over the head and down to a knot behind her left ear, one broad band under all of it
 export function gathered(k, me, out, wide = 1, thick = 1, soft = false) {      // soft: the hair drawn round from her right starts thin, under the locks in front
-  const { over, lock } = k;
-  for (let i = 0; i < 11; i++) { const t = i / 10; out.push(lock(over([[36 + 224 * t, 84, 0.004], [72 + 158 * t, 56, 0.002], [108 + 84 * t, 20, 0.012], [134 + 18 * t, -14, 0.010], [138, -34, 0.006]], 16), 0.0235, 0.008, 0, { seed: i, even: true })); }
-  for (let i = 0; i < 8; i++) out.push(lock(over([[soft ? 292 - i * 3 : 300 - i * 3, 62 - i * 11, soft ? -0.012 : 0.000], [250, 42 - i * 9, soft ? 0.003 : 0.006], [200, 8 - i * 5, 0.010], [148, -26 - i * 1.5, 0.006]], 18), 0.0210, 0.008, 0, { seed: i + 20, even: true, ...(soft ? { widths: (t) => 0.10 + 0.90 * Math.min(1, t * 2.6) } : {}) }));
+  const { over, lock } = k, tail = (t) => 1 - 0.72 * Math.max(0, (t - 0.78) / 0.22) ** 1.5;      // narrows into the tie, a blunt end stood out above it
+  for (let i = 0; i < 11; i++) { const t = i / 10; out.push(lock(over([[36 + 224 * t, 84, 0.004], [72 + 158 * t, 56, 0.002], [108 + 84 * t, 20, 0.012], [134 + 18 * t, -14, 0.010], [138, -34, soft ? 0.009 : 0.006]], soft ? 34 : 16), 0.0235, 0.008, 0, { seed: i, even: true, ...(soft ? { widths: (t) => (1 - 0.45 * t) * tail(t) } : {}) })); }
+  for (let i = 0; i < 8; i++) out.push(lock(over([[soft ? 292 - i * 3 : 300 - i * 3, 62 - i * 11, soft ? -0.012 : 0.000], [250, 42 - i * 9, soft ? 0.003 : 0.006], [200, 8 - i * 5, soft ? 0.008 - i * 0.0012 : 0.010], [148, -26 - i * 1.5, soft ? 0.004 - i * 0.0012 : 0.006]], soft ? 34 : 18), 0.0210, 0.008, 0, { seed: i + 20, even: true, ...(soft ? { widths: (t) => (0.10 + 0.90 * Math.min(1, t * 2.6)) * tail(t) } : {}) }));
   // the hairline at the nape: bands that lie one under the other, each lower and closer to the neck, all gathered into the knot
   for (let i = 0; i < 4; i++) { const c = [1, 0.95, 0.88, 0.79][i], d = [0, -9, -18, -26][i], m = (x, y, w, z) => [x * c * (x < 0 ? wide : 1), y + d * (x > 40 ? 0.4 : 1), w * thick * [1, 0.9, 0.8, 0.6][i], z * (z < 0 ? c : 1)];
-    out.push(traced(k, me, [m(-84, -22, 3, 8 - i * 8), m(-86, -33, 9, -22 - i * 4), m(-64, -42, 11, -58), m(-20, -46, 11, -82), m(30, -48, 10, -80), [62, -56 + d * 0.2, 5, -60]].slice(soft ? 1 : 0).map((q, j) => soft && !j ? [q[0], q[1], 1, q[3]] : q), 0, { seed: 33 + i, h: 0.005 })); }
+    out.push(traced(k, me, [m(-84, -22, 3, 8 - i * 8), m(-86, -33, 9, -22 - i * 4), m(-64, -42, 11, -58), m(-20, -46, 11, -82), m(30, -48, 10, -80), soft ? [84, -52 + d * 0.15, 5, -56] : [62, -56 + d * 0.2, 5, -60]].slice(soft ? 1 : 0).map((q, j) => soft && !j ? [q[0], q[1], 1, q[3]] : q), 0, { seed: 33 + i, h: 0.005 })); }
 }
 // broad segments from where the hair goes in, round to the lower end
 function bun(k, me, out, c, r, n = 10, turn = 0.7) {

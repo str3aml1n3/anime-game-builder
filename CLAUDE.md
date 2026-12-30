@@ -98,6 +98,8 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - A skirt that is longer behind must be placed by its height after the drop (`place()` in hakama.js), or the white one under it comes through.
 - `andon` = the shrine skirt with fine pleats, knee-long, longer behind (`FINE` in hakama.js). `tabi` = socks with a split toe.
 - Necklace (`necklace.js`): measured on whatever cloth is worn, rope bound to the chest, pendant on springs without collision. Its meshes go with the hair's (`hang2()` in model.js), so export and disposal need nothing extra. A new colour key needs `tieMaterial` and `extraMat`.
+- Hair ties (hair.js): `cloth` = gathered scrunchie round the given axis, `cord` = two thin turns carried by the springs of the lock it names; the lock is pinched where it is tied. Never paint a tie on the locks by height: each lock is cut elsewhere, it read as a chequered scrap. A ring's colour key is in `geometry.userData.color` (also for the export).
+- Drawn-back hair (`gathered()`): locks that end at the same depth flicker through each other in rows of scraps; give each its own depth.
 - A hair tie with `follow` rides on the tip bone of the braid beside it.
 - `tieMaterial` shares every shared uniform, `uCap` too: the exporter's nape rule may only ask the part `cap` (it silently dropped all ties and necklaces from saved files).
 - Pieces with their own atlas must not overlap in UV: it only shows in the export (`tools/check/export.js`), as specks.
