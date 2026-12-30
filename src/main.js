@@ -60,10 +60,10 @@ function frame(now) {
   const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now; clock += dt; if (!fig) return;
   if (wait > 0) wait--; else if (wait === 0 && !app.dirty) { wait = -1; $('busy').classList.remove('on'); }
   if (app.dirty && wait <= 0) { app.neural.stop(); fig.apply(app.o, app.dirty === 'color' ? 'color' : 'all'); app.dirty = null; if (!free) { const v = view; view = ''; setView(v); } }
-  const o = { ...app.live, leg: fig.leg.thigh + fig.leg.shin }, t = still ?? clock - t0; pose = sample(app.live.move, t, o); if (from && fade < 1 && still === null) { fade = Math.min(1, fade + dt / 0.38); pose = blend(from, pose, fade * fade * (3 - 2 * fade)); }
+  const o = { ...app.live, leg: fig.leg.thigh + fig.leg.shin }, t = still ?? clock - t0; pose = sample(app.live.move, t, o); if (from && fade < 1 && still === null) { fade = Math.min(1, fade + dt / (pose.seat || from.seat ? 0.75 : 0.38)); pose = blend(from, pose, fade * fade * (3 - 2 * fade)); }
   // her head follows her eyes a little (gaze.js); turning it further tips it slightly
   const eyeDt = still === null ? dt : null, turn = gaze.turn(fig, cam, clock, eyeDt, app.live), x = { ...app.live.joints }; for (const [n, k] of [['Neck', 0.35], ['Head', 0.65]]) x[n] = [(x[n]?.[0] || 0) - turn[1] * k, (x[n]?.[1] || 0) + turn[0] * k, (x[n]?.[2] || 0) - (eyeDt === null ? 0 : turn[0] * 0.06)];
-  applyPose(fig, pose, x); if (still === null || app.settle) for (let i = 0; i < (app.settle || 1); i++) fig.swing(still === null ? dt : 0.02, clock, { soft: app.live.soft, wind: app.live.wind * 3, flow: pose.flow });
+  applyPose(fig, pose, x); fig.seat(pose.seat || 0); if (still === null || app.settle) for (let i = 0; i < (app.settle || 1); i++) fig.swing(still === null ? dt : 0.02, clock, { soft: app.live.soft, wind: app.live.wind * 3, flow: pose.flow });
   if (still === null) app.neural.frame(fig, scene, dt, { flow: pose.flow, wind: app.live.wind });
   const eye = gaze.update(fig, eyeDt); shared.uLook.value.set(eye.x, eye.y);
   blushNow = face.update(fig, clock, still === null ? dt : null, { lid: eye.lid, wink: eye.blink, mood: app.live.mood, talk: app.live.talk, custom: app.live.custom, lids: app.o.lids, extra: app.live.mood === 'neutral' ? pose.mood : null }); shared.uBlush.value = blushNow;
