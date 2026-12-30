@@ -249,7 +249,8 @@ export const PAINT_GLSL = FUNCS;
 export const LIGHT_GLSL = /* glsl */`
 uniform vec3 uLight; uniform float uShade, uPass, uCast, uShadowPx; uniform mat4 uCastM; uniform vec3 uFace; uniform highp sampler2D tCast;
 float clearOf(vec3 p, vec3 n, float face) {      // 1 = nothing between this point and the light
-  if (uCast < 0.5) return 1.0; vec3 q = (uCastM * vec4(p + n * 0.006 + uLight * mix(0.004, 0.020, face), 1.0)).xyz; if (min(q.x, q.y) < 0.0 || max(q.x, q.y) > 1.0) return 1.0;
+  if (uCast < 0.5) return 1.0; float pit = uKind == 11 ? 0.030 * (1.0 - smoothstep(0.045, 0.080, length((vec3(abs(vRest.x), vRest.yz) - vec3(0.122, 1.190, 0.02)) * vec3(1.0, 0.6, 0.6)))) : 0.0;      // where sleeve and side meet, cloth that nearly touches leaves only scraps
+  vec3 q = (uCastM * vec4(p + n * 0.006 + uLight * (mix(0.004, 0.020, face) + pit), 1.0)).xyz; if (min(q.x, q.y) < 0.0 || max(q.x, q.y) > 1.0) return 1.0;
   if (face > 0.5 && face < 1.5) {      // a face: the edge is evened out over 6 mm, so tips of hair throw a few calm shapes there and no scraps
     float px = max(uShadowPx, 1.0 / 1024.0), s = 0.0, m = 0.0; vec2 g = q.xy / px - 0.5, f = fract(g), c = (floor(g) + 0.5) * px;
     for (int y = -2; y < 4; y++) for (int x = -2; x < 4; x++) { vec2 d = vec2(float(x), float(y)) - f; float w = max(0.0, 1.0 - dot(d, d) / 9.0); w *= w; m += w; s += w * step(q.z - 0.0012, texture2D(tCast, c + vec2(float(x), float(y)) * px).r); }

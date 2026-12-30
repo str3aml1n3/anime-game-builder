@@ -82,3 +82,6 @@ Asked for by the user. Posts found by web search and read through Apify; what wa
 
 ## 2026-12-30: ragged shade on cloth
 - Usual practice for toon shading is to give the mesh smoother normals than its surface has (transferred from a simple shape or blurred). Known technique, no source read or code copied; ours blurs over the garment's own mesh.
+
+## 2026-12-30: rounder cloth
+- Curved point-normal triangles (Vlachos et al. 2001, "Curved PN Triangles") put new corners on the curve given by the normals at an edge's two ends; Taubin smoothing (1995) evens out without shrinking. Written from memory of the methods, no code copied.
