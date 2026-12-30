@@ -9,7 +9,7 @@ import { CUTS, cutOf, cutBottoms } from './garment.js';
 import { cutPencil, glasses, PENCIL } from './castWear.js';
 import { STYLES, topName, hemOf, cutting } from './tops.js';
 import { cutSoles } from './soles.js';
-import { SHOE, flatY, cutShoes } from './shoes.js';
+import { SHOE, flatY, cutShoes, onAnkle } from './shoes.js';
 import { FOOT, SOLE, STRAPS, cutSandals } from './sandals.js';
 import { HAKAMA, cutHakama } from './hakama.js';
 import { necklace } from './necklace.js';
@@ -208,6 +208,7 @@ class Figure {
         else if (!own?.body && o.top !== 'hers' && (pt === 'body' || pt.includes('-') || pt === 'trousers' || pt === 'shorts' || pt === 'hoops' || pt === 'pencil' || pt === 'midi' || pt.startsWith('leg'))) { trunk(v.set(x, y, z), arm[i]); x = v.x; z = v.z; }
         if (pt.startsWith('leg') && o.legs !== 'boots' && o.legs !== 'knee') { legShape(v.set(x, y, z)); x = v.x; z = v.z; }
         if (own && !onHead && (pt === 'body' || pt.includes('-') || pt === 'trousers' || pt === 'shorts' || pt === 'hoops' || pt === 'pencil' || pt === 'midi' || pt.startsWith('leg'))) { bodyShape(v.set(x, y, z), pt.startsWith('blazer') || pt.startsWith('cardigan') ? hungShape(own) : own, arm[i], pt.startsWith('boxy') ? 1.115 : 0); const f = !pt.startsWith('leg') ? 1 : o.bottom === 'trousers' ? sm(0.086, 0.108, y) : sm(0.105, 0.19, y); x += (v.x - x) * f; y += (v.y - y) * f; z += (v.z - z) * f; }      // the ankle keeps the size the shoes were made for
+        if (y < 0.30 && pt.startsWith('leg') && o.legs !== 'boots' && o.legs !== 'knee') { v.set(x, y, z); w.set(nx, ny, nz); if (onAnkle(v, w, o.flat)) { x = v.x; z = v.z; nx = w.x; ny = w.y; nz = w.z; } }
         if ((pt === 'hakama' || pt === 'andon') && y < skirtTop) { const t = skirtTop - y, r = 1 + (o.skirtFlare - 1) * Math.min(1, t / 0.25); y = skirtTop - t * o.skirtLength; x *= r; z = 0.028 + (z - 0.028) * r; }
         if (own && (pt === 'skirt' || pt === 'pleats' || pt === 'frill' || pt === 'hakama' || pt === 'andon' || pt === 'andon')) y += rise(own, y, true);
         if (pt === 'skirt' || pt === 'pleats' || pt === 'frill' || pt === 'hakama' || pt === 'andon' || (pt === 'charms' && y > 0.90 && y < 1.04)) hung.push(s, i, x, y, z);

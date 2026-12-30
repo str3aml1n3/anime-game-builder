@@ -48,7 +48,7 @@ float glint(vec3 n, vec3 e, float p) { return pow(max(dot(n, normalize(uLight + 
 // c = shaded colour, base = its own colour, n = normal, e = towards the eye
 vec3 finish(vec3 c, vec3 base, vec3 n, vec3 e, vec3 raw) {
   float hair = uKind == 1 || uKind == 4 ? 1.0 : 0.0, f = (1.0 - max(dot(n, e), 0.0)) * smoothstep(-0.30, -0.04, dot(n, e))/* not on the inside of an open jacket */, sh = 1.0 - gLit, lum = dot(base, vec3(0.2126, 0.7152, 0.0722)); vec3 was = c;
-  bool own = uKind == 0 || uKind == 6 || uKind == 7 || uKind == 5; float skin = own ? smoothstep(0.02, 0.10, base.r - base.b) * smoothstep(0.35, 0.60, lum) : 0.0;
+  bool foot = uKind == 12 && vLock.x > 2.5 && vLock.x < 3.5, own = uKind == 0 || uKind == 6 || uKind == 7 || uKind == 5 || foot; float skin = own ? smoothstep(0.02, 0.10, base.r - base.b) * smoothstep(0.35, 0.60, lum) : 0.0;
   c *= mix(vec3(1.0), cAir, 0.25 + 0.75 * sh);      // the place colours her, most of all where the light does not reach
   if (skin > 0.0) {      // light goes a little way into skin: red where light turns into shade, and thin parts (ears, fingers) glow at their edge
     float edge = 4.0 * gLit * sh, thin = uKind == 6 ? 1.0 : uKind == 7 ? smoothstep(0.066, 0.074, abs(vRest.x)) : 0.35;
@@ -62,7 +62,7 @@ vec3 finish(vec3 c, vec3 base, vec3 n, vec3 e, vec3 raw) {
   if (hair > 0.5) {      // a soft gleam that runs over the hair as she or the camera turns, on top of the drawn belt of light
     vec3 t = normalize(vec3(0.0, -1.0, 0.0) + n * n.y), h = normalize(uLight + e); float s = dot(t, h), k = pow(sqrt(max(0.0, 1.0 - s * s)), 70.0) * smoothstep(0.0, 0.35, dot(n, h)), a = atan(vRest.x, vRest.z - 0.01); float line = 0.55 + 0.45 * sin(a * 63.0 + sin(a * 23.0) * 2.0);
     c += (base * 0.75 + 0.06) * k * line * gLit * 0.30; }
-  if (uKind == 12 || uKind == 13 || uKind == 5 && skin < 0.5 && uLeg == 0) c += (base * 0.5 + 0.10) * smoothstep(0.35, 0.75, glint(n, e, 34.0)) * (0.25 + 0.75 * gLit) * 0.55;      // leather
+  if (uKind == 12 && !foot || uKind == 13 || uKind == 5 && skin < 0.5 && uLeg == 0) c += (base * 0.5 + 0.10) * smoothstep(0.35, 0.75, glint(n, e, 34.0)) * (0.25 + 0.75 * gLit) * 0.55;      // leather
   if (uKind == 3 || uKind == 13) { float gold = smoothstep(0.985, 0.996, dot(normalize(base + 1e-4), normalize(cGold))) * smoothstep(0.05, 0.12, base.r - base.b); vec3 r = reflect(-e, n); float sky = smoothstep(-0.10, 0.05, r.y) * (1.0 - smoothstep(0.30, 0.75, r.y)); c = mix(c, c * (0.72 + 0.55 * sky) + vec3(1.0, 0.92, 0.70) * smoothstep(0.45, 0.8, glint(n, e, 40.0)) * 0.7, gold); }      // metal mirrors a bright band above the horizon
   // hair takes the edge of each strand: its light is worked out as one sheet, and along that the rim washed whole strands out
   // light from behind: a crisp edge, brighter towards the top and on the side away from the room's light
