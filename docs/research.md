@@ -130,3 +130,6 @@ Two searches (outlines on collars, blazers from behind on X) gave little that ap
 
 ### 2026-12-31, lapels
 [Anatomy of a suit jacket](https://www.gentlemansgazette.com/the-anatomy-suit-jacket/) and [lapel types](https://enzocustom.com/journal/the-peak-notch-shawl-lapel): the notch belongs near the collarbone, the lapel's tip is a corner and its outer edge runs nearly straight down to the button. Ours sat 3 cm too low with a round tip. For faces at an angle, [ruki on X](https://x.com/rukikuri/status/1224022213600272385) favours front to 3/4 and mends the rest with shape keys, as `cheek()` and `evenEdge()` do here.
+
+### 2026-12-31, hair ties
+No new search. Read off Dona's drawing: two thin white turns of cord just above the shirt's hem, pinching the tail, and a puffed teal scrunchie behind the ear. Own code (`cord()`, `scrunchie()` in hair.js).
