@@ -85,3 +85,7 @@ Asked for by the user. Posts found by web search and read through Apify; what wa
 
 ## 2026-12-30: rounder cloth
 - Curved point-normal triangles (Vlachos et al. 2001, "Curved PN Triangles") put new corners on the curve given by the normals at an edge's two ends; Taubin smoothing (1995) evens out without shrinking. Written from memory of the methods, no code copied.
+
+## 2026-12-30: jump and turn
+- X: a list of the usual principles (anticipation, arcs, follow through) at <https://x.com/AdhamDannaway/status/1643636379782377472>; the jump follows them: crouch with the arms back, a free flight at real gravity, a landing that gives way, arms last.
+- GitHub search for stepping on the spot in three.js gave mostly toy walkers, e.g. <https://github.com/andreaint/walkToy> and <https://github.com/loooog/mannequin.js>; not read further, no code used. Ours plants each foot at a heading and steps 45 degrees at a time.

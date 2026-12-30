@@ -14,7 +14,7 @@ python3 -m http.server 8130      # then open http://localhost:8130/
 | Face | Nine expressions, talking, ten fine-tune sliders, eye size, jaw, eye colour |
 | Hair | Seven styles × five fringes, length, volume, colour with tips |
 | Clothes | Five tops, four bottoms, six leg styles, gloves, bow, braces, crown, colours |
-| Move | Idle, walk, run, dance, wave, cheer, pose; speed, stride, hip sway, hair softness, wind |
+| Move | Idle, walk, run, dance, wave, cheer, jump, turn, pose; speed, stride, hip sway, hair softness, wind |
 | Rig | Shows the bones; turn any joint on top of the movement |
 | Save | GLB (skeleton, nine face shapes, four clips, baked textures), picture, settings as text |
 

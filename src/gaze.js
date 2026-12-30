@@ -6,7 +6,7 @@ const Q = new THREE.Quaternion(), D = new THREE.Vector3(), H = new THREE.Vector3
 export const RANGE = { yaw: 30, pitch: 18, x: 0.0080, y: 0.0040 };      // degrees the eyes turn, and how far that moves the iris (metres, rest space)
 const REACH = 56;                                                      // further round than this she cannot see you: head and eyes together do not get there
 // how likely each is next: you, ahead, aside; and a factor on how long she stays with you
-const HABIT = { idle: [0.36, 0.30, 0.34, 1], walk: [0.26, 0.48, 0.26, 0.8], run: [0.16, 0.68, 0.16, 0.6], wave: [0.80, 0.08, 0.12, 1.5], cheer: [0.55, 0.25, 0.20, 1], dance: [0.40, 0.30, 0.30, 0.9] };
+const HABIT = { idle: [0.36, 0.30, 0.34, 1], walk: [0.26, 0.48, 0.26, 0.8], run: [0.16, 0.68, 0.16, 0.6], wave: [0.80, 0.08, 0.12, 1.5], cheer: [0.55, 0.25, 0.20, 1], jump: [0.45, 0.45, 0.10, 1], turn: [0.50, 0.42, 0.08, 1], dance: [0.40, 0.30, 0.30, 0.9] };
 export class Gaze {
   constructor() { this.kind = 'you'; this.until = 1.6; this.at = [0, 0]; this.from = [0, 0]; this.now = [0, 0]; this.p = 1; this.len = 0.05; this.tiny = [0, 0]; this.next = 0.6; this.share = 0.5; this.head = [0, 0]; this.v = [0, 0]; this.you = [0, 0]; this.seen = true; this.blink = false; }
   jump(size) { this.from = [...this.now]; this.p = 0; this.len = 0.025 + 0.0024 * size; }
@@ -22,7 +22,7 @@ export class Gaze {
   // where her head wants to be turned, on top of the movement: [yaw, pitch] in degrees; call before the pose is laid on the bones
   turn(fig, cam, t, dt, live) {
     const j = ['Neck', 'Head'].reduce((s, n) => [s[0] + (live.joints[n]?.[1] || 0), s[1] - (live.joints[n]?.[0] || 0)], [0, 0]); this.base = j;
-    fig.bones.Head.getWorldPosition(H); H.y += 0.06; D.copy(cam.position).sub(H); this.you = [Math.atan2(D.x, D.z) * DEG, Math.atan2(D.y, Math.hypot(D.x, D.z)) * DEG]; this.seen = Math.abs(this.you[0] - j[0]) < REACH; this.blink = false;
+    fig.bones.Head.getWorldPosition(H); H.y += 0.06; D.copy(cam.position).sub(H); this.you = [((Math.atan2(D.x, D.z) * DEG - (fig.heading || 0)) % 360 + 540) % 360 - 180, Math.atan2(D.y, Math.hypot(D.x, D.z)) * DEG]; this.seen = Math.abs(this.you[0] - j[0]) < REACH; this.blink = false;
     if (dt === null) { this.head = [Math.abs(this.you[0]) > 105 ? 0 : clamp(this.you[0] * 0.5, 22), 0]; return this.head; }      // a still picture: at you
     if (t > this.until || (this.kind === 'you' && !this.seen)) { const was = this.goal(); this.pick(t, live); const to = this.goal(), size = Math.hypot(to[0] - was[0], to[1] - was[1]); this.jump(size); this.blink = R() < (size > 28 ? 0.6 : size > 14 ? 0.3 : 0.06); }
     else if (t > this.next) {                                          // the small ones: between your eyes and mouth, or round what she looks at; at times two or three in a row
@@ -35,7 +35,7 @@ export class Gaze {
   // after the pose: { x, y } iris offset, lid = how far the lids sink, blink = blink now
   update(fig, dt) {
     const to = dt === null ? this.you : this.goal(); if (dt === null) this.now = [...to]; else { this.p = Math.min(1, this.p + dt / this.len); const k = this.p * this.p * (3 - 2 * this.p); this.now = [0, 1].map((i) => this.from[i] + (to[i] - this.from[i]) * k); }
-    const [a, b] = this.now.map((x) => x / DEG); D.set(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)).applyQuaternion(fig.bones.Head.getWorldQuaternion(Q).invert()); let yaw = Math.atan2(D.x, D.z) * DEG, pitch = Math.atan2(D.y, Math.hypot(D.x, D.z)) * DEG;
+    const [a, b] = [this.now[0] + (fig.heading || 0), this.now[1]].map((x) => x / DEG); D.set(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)).applyQuaternion(fig.bones.Head.getWorldQuaternion(Q).invert()); let yaw = Math.atan2(D.x, D.z) * DEG, pitch = Math.atan2(D.y, Math.hypot(D.x, D.z)) * DEG;
     if (Math.abs(yaw) > 75) yaw = pitch = 0; yaw = clamp(yaw, RANGE.yaw); pitch = clamp(pitch, RANGE.pitch); this.eye = [yaw, pitch];
     return { x: yaw / RANGE.yaw * RANGE.x, y: pitch / RANGE.pitch * RANGE.y, lid: Math.max(0, -pitch / RANGE.pitch) * 0.22, blink: this.blink };
   }

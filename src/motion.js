@@ -5,7 +5,7 @@ const D = Math.PI / 180, sin = Math.sin, cos = Math.cos, PI2 = Math.PI * 2, clam
 const FINGERS = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'], BEND = [[34, 52, 62], [82, 110, 70], [86, 112, 72], [88, 112, 72], [90, 110, 70]], MEET = [0, 3, 0, -5, -10];      // degrees at a full fist; how far the closing fingers lean towards the middle of the palm
 // A hand is five curls (thumb to little finger, 0 open to 1 fist) and optionally how far the fingers are spread. At rest the little finger is always the most bent.
 const REST = [0.16, 0.13, 0.2, 0.28, 0.36], FIST = [0.94, 0.95, 0.98, 1, 1], LOOSE = [0.45, 0.5, 0.58, 0.67, 0.75], OPEN = [0, 0.02, 0.04, 0.08, 0.12, 1], PEACE = [0.98, 0.02, 0.05, 1, 1, 1.3], ONHIP = [0.1, 0.2, 0.26, 0.34, 0.42];
-export const MOVES = ['idle', 'walk', 'run', 'dance', 'wave', 'cheer', 'pose'];
+export const MOVES = ['idle', 'walk', 'run', 'dance', 'wave', 'cheer', 'jump', 'turn', 'pose'];
 
 const base = () => ({ e: {}, root: [0, 0, 0], lag: { L: 0, R: 0 }, hand: { L: REST, R: REST }, feet: { L: [0, 0, 0, 0, 0], R: [0, 0, 0, 0, 0] } });      // foot: x, lift, z, pitch, yaw
 const both = (p, n, f) => { p.e[n + 'L'] = f(1); p.e[n + 'R'] = f(-1); };
@@ -50,7 +50,37 @@ function pose(t) {      // hand on the hip, weight on one leg, a peace sign
   const p = idle(t), b = sin(t * 1.7); p.root = [0.034, -0.012 - 0.002 * b, 0]; p.e.Hips = [0, -8, -5]; p.e.Spine = [0, 3, 6]; p.e.Chest = [-1 - b, 3, 3]; p.e.Head = [2, 4, -7]; p.e.UpperArmL = [26, 0, 16]; p.e.LowerArmL = [-36, 0, -54]; p.hand.L = ONHIP;
   p.e.UpperArmR = [-34, 0, -8]; p.e.LowerArmR = [-10, 66, -128]; p.e.HandR = [0, 0, -4 + b]; p.hand.R = PEACE; p.feet.R = [-0.03, 0.0, 0.055, 16, -16]; p.feet.L = [0, 0, -0.01, 0, 8]; return p;
 }
-const MAKE = { idle, wave, dance, cheer, pose, walk: (t, o) => gait(t, o, false), run: (t, o) => gait(t, o, true) };
+// a high jump: she sinks and swings her arms back, pushes off through the toes, draws the knees up, reaches for the floor and gives way when it comes. The flight is a true throw
+const HOP = { len: 2.7, go: 0.62, air: 0.45, high: 0.25 }, soft = (a, b, x) => ease(clamp((x - a) / (b - a), 0, 1));
+function jump(t) {
+  const u = t % HOP.len, { go, air, high } = HOP, land = go + air, f = clamp((u - go) / air, 0, 1), fly = 4 * f * (1 - f), up = u > go && u < land, r = u - land;
+  const crouch = u < go ? soft(0, 0.40, u) * (1 - soft(0.46, go, u)) : 0, give = r > 0 ? soft(0, 0.13, r) * (1 - soft(0.20, 0.85, r)) : 0, rest = 1 - soft(0, 0.3, u) + soft(land + 0.35, land + 1.1, u), settle = r > 0 ? sin(clamp((r - 0.75) / 0.7, 0, 1) * Math.PI) * 0.012 : 0;
+  const rise = soft(0.46, go, u) * (1 - soft(land, land + 0.10, u)), tuck = up ? sin(Math.PI * Math.pow(f, 0.85)) : 0, low = 0.15 * crouch + 0.12 * give, i = idle(t), p = base();
+  p.root = [0.016 * sin(t * 0.55) * rest, -low - 0.004 + 0.028 * rise + high * fly + settle * 0.4, -0.035 * crouch - 0.030 * give + 0.012 * rise];
+  p.e = { Hips: [17 * crouch + 13 * give - 3 * rise, 0, 0], Spine: [12 * crouch + 9 * give - 5 * rise + 7 * tuck, 0, 0], Chest: [7 * crouch + 6 * give - 5 * rise + 3 * tuck, 0, 0], Neck: [0, 0, 0], Head: [-16 * crouch - 12 * give - 3 * rise, 0, 0] };
+  // the arms lead: back in the crouch, up with the push, out to the sides on the way down, and they swing on after the landing
+  const back = soft(0, 0.38, u) * (1 - soft(0.42, 0.60, u)), high_ = soft(0.44, go + 0.08, u) * (1 - soft(go + air * 0.45, land + 0.10, u)), out = soft(go + air * 0.35, land, u) * (1 - soft(land + 0.10, land + 0.75, u));
+  for (const [q, m] of [['L', 1], ['R', -1]]) {
+    p.e['UpperArm' + q] = [-2 + 44 * back - 128 * high_ - 24 * out, 0, m * (-6 + 10 * high_ + 34 * out)]; p.e['LowerArm' + q] = [-9 - 22 * back - 26 * high_ - 34 * out - 10 * crouch, 0, m]; p.e['Hand' + q] = [-10 * out + 6 * back, 0, m * 3];
+    p.hand[q] = mix(mix(REST, LOOSE, clamp(back + give, 0, 1)), OPEN.slice(0, 5), clamp(high_ + out * 0.8, 0, 1));
+    const lift = up ? high * fly + 0.15 * tuck * (q === 'L' ? 1 : 0.72) : 0, toe = up ? 46 - 40 * soft(0.55, 1, f) : 44 * soft(0.50, go, u) * (u <= go ? 1 : 0) + 6 * (r >= 0 ? 1 - soft(0, 0.06, r) : 0);
+    p.feet[q] = [i.feet[q][0], lift, i.feet[q][2] - 0.12 * tuck * (q === 'L' ? 1 : 0.6), toe, m * 6]; }
+  p.mood = { Smile: 0.35 + 0.65 * soft(go, go + 0.2, u) * (1 - soft(land + 0.6, land + 1.2, u)), Open: 0.5 * tuck }; return p;
+}
+// once round on the spot, so the outfit shows from all sides: head first, then the shoulders, the hips, and the feet in small steps; then she stands for a moment
+const ROUND = { len: 7.2, from: 0.5, step: 0.40, n: 9 };
+function turn(t) {
+  const { len, from, step: T, n } = ROUND, u = t % len, k = (u - from) / T, by = 360 / (n - 1), p = idle(t), whole = (x) => 360 * clamp((x - from - 0.35 * T) / (T * n - 0.35 * T), 0, 1), glide = (x) => { const v = whole(x), e = 26; return v < e ? v * v / (2 * e) + 0 : v > 360 - e ? 360 - (360 - v) ** 2 / (2 * e) : v - e / 2 + e * (v - e) / (360 - 2 * e); };
+  const on = soft(from - 0.2, from + 0.5, u) * (1 - soft(from + T * n - 0.1, from + T * n + 0.7, u)), yaw = glide(u), chest = glide(u + 0.16) - yaw, head = glide(u + 0.34) - yaw, a = k * Math.PI;
+  // the feet take turns: each step carries a foot two parts of the way on, the first and the last carry one
+  for (const [q, m, odd] of [['L', 1, 0], ['R', -1, 1]]) { let at = 0, lift = 0; for (let i = odd; i < n; i += 2) { const s = clamp((k - i - 0.04) / 0.92, 0, 1), to = Math.min(360, (i + (i === n - 1 ? 0 : 1)) * by), was = i < 2 ? 0 : (i - 1) * by; if (s > 0) { at = was + (to - was) * ease(s); if (s < 1) lift = sin(Math.PI * Math.pow(s, 0.85)); } }
+    const f = p.feet[q]; p.feet[q] = [f[0], 0.042 * lift, f[2], 20 * lift, f[4], at]; }
+  const w = on * sin(a); p.root = [p.root[0] * (1 - on) , p.root[1] - 0.016 * on + 0.006 * on * cos(2 * a), 0]; const lean = 0.022 * w, r = yaw * D; p.root[0] += -lean * cos(r); p.root[2] += lean * sin(r);
+  p.e.Hips = [p.e.Hips[0], yaw, p.e.Hips[2] * (1 - on) + 2.4 * w]; p.e.Spine = [p.e.Spine[0], chest * 0.5, p.e.Spine[2] * (1 - on) - 2 * w]; p.e.Chest = [p.e.Chest[0], chest * 0.5, p.e.Chest[2] * (1 - on)]; p.e.Head = [p.e.Head[0], p.e.Head[1] * (1 - on) + (head - chest) * 0.9, p.e.Head[2]];
+  for (const [q, m] of [['L', 1], ['R', -1]]) { p.e['UpperArm' + q] = [-2 - 7 * m * on * cos(a), 0, m * (-6 - 13 * on)]; p.e['LowerArm' + q] = [-9 - 9 * on, 0, m]; p.hand[q] = mix(REST, OPEN.slice(0, 5), 0.35 * on); }
+  p.heading = yaw; return p;
+}
+const MAKE = { idle, wave, dance, cheer, jump, turn, pose, walk: (t, o) => gait(t, o, false), run: (t, o) => gait(t, o, true) };
 // Her hands hang turned a little inwards, as drawn. With the elbow bent that turn is taken back, so fists and signs keep facing the way they are posed.
 export function sample(name, t, o) {
   const p = MAKE[name](t, o); for (const [q, m] of [['L', 1], ['R', -1]]) { const h = p.e['Hand' + q] ||= [0, 0, 0], k = clamp((Math.max(...(p.e['LowerArm' + q] || [0]).map(Math.abs)) - 25) / 30, 0, 1); h[1] += 35.5 * m * k; }
@@ -62,7 +92,7 @@ export function sample(name, t, o) {
 const lerp = (a, b, k) => a + (b - a) * k, mix = (a, b, k) => Array.from({ length: Math.max(a.length, b.length) }, (_, i) => lerp(a[i] ?? 0, b[i] ?? 0, k));
 export function blend(a, b, k) {
   const e = {}; for (const n of new Set([...Object.keys(a.e), ...Object.keys(b.e)])) e[n] = mix(a.e[n] || [0, 0, 0], b.e[n] || [0, 0, 0], k);
-  const q = (x, y) => ({ L: mix(x.L, y.L, k), R: mix(x.R, y.R, k) }), mood = {}; for (const m of [a.mood, b.mood]) for (const n in m) mood[n] = lerp(a.mood?.[n] || 0, b.mood?.[n] || 0, k); return { e, root: mix(a.root, b.root, k), hand: q(a.hand, b.hand), lag: b.lag, feet: q(a.feet, b.feet), mood, flow: lerp(a.flow || 0, b.flow || 0, k) };
+  const q = (x, y) => ({ L: mix(x.L, y.L, k), R: mix(x.R, y.R, k) }), mood = {}; for (const m of [a.mood, b.mood]) for (const n in m) mood[n] = lerp(a.mood?.[n] || 0, b.mood?.[n] || 0, k); return { e, heading: lerp(a.heading || 0, b.heading || 0, k), root: mix(a.root, b.root, k), hand: q(a.hand, b.hand), lag: b.lag, feet: q(a.feet, b.feet), mood, flow: lerp(a.flow || 0, b.flow || 0, k) };
 }
 
 const X = new THREE.Vector3(1, 0, 0), DOWN = new THREE.Vector3(0, -1, 0), eul = new THREE.Euler(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), qh = new THREE.Quaternion(), v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), ax = new THREE.Vector3();
@@ -75,7 +105,7 @@ function fan(B, s) {
 const turned = (q, a) => { const t = 2 * Math.atan2(q.x * a.x + q.y * a.y + q.z * a.z, q.w); return t > Math.PI ? t - 2 * Math.PI : t < -Math.PI ? t + 2 * Math.PI : t; };
 export function applyPose(fig, p, extra = {}) {
   const B = fig.bones, now = fig.now, deg = (n, a) => { const x = extra[n]; B[n].quaternion.setFromEuler(eul.set((a[0] + (x?.[0] || 0)) * D, (a[1] + (x?.[1] || 0)) * D, (a[2] + (x?.[2] || 0)) * D)); };
-  const o = fig.o; B.Hips.position.set(now.Hips.x + p.root[0], now.Hips.y + p.root[1], now.Hips.z + p.root[2]); for (const n of ['Hips', 'Spine', 'Chest', 'Neck', 'Head', 'UpperArmL', 'UpperArmR', 'LowerArmL', 'LowerArmR', 'HandL', 'HandR']) deg(n, p.e[n] || [0, 0, 0]);
+  fig.heading = p.heading || 0; const o = fig.o; B.Hips.position.set(now.Hips.x + p.root[0], now.Hips.y + p.root[1], now.Hips.z + p.root[2]); for (const n of ['Hips', 'Spine', 'Chest', 'Neck', 'Head', 'UpperArmL', 'UpperArmR', 'LowerArmL', 'LowerArmR', 'HandL', 'HandR']) deg(n, p.e[n] || [0, 0, 0]);
   for (const s of ['L', 'R']) {      // forearm: the elbow end keeps out of its own turn, the wrist end takes the hand's along, the middle lies halfway
     v0.copy(B['Hand' + s].position).normalize(); const low = turned(B['LowerArm' + s].quaternion, v0), hand = turned(B['Hand' + s].quaternion, v0); for (const [k, a] of [['A', -low], ['M', (hand - low) / 2], ['Z', hand]]) B[`LowerArm${k}${s}`].quaternion.setFromAxisAngle(v0, a); }
   for (const s of ['L', 'R']) { const F = fan(B, s), hand = p.hand[s], wide = hand[5] || 0; FINGERS.forEach((f, i) => { const c = hand[i], shut = clamp(c * 1.6, 0, 1); for (let j = 0; j < 3; j++) {
@@ -86,9 +116,9 @@ export function applyPose(fig, p, extra = {}) {
   for (const s of ['L', 'R']) { v0.subVectors(now['LowerArm' + s], now['UpperArm' + s]).normalize(); const y = v0.y, up = clamp((v0.applyQuaternion(B['UpperArm' + s].quaternion).y - y - 0.06) / 0.22, 0, 1); B['Pit' + s].scale.setScalar(Math.max(0.02, 1 - up * up * (3 - 2 * up))); }
   qh.copy(B.Hips.quaternion).invert();
   for (const s of ['L', 'R']) {
-    const [x, y, z, tip, yaw] = p.feet[s], pitch = o.flat && tip > 0 ? tip * clamp((p.flow || 0) / 0.3 + y / 0.03, 0.12, 1) : tip, F = now['Foot' + s], k = o.feet; let ty = F.y + y, tz = F.z + z; const front = 0.10 * k, back = -0.055 * k, h = F.y, a = pitch * D;      // roll over the ball of the foot (pitch > 0) or the heel (< 0)
+    const [x, y, z, tip, toes, way = 0] = p.feet[s], yaw = toes + way, cw = cos(way * D), sw = sin(way * D), pitch = o.flat && tip > 0 ? tip * clamp((p.flow || 0) / 0.3 + y / 0.03, 0.12, 1) : tip, F = now['Foot' + s], k = o.feet; let ty = F.y + y, tz = F.z + z; const front = 0.10 * k, back = -0.055 * k, h = F.y, a = pitch * D;      // roll over the ball of the foot (pitch > 0) or the heel (< 0)
     const piv = pitch > 0 ? front : back; ty += (h * cos(a) + piv * sin(a)) - h; tz += piv + (h * sin(a) - piv * cos(a));
-    v0.set(F.x + x, ty, tz).sub(B.Hips.position).applyQuaternion(qh); v1.copy(now['UpperLeg' + s]).sub(now.Hips); v0.sub(v1); const L = clamp(v0.length(), 0.2, (fig.leg.thigh + fig.leg.shin) * 0.9995), T = fig.leg.thigh, S = fig.leg.shin;
+    v0.set((F.x + x) * cw + tz * sw, ty, tz * cw - (F.x + x) * sw).sub(B.Hips.position).applyQuaternion(qh); v1.copy(now['UpperLeg' + s]).sub(now.Hips); v0.sub(v1); const L = clamp(v0.length(), 0.2, (fig.leg.thigh + fig.leg.shin) * 0.9995), T = fig.leg.thigh, S = fig.leg.shin;
     const knee = Math.PI - Math.acos(clamp((T * T + S * S - L * L) / (2 * T * S), -1, 1)), lead = Math.acos(clamp((T * T + L * L - S * S) / (2 * T * L), -1, 1)); v0.normalize();
     B['UpperLeg' + s].quaternion.setFromUnitVectors(DOWN, v0).multiply(q0.setFromAxisAngle(X, -lead)); B['LowerLeg' + s].quaternion.setFromAxisAngle(X, knee);
     q1.setFromEuler(eul.set(pitch * D, yaw * D, 0, 'YXZ')); eul.order = 'XYZ'; q0.copy(B.Hips.quaternion).multiply(B['UpperLeg' + s].quaternion).multiply(B['LowerLeg' + s].quaternion).invert(); B['Foot' + s].quaternion.copy(q0).multiply(q1);
