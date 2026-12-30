@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { skinGrid, settle } from './fit.js';
 import { KIND, PART_KIND, TOPS, LEGS, BOTTOMS, shared, toonMaterial, lineMaterial, clothOffset } from './paint.js';
-import { build, extra, snug, UP } from './hair.js'; import { row, form, faceShape, bodyShape, hung as hungShape, rise, drawn, features, fine } from './shape.js';
+import { build, extra, snug, UP } from './hair.js'; import { row, form, taper, faceShape, bodyShape, hung as hungShape, rise, drawn, features, fine } from './shape.js';
 import { MIRA } from './presets.js';
 import { CUTS, cutOf, cutBottoms } from './garment.js';
 import { cutPencil, glasses, PENCIL } from './castWear.js';
@@ -42,6 +42,11 @@ async function fromParts(url, onProgress) {
   return new Blob(out).arrayBuffer();
 }
 
+// The base mesh stands with its shins swept back: knees bent the wrong way from the side. Metres forward at each height, for bones and everything worn on the legs alike
+const ease = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+const SHIN = [[0.10, 0.034], [0.20, 0.033], [0.30, 0.031], [0.40, 0.0235], [0.50, 0.008], [0.58, 0.001], [0.66, 0]], shin = (y) => row(SHIN, y);
+const knee = (x, y, z) => { const u = (Math.abs(x) - 0.080) / 0.026, f = Math.exp(-u * u), t = (y - 0.518) / 0.027; return f * (z > 0.005 ? 0.0075 * Math.exp(-t * t) : 0.005 * Math.exp(-(((y - 0.535) / 0.04) ** 2)) * ease(0, -0.03, z)); };      // a kneecap in front, a hollow behind
+const SKIRTS = new Set(['skirt', 'tulle', 'pleats', 'frill', 'hakama', 'andon', 'tail', 'loose']);
 class Figure {
   constructor(root) {
     this.group = new THREE.Group(); this.group.add(root); this.root = root; this.bones = {}; this.parts = {}; this.lines = []; this.faces = []; this.springs = new Springs(); this.hair = null;
@@ -152,6 +157,7 @@ class Figure {
   reshape() {
     const o = this.o, key = JSON.stringify([o.head, o.neck, o.shoulders, o.torso, o.waist, o.hips, o.arms, o.armWidth, o.hands, o.legs_, o.thighs, o.calves, o.feet, o.bust, o.eyes, o.eyeTall, o.eyeTilt, o.chin, o.jaw, o.top, o.jacket, o.loose, o.bottom, o.legs, o.gloves, UP.has(o.back), o.fringe === 'hers', o.skirtLength, o.skirtFlare, o.frill, o.flat, o.shoes, o.soleHeight, o.strapWidth, o.shape]); if (key === this.shapeKey) return; this.shapeKey = key;
     const M = {}, P1 = this.now; for (const n of this.order) { M[n] = this.matrixOf(n); const p = this.bones[n].parent; if (p?.isBone) P1[n].subVectors(this.rest[n], this.rest[p.name]).applyMatrix3(M[p.name]).add(P1[p.name]); else P1[n].copy(this.rest[n]); }
+    for (const n of this.order) if (/^(LowerLeg|Foot|Toe)/.test(n)) P1[n].z += shin(this.rest[n].y);
     const lift = Math.min(P1.FootL.y - this.rest.FootL.y * o.feet, P1.FootR.y - this.rest.FootR.y * o.feet) + o.drop * o.feet, hung = []; for (const n of this.order) P1[n].y -= lift;      // soles stay on the floor
     for (const n of this.order) { const p = this.bones[n].parent; this.bones[n].position.copy(P1[n]); if (p?.isBone) this.bones[n].position.sub(P1[p.name]); }
     for (const s of this.skeletons) s.bones.forEach((b, i) => s.boneInverses[i].makeTranslation(-P1[b.name].x, -P1[b.name].y, -P1[b.name].z)); this.M = M;
@@ -168,6 +174,7 @@ class Figure {
         if ((pt === 'pleats' || pt === 'frill') && y < skirtTop) { if (o.bottom === 'long') { const a = Math.atan2(x, z - 0.028); y -= (hemAt(a) - hemAt(0)) * Math.min(1, (skirtTop - y) / 0.097); } const t = (skirtTop - y); const r = 1 + (flare - 1) * Math.min(1, t / 0.12) + (len - 1) * t * 0.9 * (o.bottom === 'long' ? 0.30 : 1); const e = Math.min(t, 0.095); y = skirtTop - t - e * (len - 1) * 1.28; x *= r; z *= r; }
         if (o.fringe !== 'hers' && y > 1.40 && (pt === 'cap' || pt === 'crown' || pt === 'tail' || pt === 'loose' || (pt === 'head' && y > 1.54))) { v.set(x, y, z); snug(v, pt === 'head'); x = v.x; y = v.y; z = v.z; }
         if (o.fringe !== 'hers' && (pt === 'head' || pt === 'eyes' || pt === 'lash' || pt === 'mouth')) { form(v.set(x, y, z)); x = v.x; y = v.y; z = v.z; }
+        if (pt === 'head' || pt === 'mouth') { taper(v.set(x, y, z), pt === 'mouth'); x = v.x; y = v.y; z = v.z; }
         const own = o.shape, onHead = own && (pt === 'head' || pt === 'eyes' || pt === 'lash' || pt === 'mouth' || pt === 'cap' || pt === 'crown' || pt === 'tail' || pt === 'loose');
         if (pt === 'crown' && o.fringe !== 'hers') { x *= 1.07; z += 0.007; }      // the built fringes are fuller than her own
         if (pt === 'sneakers') y = flatY(y); if (STRAPS[pt]) { if (s.tag[i * 2] === 4) { const q = s.core; x = q[k] + (x - q[k]) * o.strapWidth; y = q[k + 1] + (y - q[k + 1]) * o.strapWidth; z = q[k + 2] + (z - q[k + 2]) * o.strapWidth; } if (y < FOOT) y = FOOT - (FOOT - y) * o.soleHeight; }
@@ -186,6 +193,7 @@ class Figure {
         let px = 0, py = 0, pz = 0, qx = 0, qy = 0, qz = 0;
         for (let c2 = 0; c2 < 4; c2++) { const wt = W[i * 4 + c2] * wk; if (!wt) continue; const j = J[i * 4 + c2], e = m9[j], A = a0[j], B = a1[j], dx = x - A.x, dy = y - A.y, dz = z - A.z;
           px += wt * (B.x + e[0] * dx + e[3] * dy + e[6] * dz); py += wt * (B.y + e[1] * dx + e[4] * dy + e[7] * dz); pz += wt * (B.z + e[2] * dx + e[5] * dy + e[8] * dz); qx += wt * nx / Math.max(0.2, e[0]); qy += wt * ny / Math.max(0.2, e[4]); qz += wt * nz / Math.max(0.2, e[8]); }
+        if (y < 0.70 && arm[i] < 0.3 && !SKIRTS.has(pt)) pz += shin(y) + knee(x, y, z);
         pos[k] = px; pos[k + 1] = py; pos[k + 2] = pz; const l = Math.hypot(qx, qy, qz) || 1; nor[k] = qx / l; nor[k + 1] = qy / l; nor[k + 2] = qz / l;
       }
       s.pos.needsUpdate = s.nor.needsUpdate = true;

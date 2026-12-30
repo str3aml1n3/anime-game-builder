@@ -33,6 +33,8 @@ The next open item is the next thing to do. Requests from the user go in here at
 24c. [x] Sitting, fixed: wide shorts stand open like tubes, the front hem of loose tops sinks into the lap
 25. [x] VRM export, so models open in other avatar apps (roadmap 3): "Export avatar (VRM)" in the Save tab, read back and moved with three-vrm
 26. [x] Movements begin and end properly: first step from standing, slowing down with the feet together, standing feet never slide, she turns back to you by steps; the dance arms no longer jump
+27. [x] Knees: shins stood swept back, now straight with a kneecap (user, 2026-12-30)
+28. [x] Heads of everyone: no snout at an angle, chins and jaws as drawn, neck in the shadow of the jaw (user, 2026-12-30)
 
 ## Characters (worked on separately)
 1. [x] Yuzuriha's likeness: fitted to her traced front drawing 2026-12-29, open points in `likeness-cast.md`

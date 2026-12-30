@@ -65,6 +65,11 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - Hanging hair: a few wide overlapping locks between traced edges (`mass()` in castHair2.js); many narrow ones look like a comb.
 - `PENCIL.hide` and `CUTS.pencil.hide` are the same height; a different one leaves a gap between skirt and tights.
 
+- **The user judges by the outline** (2026-12-30: "the heads are still very wrong and the knees are inverted"). A check picture must never be squeezed: heads.js once showed a 460 px canvas 400 px wide and every head was shaped by that. Turn the figure, not the camera (a still picture's head looks at the camera).
+- `tools/check/level.js` + `level.py` = drawing and model side by side at the same pupil distance: the quickest way to see what is off in a face.
+- `taper()` (shape.js) is for everybody, Mira too: fullest under the eyes, small chin; without it the mouth sticks out like a snout at 3/4. `shin()` / `knee()` (model.js) bring the swept-back shins, with their bones, under the hips; anything new worn on the legs goes through `reshape()` and gets it.
+- The neck looks for its shadow 4 cm up and inwards (`e` in `clearOf()`, paint.js), so it lies in the shadow of the whole jaw; a half-lit neck swallowed the chin. A face's shadow test is moved 4 cm towards the light.
+
 ## Mizuha's pieces (all are general options)
 - `haori` (jacket) and `kimono` (top, only under the haori) in tops.js, sleeves and sash (`obi()`) in robe.js, paint in `kimonoTop()` (castPaint.js). The wave pattern uses rest coordinates; ring spacing times a whole number must equal the way round her, or the back shows a step.
 - Haori sleeves: `slant` in `CUTS_` (robe.js) carries the opening inwards as it hangs, with a small one the bag ends in a long point under the hand; `round` softens the corner.
