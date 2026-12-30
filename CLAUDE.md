@@ -38,6 +38,10 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - A wide sleeve needs more corners than the arm under it (`cone` in tops.js cuts every triangle in four), or its outline is a zigzag; it hangs from the upper arm only.
 - `firm` on a lock makes its springs stiffer: thin locks beside the cheeks flew up in a run.
 - Robe sleeves: front and back of the opening end at different places (`front` in robe.js), the back hangs on as the drape. Its outline is only pushed back 4 mm, so the chest has a line against the sleeves. A new ornament colour needs an entry in `extraMat` of the exporter as well.
+- **Base head** (user, 2026-12-30: "base model shape look wrong, esp head"): everybody but Mira gets `form()` (shape.js) before her own tables: skull, forehead, cheeks, jaw corner, chin. Judge heads **without hair** first (`node tools/check/heads.js out.jpg 1 0,0.7,1.57 Mizuha Viv`), the hair had hidden a narrow egg for weeks.
+- `shape.face` = the face, `shape.cover` = the table the traced hair and glasses were fitted with (keep it when the face is traced again, or the hair moves), `shape.throat` = width of the neck.
+- Every rule that moves the lower face (`chin`, `jaw`) must move the part `mouth` too, or a ring shows round the open mouth. Check with `"live":{"mood":"happy"}`: shut eyes and open mouth at once.
+- `uShut` (left lid, right lid, mouth; set by `setFace()`): paint on lids and lips fades with it, the eyeball draws back behind a shut lid.
 - **Look at every girl from both sides (yaw 1.57 and -1.57), and at 0.8 and 2.3, not only from the front** (user, 2026-12-29: "the sides look broken").
 - Hair put up (`gathered()`): the nape is four bands going lower and closer to the neck, one band ended in a hard rim. A traced front sheet needs one more edge that dives under the back hair, or a ridge shows from the side.
 - Loose strands that stick out (ears, temples): root 0.5 mm wide and inside the hair, falling back as they go out; with a thick root they read as hooks from the side.

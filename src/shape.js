@@ -1,5 +1,5 @@
 // A girl's own outline, traced from her drawing (tools/check/outline.js): how much wider or narrower than the base she is at each height, as short tables over the heights of the rest pose.
-// shape = { face: [[y, wide], ...], skull: how high the head is above the eyes, gap: how much further apart the eyes are (metres), body: [[y, front, back], ...], rise: [[y, metres], ...], high: a skirt worn higher (metres), skirt: [[y, wide], ...] its own line, hair: [[y, wide], ...] }. Without it nothing changes.
+// shape = { face: [[y, wide], ...], cover: the same for hair and glasses (without it they follow the face), throat: width of the neck, skull: how high the head is above the eyes, gap: how much further apart the eyes are (metres), body: [[y, front, back], ...], rise: [[y, metres], ...], high: a skirt worn higher (metres), skirt: [[y, wide], ...] its own line, hair: [[y, wide], ...] }. Without it nothing changes.
 export const EYE = 1.4924; const NECK = 1.40;
 // smooth curve through the rows of a table, constant beyond its ends
 export function row(t, y, c = 1) {
@@ -10,11 +10,24 @@ export function row(t, y, c = 1) {
 const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // a point of the head, or of hair on it, in the head's rest space. Hair follows the face down to the cheeks and keeps that width below them
 export function faceShape(p, s, hair = false) {
-  if (!s) return p; const t = s.face, y = hair ? Math.max(p.y, 1.47) : p.y; if (t) { const k = row(t, y); p.x *= k; p.z = p.z > 0 ? p.z * (1 + (k - 1) * 0.25) : p.z * (1 + (k - 1) * 0.6); }
+  if (!s) return p; const t = (hair && s.cover) || s.face, y = hair ? Math.max(p.y, 1.47) : p.y; if (t) { const k = row(t, y); p.x *= k; p.z = p.z > 0 ? p.z * (1 + (k - 1) * 0.25) : p.z * (1 + (k - 1) * 0.6); }
   if (s.skull && p.y > EYE) { const d = p.y - EYE; p.y = EYE + d * (1 + (s.skull - 1) * sm(0, 0.09, d)); } if (hair && s.hair) { const k = row(s.hair, p.y); p.x *= k; p.z = p.z < 0 ? p.z * (1 + (k - 1) * 0.6) : p.z; } return p;
+}
+// The head everyone but Mira starts from (hers was fitted to her own drawings, under her own hair): a round skull that is widest above the ears, a curved forehead,
+// a jaw with a corner under the ear and a chin that does not fall back. Positions only, in the head's rest space, before a girl's own tables.
+const bell = (x, w) => Math.exp(-((x / w) ** 2));
+export function form(p) {
+  const { y } = p, ax = Math.abs(p.x), side = sm(0.026, 0.066, ax);
+  if (y > 1.515) { p.x *= 1 + side * 0.17 * sm(1.515, 1.572, y) * (1 - 0.8 * sm(1.572, 1.640, y)); if (p.z > 0) p.z += 0.006 * bell(y - 1.560, 0.032) * sm(0.02, 0.08, p.z); }
+  if (y < 1.475) { const low = sm(1.475, 1.445, y); if (p.z > 0.03) p.z += 0.0055 * sm(1.440, 1.402, y) * sm(0.03, 0.08, p.z); p.y -= 0.014 * low * sm(0.018, 0.044, ax) * bell(p.z - 0.006, 0.034); }
+  if (p.z > 0.05) p.z -= 0.0035 * bell(y - 1.498, 0.017) * sm(0.030, 0.006, ax);      // the root of the nose
+  if (p.z > 0.02) { const f = sm(0.02, 0.06, p.z); p.x *= 1 + f * sm(0.040, 0.062, ax) * (0.022 * bell(y - 1.468, 0.014) - 0.030 * bell(y - 1.508, 0.013)); p.z -= f * 0.0095 * Math.min(1.4, (ax / 0.060) ** 2); }      // the face is round from the side as well: cheeks forward, temples back, a dip beside the eyes
+  if (ax > 0.0735 && y > 1.452 && y < 1.515 && Math.abs(p.z - 0.004) < 0.022) p.y -= 0.006 * sm(0.0735, 0.0768, ax);      // ears a little lower
+  return p;
 }
 // a point of body or clothes; arm = how much it belongs to the arm. Front and back have their own width, so a fuller chest does not make a broad back
 export function bodyShape(p, s, arm, low = 0) {      // low: a short loose top hangs from here down as wide as it is here
+  if (s?.throat && p.y > 1.345 && Math.abs(p.x) < 0.09) { const k = 1 + (s.throat - 1) * sm(1.345, 1.385, p.y); p.x *= k; p.z *= k; }
   if (!s?.body || p.y > NECK + 0.03) return p; const f = sm(-0.02, 0.07, p.z), y = Math.max(low, p.y), k = row(s.body, y, 2) * (1 - f) + row(s.body, y, 1) * f; p.x *= 1 + (k - 1) * (1 - Math.min(1, arm * 1.6)); p.y += rise(s, p.y) * (1 - Math.min(1, arm * 1.6)); return p;
 }
 // a jacket hangs from the widest place above: its table never falls faster than cloth does
@@ -27,7 +40,7 @@ export const rise = (s, y, skirt = false) => (s?.rise ? row(s.rise, y) : 0) + (s
 // lens: [x, y, half width, half height, rim below, rim above; 0 above = half rims, y is their open upper edge], low: colour of the lower iris, mix: how much of it }: metres on her finished face, x from the middle, y from the eyes
 const MOUTH = 1.4415, NOSE = 1.4690;
 const back = (s, y) => 1 / (s?.face ? row(s.face, EYE + y) : 1);
-const worn = (s, y) => back(s, y) / (s?.hair ? row(s.hair, EYE + y) : 1);      // the glasses go through the same rule as the hair
+const worn = (s, y) => (s?.cover ? 1 / row(s.cover, EYE + y) : back(s, y)) / (s?.hair ? row(s.hair, EYE + y) : 1);      // the glasses go through the same rule as the hair
 export function drawn(s) {
   const L = s?.look, at = ([x, y, w = 0]) => [x * back(s, y), EYE + y, w]; if (!L) return null;
   return { brow: L.brow?.map(at), crease: L.crease?.map(at), wing: L.wing?.map(at), mole: L.mole && at(L.mole).slice(0, 2), nose: L.nose?.[1] || 0, teeth: L.mouth?.[3] || 0, lens: L.lens && [L.lens[0] * worn(s, L.lens[1]), EYE + L.lens[1], L.lens[2] * worn(s, L.lens[1]), ...L.lens.slice(3)], low: L.low, mix: L.mix || 0, tone: L.tone || 0, ink: L.ink || 0, thin: L.thin || 0, neck: L.neck || 0 };

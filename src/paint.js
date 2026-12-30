@@ -18,7 +18,7 @@ export const shared = {                      // one set of uniforms for the whol
   uHole: { value: Array.from({ length: 24 }, () => new THREE.Vector3(0, 9, 0)) }, uStyle: { value: 0 }, uHemY: { value: 0.9 }, uEnd: { value: 1 }, uTop: { value: 0 }, uLeg: { value: 0 }, uBottom: { value: 0 }, uGlove: { value: 1 }, uShoe: { value: 0 }, uSock: { value: 0 }, cStrap: { value: c('#c80f16') }, uSlit: { value: 0 }, uTorso: { value: null }, uFrom: { value: [0, 1, 2].map(() => new THREE.Matrix4()) }, uBack: { value: [0, 1, 2].map(() => new THREE.Matrix4()) }, uCapsA: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -9, 0, 0.01)) }, uCapsB: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -9, 0, 0.01)) }, uSoft: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uLook: { value: new THREE.Vector2() }, uIris: { value: 1 }, uBlush: { value: 0 }, uKeep: { value: new THREE.Vector4(1, 1, 1, 1) }, uFringe: { value: 0 }, uCap: { value: 0 },
   uSway: { value: new THREE.Vector3() }, uHip: { value: new THREE.Vector3() }, uSwirl: { value: 0 }, uFall: { value: [new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, -1, 0)] },
   uArmA: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uArmB: { value: [new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 1, 0)] }, uArmN: { value: [new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 0, -1)] },      // upper arms: shoulder + radius, elbow, the way hair gives way
-  uLight: { value: new THREE.Vector3(0.56, 0.70, 0.56).normalize() }, uShade: { value: 1 }, uPass: { value: 0 }, uCast: { value: 0 }, uShadowPx: { value: 1 / 2048 }, uCastM: { value: new THREE.Matrix4() }, tCast: { value: null }, uFace: { value: new THREE.Vector3(0, 1.5, 0) }, uUnder: { value: 0 }, uBrow: { value: [0, 1, 2].map(() => new THREE.Vector3(0, 9, 0)) }, uWing: { value: [0, 1, 2].map(() => new THREE.Vector3(0, 9, 0)) }, uCrease: { value: [0, 1, 2].map(() => new THREE.Vector3(0, 9, 0)) }, uMoleAt: { value: new THREE.Vector2(-0.049, 1.47) }, uNose: { value: 0 }, uTeeth: { value: 0 }, uInk: { value: 0 }, uOh: { value: 0 }, uBand: { value: 9 }, uStyle0: { value: -1 }, uTone: { value: 0 }, uThin: { value: 0 }, uNeck: { value: 0 }, cEyeLow: { value: c('#ffffff') }, uEyeMix: { value: 0 }, uCalm: { value: 1 },
+  uLight: { value: new THREE.Vector3(0.56, 0.70, 0.56).normalize() }, uShade: { value: 1 }, uPass: { value: 0 }, uCast: { value: 0 }, uShadowPx: { value: 1 / 2048 }, uCastM: { value: new THREE.Matrix4() }, tCast: { value: null }, uFace: { value: new THREE.Vector3(0, 1.5, 0) }, uUnder: { value: 0 }, uBrow: { value: [0, 1, 2].map(() => new THREE.Vector3(0, 9, 0)) }, uWing: { value: [0, 1, 2].map(() => new THREE.Vector3(0, 9, 0)) }, uCrease: { value: [0, 1, 2].map(() => new THREE.Vector3(0, 9, 0)) }, uMoleAt: { value: new THREE.Vector2(-0.049, 1.47) }, uNose: { value: 0 }, uTeeth: { value: 0 }, uShut: { value: new THREE.Vector3() }, uInk: { value: 0 }, uOh: { value: 0 }, uBand: { value: 9 }, uStyle0: { value: -1 }, uTone: { value: 0 }, uThin: { value: 0 }, uNeck: { value: 0 }, cEyeLow: { value: c('#ffffff') }, uEyeMix: { value: 0 }, uCalm: { value: 1 },
 };
 
 const FUNCS = /* glsl */`
@@ -89,7 +89,7 @@ vec3 paint(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
   vec3 px = toS(texture2D(map, uv).rgb), o = px, h = hsv(px);
   vec3 sHair = mix(toS(cHairTip), toS(cHair), smoothstep(uTip.x, uTip.y, r.y)), sSkin = toS(cSkin), sMain = toS(cMain), sSec = toS(cSecond), sGold = toS(cGold);
   if (uKind == 8) { if (uOh > 0.5 && r.y < 1.46) { vec3 m = texture2D(map, uv).rgb; return mix(m, toL(vec3(0.87, 0.55, 0.55)), smoothstep(0.03, 0.07, m.r)); }      // no teeth in a small o
-    float warm = step(1.465, r.y) * (1.0 - smoothstep(0.10, 0.35, h.z)) * smoothstep(0.052, 0.068, abs(r.x)) * (1.0 - smoothstep(1.490, 1.504, r.y)); return mix(texture2D(map, uv).rgb, toL(vec3(0.40, 0.19, 0.18)), 0.85 * warm * (1.0 - uTone)) * (1.0 - 0.85 * uTone); }      // lashes turn warm towards the outer corner
+    float warm = step(1.465, r.y) * (1.0 - smoothstep(0.10, 0.35, h.z)) * smoothstep(0.052, 0.068, abs(r.x)) * (1.0 - smoothstep(1.490, 1.504, r.y)); return mix(texture2D(map, uv).rgb, toL(vec3(0.40, 0.19, 0.18)), 0.85 * warm * (1.0 - uTone)) * (1.0 - 0.85 * uTone * step(1.465, r.y)); }      // lashes turn warm towards the outer corner
   if (uKind == 4) {                              // procedural lock: strands along it, a ring of light, darker roots and sides
     float y0 = 0.0, s = 0.5 + 0.5 * sin(lk.x * 18.0 + sin(lk.x * 7.0) * 2.0), lum = dot(sHair, LUM), az = atan(r.x, r.z + 0.02);
     vec3 deep = sHair * mix(vec3(0.80, 0.70, 0.78), sHair, 0.30), col = mix(mix(sHair, deep, 0.40), sHair, smoothstep(0.10, 0.22, s));
@@ -215,7 +215,7 @@ vec3 paint(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
     if (uBrow[0].z > 0.0) o = mix(o, sSkin, step(0.0, r.z) * smoothstep(1.5060, 1.5085, r.y));      // her own drawn brows instead of Mira's
     { vec2 k = (vec2(abs(r.x), r.y) - vec2(0.045, 1.466)) / vec2(0.026, 0.013); o = mix(o, sSkin, uTone * step(0.0, r.z) * smoothstep(2.2, 1.2, dot(k, k)) * smoothstep(0.60, 0.75, dot(o, LUM))); }      // no pink cheeks
     o = mix(o, sSkin, 0.85 * uTone * step(r.y, 1.505) * smoothstep(0.66, 0.78, dot(o, LUM)));      // nor violet shade along the jaw
-    if (r.y < 1.52 && abs(r.x) > 0.055 && r.z < 0.02) o = mix(o, sSkin * mix(vec3(0.90, 0.60, 0.47), vec3(1.0), smoothstep(0.50, 0.76, dot(o, LUM))), uTone);      // the ear
+    if (r.y < 1.52 && abs(r.x) > 0.055 && r.z < 0.02) o = mix(o, sSkin * mix(vec3(0.90, 0.60, 0.47), vec3(1.0), smoothstep(0.50, 0.76, dot(o, LUM))), max(uTone, 1.0 - uCalm));      // the ear
     vec2 b = (vec2(abs(r.x), r.y) - vec2(0.045, 1.468)) / vec2(0.020, 0.010); o = mix(o, o * vec3(1.0, 0.70, 0.72), uBlush * exp(-dot(b, b)) * step(0.0, r.z)); return toL(castFace(o, r)); }
   vec3 bare = sSkin;
   o = mix(px, skinPx, skin);
@@ -338,6 +338,9 @@ const VERT_MAIN = /* glsl */`
   #include <begin_vertex>
   #include <morphinstance_vertex>
   #include <morphtarget_vertex>
+  #ifdef SINKS
+  transformed.z -= 0.005 * smoothstep(0.55, 1.0, transformed.x > 0.0 ? uShut.x : uShut.y);      // behind a closed lid the eyeball draws back
+  #endif
   #include <skinning_vertex>
   #ifdef DRAPED
   transformed = drape(transformed);
@@ -365,7 +368,7 @@ const CLIP = /* glsl */`uniform vec4 uClip; uniform vec4 uHide; uniform int uCap
   bool cut(vec3 r) { return worn(r) || r.y < uClip.x || (uClip.x == -5.0 && r.y < topOf(r.z)) || r.y > uClip.y || (uCap == 2 && r.y < 1.405) || (uCap == 1 && r.y < 1.424 + 0.022 * smoothstep(0.02, 0.10, abs(r.x)) + 0.045 * smoothstep(0.070, 0.105, abs(r.x)) * smoothstep(-0.05, -0.02, r.z)); }`;
 
 const SOFT = `#define SOFT\nuniform vec3 uSoft[2];\n`;      // the chest follows her movement a moment late, clothes and all (soften() in model.js)
-const vert = (kind) => (kind === KIND.skin || kind === KIND.cloth || kind === KIND.top ? SOFT : '') + (kind === KIND.top || kind === KIND.skirt || kind === KIND.pleat || kind === KIND.hakama || kind === KIND.pants ? SHEET : '') + (kind === KIND.hair ? `#define DRAPED\n#define CLEARS\n${VERT_PAR}${DRAPE}${CLEAR}` : kind === KIND.lock ? `#define CLEARS\n${VERT_PAR}${CLEAR}` : kind === KIND.top ? `#define SWAYS\n${VERT_PAR}${SWAY}${HANG}` : VERT_PAR);
+const vert = (kind) => (kind === PART_KIND.eyes ? '#define SINKS\nuniform vec3 uShut;\n' : '') + (kind === KIND.skin || kind === KIND.cloth || kind === KIND.top ? SOFT : '') + (kind === KIND.top || kind === KIND.skirt || kind === KIND.pleat || kind === KIND.hakama || kind === KIND.pants ? SHEET : '') + (kind === KIND.hair ? `#define DRAPED\n#define CLEARS\n${VERT_PAR}${DRAPE}${CLEAR}` : kind === KIND.lock ? `#define CLEARS\n${VERT_PAR}${CLEAR}` : kind === KIND.top ? `#define SWAYS\n${VERT_PAR}${SWAY}${HANG}` : VERT_PAR);
 export function toonMaterial(map, kind, isCap) {
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide, uniforms: { ...shared, uCap: isCap ? shared.uCap : { value: 0 }, map: { value: map }, uKind: { value: kind }, uWide: { value: 0 }, uRobe: { value: 0 }, tSheet: { value: NONE }, uSheet: { value: 0 }, uClip: { value: new THREE.Vector4(-9, 9, 0, 0) }, uHide: { value: new THREE.Vector4(-9, 9, -9, 0) } },

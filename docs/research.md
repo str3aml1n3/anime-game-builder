@@ -73,3 +73,6 @@ Asked for by the user. Posts found by web search and read through Apify; what wa
 ## 2026-12-30: calm shadows on faces, armpits of wide tops
 - Other toon shaders replace the face's shadow by one painted threshold map per face ([URPSimpleGenshinShaders](https://github.com/NoiRC256/URPSimpleGenshinShaders), [anime-style face shader](https://godotshaders.com/shader/anime-style-face-shader/)); only seen as search hits, nothing copied. Ours stays a real shadow, with its edge evened out over 6 mm.
 - Armpits: [arm, shoulder and armpit rig](https://x.com/Lluc3D/status/1826833160828756369) and other shoulder topology posts on X change the mesh flow (search hits only). For the hoodie an extra piece of cloth, the tailor's gusset, was enough.
+
+## 2026-12-30: base head
+- No outside source this time: the drawings are the reference. Hiding the hair and laying the jaw lines over the drawings showed what the overlap numbers had hidden (narrow skull, flat forehead, no jaw corner).
