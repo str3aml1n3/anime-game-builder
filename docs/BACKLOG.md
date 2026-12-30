@@ -38,9 +38,9 @@ The next open item is the next thing to do. Requests from the user go in here at
 29. [x] Mizuha beside her drawing at the same pupil distance: hair a sixth narrower, fringe down to the eyes, flatter eyes, flower at the brow (2026-12-30)
 30. [x] No second heel above the shoe: the ankle flows into it, on heels, boots, sneakers and sandals (user, 2026-12-30)
 41. [x] Tops and jackets vanish on a phone, only their outline is left (user, 2026-12-30)
-42. [ ] Short skirts look like a blown bell: straight sides from waistband to hem (user, 2026-12-30)
-43. [ ] Chest sway can hardly be seen; the low end of the chest size must be much smaller (user, 2026-12-30)
-44. [ ] Viv from behind: check back and white top without the blazer at small and large chest (user, 2026-12-30)
+42. [x] Short skirts look like a blown bell: straight sides from waistband to hem (user, 2026-12-30)
+43. [x] Chest sway can hardly be seen; the low end of the chest size must be much smaller (user, 2026-12-30)
+44. [x] Viv from behind: check back and white top without the blazer at small and large chest (user, 2026-12-30)
 31. [ ] Viv until she is picture perfect (user, 2026-12-30): lashes, lids, brows, iris, glasses, parting, locks, bun, hanging jacket front, lapels, skirt, her own pose with the folder, one-sided smile, hand lying on the hip, settings kept on reload. Second round: head tipped and hip out further, folds in the white top, bolder smile, front edge of the jacket. Third round (2026-12-30): white top spans the bust, bust line lower, lapels run clean to the hem, folds at the elbow, calm shadows on neck and chest. Next: wider eyes of the drawing's 3/4 view, fingers curled over the folder's edge, collar behind narrower
 40. [ ] Dona's white hair tie shows as a chequered scrap close up (hair and tie lie at the same depth)
 32. [x] Viv's blazer hangs more naturally, neural cloth on by default (user, 2026-12-30)
