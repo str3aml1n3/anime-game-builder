@@ -38,7 +38,7 @@ export function bodyShape(p, s, arm, low = 0) {      // low: a short loose top h
   if (!s?.body || p.y > NECK + 0.03) return p; const f = sm(-0.02, 0.07, p.z), y = Math.max(low, p.y), k = row(s.body, y, 2) * (1 - f) + row(s.body, y, 1) * f; p.x *= 1 + (k - 1) * (1 - Math.min(1, arm * 1.6)); p.y += rise(s, p.y) * (1 - Math.min(1, arm * 1.6)); return p;
 }
 // a jacket hangs from the widest place above: its table never falls faster than cloth does
-const HUNG = new WeakMap(); export function hung(s) { if (!s?.body) return s; if (!HUNG.has(s.body)) { const t = []; let a = 0, b = 0; for (let y = 1.31; y > 0.84; y -= 0.02) { a = Math.max(row(s.body, y, 1), a - 0.018); b = Math.max(row(s.body, y, 2), b - 0.045); t.unshift([y, a, b]); } HUNG.set(s.body, { ...s, body: t }); } return HUNG.get(s.body); }
+const HUNG = new WeakMap(); export function hung(s) { if (!s?.body) return s; if (!HUNG.has(s.body)) { const t = []; let a = 0, b = 0; for (let y = 1.31; y > 0.84; y -= 0.02) { a = Math.max(Math.min(1.24, row(s.body, y, 1)), a - 0.020); b = Math.max(Math.min(1.24, row(s.body, y, 2)), b - 0.045); const hip = 0.12 * Math.min(1, Math.max(0, (1.065 - y) / 0.08)); t.unshift([y, a + hip, b + hip * 0.5]); } HUNG.set(s.body, { ...s, body: t }); } return HUNG.get(s.body); }
 // a higher or lower waistline: metres up at each height
 export const rise = (s, y, skirt = false) => (s?.rise ? row(s.rise, y) : 0) + (skirt && s?.high ? s.high * Math.min(1, Math.max(0, (y - 0.80) / 0.14)) : 0);      // only its upper part is drawn up, over the hips it stays as it falls
 

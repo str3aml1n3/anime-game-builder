@@ -1,5 +1,5 @@
-// Neural cloth (off by default): loose clothes are moved by NeDO, a small learned cloth solver, running on the graphics card through three-drape
-// (vendor/three-drape, Apache 2.0). Nothing of it is loaded before the switch is turned on. The solver only sees a coarse sheet of a few hundred points
+// Neural cloth (on by default, its switch is remembered): loose clothes are moved by NeDO, a small learned cloth solver, running on the graphics card through three-drape
+// (vendor/three-drape, Apache 2.0). Nothing of it is loaded before she stands there and pictures have run for a moment (wake()). The solver only sees a coarse sheet of a few hundred points
 // (sheet.js). The drawn garment stays on her skeleton and is shifted by what the sheet does, so folds, seams and outlines are kept, a late or missing answer
 // never shows as a jump, and slow devices can use a coarser sheet and fewer steps. Without WebGPU she keeps the normal cloth.
 import * as THREE from 'three';
@@ -17,12 +17,15 @@ const planOf = (m) => m.geometry.userData.cloth || (m.name === 'loose' /* her lo
 
 export class NeuralCloth {
   constructor(say) { this.say = say; this.on = false; this.runs = []; this.key = ''; this.turn = 0; this.tier = 1; this.fixed = null; this.frames = this.usual = 16; this.device = null; this.time = 0; this.told = 0; }
+  // on by itself a moment after loading, so that the first picture never waits for it and the usual speed of the page is known; `ask` = on as soon as it can be
+  wake(wait = 2500) { this.ask = true; setTimeout(() => { if (this.ask && !this.on) this.set(true); }, wait); }
   async set(on) {
+    this.ask = false;
     this.on = on; if (!on) { this.stop(); this.say(''); return; } if (!await navigator.gpu?.requestAdapter()) return this.fail('This browser has no WebGPU, so she keeps the normal cloth.');
     this.say('Loading the neural cloth…'); this.tier = this.fixed ?? 1; this.settled = false;
     try { this.lib ||= await import('../vendor/three-drape/three-drape.js'); this.weights ||= await weights(); if (this.on && !this.runs.length) this.say('Ready.'); } catch (e) { console.warn(e); this.fail('The neural cloth could not be loaded.'); }
   }
-  fail(text) { this.on = false; this.stop(); this.say(text, true); }
+  fail(text) { this.on = this.ask = false; this.stop(); this.say(text, true); }
   stop() { this.turn++; this.key = ''; for (const r of [...this.runs].reverse()) r.end(); this.runs = [];      // last on, first off: each one gives back what it found
    }
   // ---- every frame, after she has been posed
