@@ -105,3 +105,6 @@ Asked for by the user. Posts found by web search and read through Apify; what wa
 
 ### 2026-12-30, folds on tight cloth
 No new search: the lines come straight from Viv's drawing (one line under the bust, two short ones a side at the waist), drawn with `stroke()` as thin lines without shade.
+
+### 2026-12-30, backgrounds
+No new search. Sets are real geometry with the figure's own light direction and flat shading, one mesh per place. Leaves: overlapping balls whose rim is torn away by noise, light and dark patches by the same noise. The page's long lens shows only about two metres of height behind her, so signs, foliage and hills are placed low.

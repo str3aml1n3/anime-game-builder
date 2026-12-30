@@ -49,4 +49,5 @@ The next open item is the next thing to do. Requests from the user go in here at
 - Research on X and GitHub, logged in `research.md`
 
 ## Done
+- [x] 33. More backgrounds (user, 2026-12-30): ten places in 3D and one plain colour, tab Place
 - [x] Shrine robe with its skirt, clothes kept when the neural cloth is switched on, skirts on slim figures, flat feet in sneakers, eyes that move, slight chest sway, hair closer to the head
