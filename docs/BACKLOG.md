@@ -22,7 +22,7 @@ The next open item is the next thing to do. Requests from the user go in here at
 17. [x] The light band on Mira's hair breaks into hard corners at the side of her head; the drawing has soft teeth along the strands
 11. [x] Mira's iris and lashes lighter, as drawn (after the characters thread is done with the eyes)
 18. [x] Mira from the side: her long hair falls in many hard ridges, the drawing has one calm sheet with a few lines
-19. [ ] Minie: gap between arm and hoodie; Dona: small scraps of hair shadow on the cheek
+19. [x] Minie: gap between arm and hoodie; Dona: small scraps of hair shadow on the cheek
 20. [ ] Forearm and upper arm turn evenly along their length (twist bones), sleeves and gloves with them
 
 ## Characters (worked on separately)

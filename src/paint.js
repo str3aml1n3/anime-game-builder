@@ -250,13 +250,17 @@ export const LIGHT_GLSL = /* glsl */`
 uniform vec3 uLight; uniform float uShade, uPass, uCast, uShadowPx; uniform mat4 uCastM; uniform vec3 uFace; uniform highp sampler2D tCast;
 float clearOf(vec3 p, vec3 n, float face) {      // 1 = nothing between this point and the light
   if (uCast < 0.5) return 1.0; vec3 q = (uCastM * vec4(p + n * 0.006 + uLight * mix(0.004, 0.020, face), 1.0)).xyz; if (min(q.x, q.y) < 0.0 || max(q.x, q.y) > 1.0) return 1.0;
+  if (face > 0.5 && face < 1.5) {      // a face: the edge is evened out over 6 mm, so tips of hair throw a few calm shapes there and no scraps
+    float px = max(uShadowPx, 1.0 / 1024.0), s = 0.0, m = 0.0; vec2 g = q.xy / px - 0.5, f = fract(g), c = (floor(g) + 0.5) * px;
+    for (int y = -2; y < 4; y++) for (int x = -2; x < 4; x++) { vec2 d = vec2(float(x), float(y)) - f; float w = max(0.0, 1.0 - dot(d, d) / 9.0); w *= w; m += w; s += w * step(q.z - 0.0012, texture2D(tCast, c + vec2(float(x), float(y)) * px).r); }
+    return smoothstep(0.26, 0.42, s / m); }
   vec2 g = q.xy / uShadowPx - 0.5, f = fract(g), c = (floor(g) + 0.5) * uShadowPx; float s = 0.0;
   for (int y = -1; y < 3; y++) for (int x = -1; x < 3; x++) { vec2 w = clamp(vec2(1.5) - abs(vec2(float(x), float(y)) - f) + 0.0, 0.0, 1.0); s += w.x * w.y * step(q.z - 0.0004, texture2D(tCast, c + vec2(float(x), float(y)) * uShadowPx).r); }
   return smoothstep(0.30, 0.70, s / 4.0); }
 vec3 shadeOf(vec3 c, vec3 n, vec3 p, float hair, float face) {      // a face is lit as one round form, or nose and eye sockets break the shade into scraps
   if (face > 0.0) n = normalize(mix(n, normalize(p - uFace), 0.85 * face));
   float sheet = uKind == 1 ? 1.0 : 0.0; if (sheet > 0.0) { vec3 o = p - uFace - vec3(0.0, 0.0, mix(0.03, -0.16, smoothstep(0.05, 0.40, uFace.y - p.y))); o.y = max(o.y, 0.0); n = normalize(mix(n, normalize(o + vec3(0.0, 0.02, 0.0)), 0.88)); }      // her long hair is lit as one sheet round head and back, or every lock gets a dark side of its own
-  float lit = min(smoothstep(-0.05, 0.11, dot(n, uLight) + 0.16 * face), clearOf(p, n, max(face, 5.0 * sheet))), l = dot(c, vec3(0.2126, 0.7152, 0.0722)), skin = smoothstep(0.02, 0.10, c.r - c.b) * smoothstep(0.35, 0.60, l) * (1.0 - hair) * (uKind == 11 && uStyle == 9 || uKind == 14 ? 0.0 : 1.0);      // cream cloth is not skin
+  float lit = min(smoothstep(-0.05, 0.11, dot(n, uLight) + 0.16 * face), clearOf(p, n, max(max(face, 5.0 * sheet), uKind == 11 && uStyle == 1 && vLock.x < 1.5 ? 1.0 : 0.0))), l = dot(c, vec3(0.2126, 0.7152, 0.0722)), skin = smoothstep(0.02, 0.10, c.r - c.b) * smoothstep(0.35, 0.60, l) * (1.0 - hair) * (uKind == 11 && uStyle == 9 || uKind == 14 ? 0.0 : 1.0);      // cream cloth is not skin
   vec3 cool = mix(vec3(0.46, 0.42, 0.56), vec3(0.58, 0.58, 0.72), smoothstep(0.30, 0.75, l)), dark = mix(mix(cool, mix(vec3(0.50, 0.47, 0.54), vec3(0.68, 0.53, 0.43), smoothstep(0.02, 0.20, c.r - c.b) * smoothstep(0.15, 0.40, l)), hair), vec3(0.80, 0.53, 0.47), skin); return mix(vec3(1.0), dark, (1.0 - lit) * uShade); }
 `;
 // cloth folds as height (metres), so that the light finds them by itself

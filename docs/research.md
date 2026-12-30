@@ -69,3 +69,7 @@ Asked for by the user. Posts found by web search and read through Apify; what wa
 - [CHARM](https://arxiv.org/html/2509.21114v1): anime hair as a short list of points with a width each, the same form as the lock tables in `maps_body.py`; found while fitting the hair beside the jaw, nothing copied.
 - Eyes: [notes on building anime eyes](https://github.com/Lida-V/3DCharaMakeSkills-Lida/blob/main/skills/lida-avatar-workflow/references/eye-modeling.md) (Lida-V) came up for iris and lashes; only seen as a search hit, nothing used. Mira's eyes were fitted by eye beside her own drawing at 12x.
 - Clean toon hair takes its normals from a simple proxy form instead of the strands ([Easy Custom Normals](https://fondanttools.gumroad.com/l/stylized-normals), a paid Blender tool, idea only); `sheet` in paint.js does this in the shader, so it also follows moving hair.
+
+## 2026-12-30: calm shadows on faces, armpits of wide tops
+- Other toon shaders replace the face's shadow by one painted threshold map per face ([URPSimpleGenshinShaders](https://github.com/NoiRC256/URPSimpleGenshinShaders), [anime-style face shader](https://godotshaders.com/shader/anime-style-face-shader/)); only seen as search hits, nothing copied. Ours stays a real shadow, with its edge evened out over 6 mm.
+- Armpits: [arm, shoulder and armpit rig](https://x.com/Lluc3D/status/1826833160828756369) and other shoulder topology posts on X change the mesh flow (search hits only). For the hoodie an extra piece of cloth, the tailor's gusset, was enough.
