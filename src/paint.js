@@ -248,9 +248,9 @@ export const PAINT_GLSL = FUNCS;
 // light and shade on the posed surface, in one hard step each: turned away from the light, or in the shadow another part throws (light.js)
 export const LIGHT_GLSL = /* glsl */`
 uniform vec3 uLight; uniform float uShade, uPass, uCast, uShadowPx; uniform mat4 uCastM; uniform vec3 uFace; uniform highp sampler2D tCast;
-float clearOf(vec3 p, vec3 n, float face) {      // 1 = nothing between this point and the light
+float clearAt(vec3 p, vec3 n, float face, float far) {      // 1 = nothing between this point and the light
   if (uCast < 0.5) return 1.0; float pit = uKind == 11 ? 0.030 * (1.0 - smoothstep(0.045, 0.080, length((vec3(abs(vRest.x), vRest.yz) - vec3(0.122, 1.190, 0.02)) * vec3(1.0, 0.6, 0.6)))) : 0.0; vec3 e = vec3(0.0); if (uKind == 0 && face == 0.0 && abs(vRest.x) < 0.075) e = vec3(-0.040, 0.034, 0.006) * smoothstep(1.322, 1.346, vRest.y - 0.25 * abs(vRest.x)) * smoothstep(0.072, 0.056, abs(vRest.x));      // the neck lies in the shadow of the whole jaw, as it is drawn; measured where it is, half of it was lit and the chin was lost against it      // where sleeve and side meet, cloth that nearly touches leaves only scraps
-  vec3 q = (uCastM * vec4(p + n * 0.006 + e + uLight * (mix(0.004, 0.042, min(face, 1.0)) + pit + (uKind == 0 && vArm < 0.5 ? 0.012 * smoothstep(1.24, 1.29, vRest.y) : 0.0)), 1.0)).xyz; if (min(q.x, q.y) < 0.0 || max(q.x, q.y) > 1.0) return 1.0;
+  vec3 q = (uCastM * vec4(p + n * 0.006 + e * far + uLight * (mix(0.004, 0.065, min(face, 1.0)) + pit + (uKind == 0 && vArm < 0.5 ? 0.012 * smoothstep(1.24, 1.29, vRest.y) : 0.0)), 1.0)).xyz; if (min(q.x, q.y) < 0.0 || max(q.x, q.y) > 1.0) return 1.0;
   if (face > 0.5 && face < 1.5) {      // a face: the edge is evened out over 6 mm, so tips of hair throw a few calm shapes there and no scraps
     float px = max(uShadowPx, 1.0 / 1024.0), s = 0.0, m = 0.0; vec2 g = q.xy / px - 0.5, f = fract(g), c = (floor(g) + 0.5) * px;
     for (int y = -2; y < 4; y++) for (int x = -2; x < 4; x++) { vec2 d = vec2(float(x), float(y)) - f; float w = max(0.0, 1.0 - dot(d, d) / 9.0); w *= w; m += w; s += w * step(q.z - 0.0012, texture2D(tCast, c + vec2(float(x), float(y)) * px).r); }
@@ -258,6 +258,7 @@ float clearOf(vec3 p, vec3 n, float face) {      // 1 = nothing between this poi
   vec2 g = q.xy / uShadowPx - 0.5, f = fract(g), c = (floor(g) + 0.5) * uShadowPx; float s = 0.0;
   for (int y = -1; y < 3; y++) for (int x = -1; x < 3; x++) { vec2 w = clamp(vec2(1.5) - abs(vec2(float(x), float(y)) - f) + 0.0, 0.0, 1.0); s += w.x * w.y * step(q.z - 0.0004, texture2D(tCast, c + vec2(float(x), float(y)) * uShadowPx).r); }
   return smoothstep(0.30, 0.70, s / 4.0); }
+float clearOf(vec3 p, vec3 n, float face) { float a = clearAt(p, n, face, 1.0); return uKind == 0 && face == 0.0 && vRest.y > 1.31 && vArm < 0.5 ? min(a, min(clearAt(p, n, face, 0.45), clearAt(p, n, face, 1.5))) : a; }      // the neck asks at three places: from one alone, light specks were left in its shadow
 vec3 shadeOf(vec3 c, vec3 n, vec3 p, float hair, float face) {      // a face is lit as one round form, or nose and eye sockets break the shade into scraps
   if (face > 0.0) n = normalize(mix(n, normalize((p - uFace) * vec3(0.9, 0.38, 1.15)), 0.85 * face));
   float sheet = uKind == 1 ? 1.0 : 0.0; if (sheet > 0.0) { vec3 o = p - uFace - vec3(0.0, 0.0, mix(0.03, -0.16, smoothstep(0.05, 0.40, uFace.y - p.y))); o.y = max(o.y, 0.0); n = normalize(mix(n, normalize(o + vec3(0.0, 0.02, 0.0)), 0.88)); }      // her long hair is lit as one sheet round head and back, or every lock gets a dark side of its own
