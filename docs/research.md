@@ -94,3 +94,7 @@ Asked for by the user. Posts found by web search and read through Apify; what wa
 - Skirts on seated avatars are a known sore point; tools on Booth add leg colliders or blend shapes made for the seated pose ([leg colliders](https://booth.pm/ja/items/8660959), [seated blend shapes](https://booth.pm/ja/items/8566319), [VRMSkirtTool](https://booth.pm/ja/items/4649508)). Seen as search hits only, nothing copied; X gave nothing for the search.
 - Own finding: joints that fall and are pushed out of colliders jam at the hips. Laying each chain down link by link, as steep as thighs and seat let it be, is steady and needs no colliders to fight.
 - The seated blend shapes sold for avatars (see above) gave the idea for loose shorts and tops: here `lap()` in model.js computes such a shape from a height map of her skin whenever clothes or body change. Own code.
+
+## 2026-12-30: VRM export
+- The VRM 1.0 specification ([vrm-c/vrm-specification](https://github.com/vrm-c/vrm-specification)) and the type definitions beside [pixiv/three-vrm](https://github.com/pixiv/three-vrm) (MIT) say what goes in the file. three-vrm only reads; [vrm-transform](https://github.com/mrxz/vrm-transform) edits files that exist. The writer (`src/vrm.js`) is own code on GLTFExporter's plugin hook; three-vrm is only used by the check.
+- Skirt colliders: a thigh capsule as thick as the thigh pushes a close skirt out at the waist, one kept clear of the whole skirt lets the thigh through in a long step. Its thickness is limited only by the part of the skirt below 30 % of the thigh.

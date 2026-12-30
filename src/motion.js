@@ -105,7 +105,7 @@ export function blend(a, b, k) {
 
 const X = new THREE.Vector3(1, 0, 0), DOWN = new THREE.Vector3(0, -1, 0), eul = new THREE.Euler(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), qh = new THREE.Quaternion(), v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), ax = new THREE.Vector3();
 // The fingers of one hand as they lie at rest: the palm's upright, the common axis they close about and how far each one points away from the middle finger.
-function fan(B, s) {
+export function fan(B, s) {
   const k = B['Hand' + s]; if (k.userData.fan) return k.userData.fan; const dir = (f) => B[f + '2' + s].position.clone().normalize(), mid = dir('Middle'), up = mid.clone().cross(ax.fromArray(B['Middle1' + s].userData.curl)).normalize(), across = (d) => d.clone().cross(up).negate().normalize(), close = across(mid), own = FINGERS.map((f) => [2, 3, 3].map((j) => across(B[f + j + s].position.clone()))), splay = FINGERS.map((f, i) => { if (!i) return 0; const d = dir(f); return Math.atan2(v0.copy(mid).cross(d).dot(up), mid.dot(d)); });
   return k.userData.fan = { up, close, own, splay, side: Math.sign(splay[4]) || 1 };
 }
