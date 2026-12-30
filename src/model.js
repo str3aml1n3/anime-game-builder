@@ -44,7 +44,7 @@ class Figure {
   constructor(root) {
     this.group = new THREE.Group(); this.group.add(root); this.root = root; this.bones = {}; this.parts = {}; this.lines = []; this.faces = []; this.springs = new Springs(); this.hair = null;
     const meshes = []; root.traverse((o) => { if (o.isBone) this.bones[o.name] = o; if (o.isSkinnedMesh) meshes.push(o); });
-    root.updateMatrixWorld(true); this.rest = {}; for (const n in this.bones) this.rest[n] = this.bones[n].getWorldPosition(new THREE.Vector3()); this.now = {}; for (const n in this.rest) this.now[n] = this.rest[n].clone();
+    this.twist(meshes); root.updateMatrixWorld(true); this.rest = {}; for (const n in this.bones) this.rest[n] = this.bones[n].getWorldPosition(new THREE.Vector3()); this.now = {}; for (const n in this.rest) this.now[n] = this.rest[n].clone();
     this.order = Object.keys(this.bones).sort((a, b) => this.depth(a) - this.depth(b)); this.skeletons = [...new Set(meshes.map((m) => m.skeleton))]; this.map = meshes[0].material.map; this.map.anisotropy = 4;
     // parts of one mesh share their vertex arrays: prepare and reshape each array once
     this.shapes = [];
@@ -66,6 +66,19 @@ class Figure {
     for (const s of ['L', 'R']) this.springs.add([B['HairSide1' + s], B['HairSide2' + s], B['HairSide3' + s]], { stiff: 70, drag: 9, gravity: 0, collide: false, tag: 'hers' });
     this.springs.add([B.Hair1, B.Hair2, B.Hair3], { stiff: 95, drag: 11, gravity: 0, collide: false, tag: 'hers' }); this.o = MIRA; this.tailor('hakama'); this.tailor('andon'); this.tailor('pleats'); this.tailor('frill'); { const g = this.parts.skirt.geometry, s = this.shapes.find((x) => x.geos.includes(g)), I = g.index.array, keep = []; for (let i = 0; i < I.length; i += 3) if ([0, 1, 2].every((k) => s.p0[I[i + k] * 3 + 1] > BELT)) keep.push(I[i], I[i + 1], I[i + 2]); for (const m of [this.parts.skirt, ...this.lines.filter((l) => l.userData.of === this.parts.skirt)]) m.geometry.setIndex(keep); }      // of the baked skirt only the belt is worn
     this.skirt = new Skirt(this); this.hull = this.springs.outline = new Outline(this);
+  }
+  // A forearm turns from the elbow to the wrist, not at one of them. Three helpers sit on the lower arm's own joint, each turned about the forearm only (applyPose sets how far),
+  // and share its weights by the way along it: A at the elbow, M halfway, Z at the wrist.
+  twist(meshes) {
+    const B = this.bones, on = [['A', 0], ['M', 0.5], ['Z', 1]], add = []; this.root.updateMatrixWorld(true);
+    for (const s of ['L', 'R']) for (const [k, at] of on) { const b = new THREE.Bone(); b.name = `LowerArm${k}${s}`; B['LowerArm' + s].add(b); B[b.name] = b; add.push([b, s, at]); }
+    const inv0 = B.Chest.matrixWorld.clone().invert(); for (const s of ['L', 'R']) { const b = new THREE.Bone(); b.name = 'Pit' + s; b.position.set(s === 'L' ? 0.078 : -0.078, 1.215, 0.004).applyMatrix4(inv0); B.Chest.add(b); B[b.name] = b; }      // inside the ribs: the pads under a wide sleeve draw back into them when the arm goes up
+    const inv = this.root.matrixWorld.clone().invert(), at = (n) => new THREE.Vector3().setFromMatrixPosition(B[n].matrixWorld).applyMatrix4(inv), P = { L: [at('LowerArmL'), at('HandL')], R: [at('LowerArmR'), at('HandR')] }, p = new THREE.Vector3();
+    for (const k of new Set(meshes.map((m) => m.skeleton))) { for (const [b, s] of add) { k.boneInverses.push(k.boneInverses[k.bones.indexOf(B['LowerArm' + s])].clone()); k.bones.push(b); } for (const n of ['PitL', 'PitR']) { B[n].updateWorldMatrix(true, false); k.boneInverses.push(B[n].matrixWorld.clone().invert()); k.bones.push(B[n]); } k.init(); }
+    for (const w of new Set(meshes.map((m) => m.geometry.attributes.skinWeight))) { const m = meshes.find((x) => x.geometry.attributes.skinWeight === w), { position: pos, skinIndex: si } = m.geometry.attributes, J = m.skeleton.bones;
+      for (let i = 0; i < w.count; i++) { const sum = {}; let cut = false; for (let c = 0; c < 4; c++) { const v = w.getComponent(i, c), j = si.getComponent(i, c), n = J[j].name; if (!v) continue; if (n !== 'LowerArmL' && n !== 'LowerArmR') { sum[j] = (sum[j] || 0) + v; continue; }
+          const s = n.slice(-1), [a, b] = P[s], d = b.clone().sub(a), t = Math.min(1, Math.max(0, p.fromBufferAttribute(pos, i).sub(a).dot(d) / d.lengthSq())); cut = true; for (const [x, q, u] of add) if (q === s) { const f = Math.max(0, 1 - Math.abs(t - u) * 2); if (f > 0) { const e = J.indexOf(x); sum[e] = (sum[e] || 0) + v * f; } } }
+        if (!cut) continue; const top = Object.entries(sum).sort((a, b) => b[1] - a[1]).slice(0, 4), all = top.reduce((a, x) => a + x[1], 0); for (let c = 0; c < 4; c++) { si.setComponent(i, c, top[c] ? +top[c][0] : 0); w.setComponent(i, c, top[c] ? top[c][1] / all : 0); } } }
   }
   depth(n) { let d = 0, b = this.bones[n]; while (b.parent?.isBone) { b = b.parent; d++; } return d; }
   // where the finger nails are: x runs from 0 (16 mm behind a finger's tip) to 1 at the tip, y = how far the skin there faces the back of the hand

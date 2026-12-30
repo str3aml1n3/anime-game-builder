@@ -63,4 +63,4 @@ Traced outline against her approved drawing (kept in the project's files). The d
 ~ sash sits about 4 cm lower than drawn (higher would cut into the bust), which is most of the loss in `top` · ~ sleeve corners slightly less deep than drawn · ~ hair at the back one even round shape · necklace heavier than drawn on request
 
 ## Base head, 2026-12-30
-Jaw lines of all seven lie on the drawn ones (before: cheeks beside the mouth 5 to 18 % too narrow, Mizuha's face 14 % too long). Necks: Petya, Sonya and Minie wider, Mizuha slimmer. ~ Mizuha's jacket is shorter than drawn.
+Jaw lines of all seven lie on the drawn ones (before: cheeks beside the mouth 5 to 18 % too narrow, Mizuha's face 14 % too long). Necks: Petya, Sonya and Minie wider, Mizuha slimmer. Mizuha's jacket ends at the hip on request (user, 2026-12-29: "a short jacket"), do not lengthen it to the drawing.

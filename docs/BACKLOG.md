@@ -23,9 +23,8 @@ The next open item is the next thing to do. Requests from the user go in here at
 11. [x] Mira's iris and lashes lighter, as drawn (after the characters thread is done with the eyes)
 18. [x] Mira from the side: her long hair falls in many hard ridges, the drawing has one calm sheet with a few lines
 19. [x] Minie: gap between arm and hoodie; Dona: small scraps of hair shadow on the cheek
-20. [ ] Forearm and upper arm turn evenly along their length (twist bones), sleeves and gloves with them
+20. [x] Forearm turns evenly along its length (three helper joints), sleeves and gloves with it. The upper arm hardly turns in any movement, so it has none
 21. [x] "The mizuha and all other characters base model shape look wrong, esp head" (user, 2026-12-30): one proper base head for everybody but Mira (`form()`), faces and necks traced again, clean lids and mouths
-22. [ ] Mizuha's jacket reaches down to the knee in her drawing, ours ends at the hip
 
 ## Characters (worked on separately)
 1. [x] Yuzuriha's likeness: fitted to her traced front drawing 2026-12-29, open points in `likeness-cast.md`

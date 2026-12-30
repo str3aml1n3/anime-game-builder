@@ -76,3 +76,6 @@ Asked for by the user. Posts found by web search and read through Apify; what wa
 
 ## 2026-12-30: base head
 - No outside source this time: the drawings are the reference. Hiding the hair and laying the jaw lines over the drawings showed what the overlap numbers had hidden (narrow skull, flat forehead, no jaw corner).
+
+## 2026-12-30: turning forearms
+- [three-vrm](https://github.com/pixiv/three-vrm) (MIT) does it with roll constraints on helper bones, other rigs with one to four twist joints ([Unreal forum](https://forums.unrealengine.com/t/modular-rig-forearm-twist/1997065), [Babylon forum](https://forum.babylonjs.com/t/twisted-bones-for-vrm-avatar/27446)). Only read as search hits, nothing copied. Ours: three joints, turn taken out of the pose by swing and twist.

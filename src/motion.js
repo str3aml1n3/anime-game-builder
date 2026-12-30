@@ -71,14 +71,19 @@ function fan(B, s) {
   const k = B['Hand' + s]; if (k.userData.fan) return k.userData.fan; const dir = (f) => B[f + '2' + s].position.clone().normalize(), mid = dir('Middle'), up = mid.clone().cross(ax.fromArray(B['Middle1' + s].userData.curl)).normalize(), across = (d) => d.clone().cross(up).negate().normalize(), close = across(mid), own = FINGERS.map((f) => [2, 3, 3].map((j) => across(B[f + j + s].position.clone()))), splay = FINGERS.map((f, i) => { if (!i) return 0; const d = dir(f); return Math.atan2(v0.copy(mid).cross(d).dot(up), mid.dot(d)); });
   return k.userData.fan = { up, close, own, splay, side: Math.sign(splay[4]) || 1 };
 }
+// how far a rotation turns about an axis (the rest of it is a swing)
+const turned = (q, a) => { const t = 2 * Math.atan2(q.x * a.x + q.y * a.y + q.z * a.z, q.w); return t > Math.PI ? t - 2 * Math.PI : t < -Math.PI ? t + 2 * Math.PI : t; };
 export function applyPose(fig, p, extra = {}) {
   const B = fig.bones, now = fig.now, deg = (n, a) => { const x = extra[n]; B[n].quaternion.setFromEuler(eul.set((a[0] + (x?.[0] || 0)) * D, (a[1] + (x?.[1] || 0)) * D, (a[2] + (x?.[2] || 0)) * D)); };
   const o = fig.o; B.Hips.position.set(now.Hips.x + p.root[0], now.Hips.y + p.root[1], now.Hips.z + p.root[2]); for (const n of ['Hips', 'Spine', 'Chest', 'Neck', 'Head', 'UpperArmL', 'UpperArmR', 'LowerArmL', 'LowerArmR', 'HandL', 'HandR']) deg(n, p.e[n] || [0, 0, 0]);
+  for (const s of ['L', 'R']) {      // forearm: the elbow end keeps out of its own turn, the wrist end takes the hand's along, the middle lies halfway
+    v0.copy(B['Hand' + s].position).normalize(); const low = turned(B['LowerArm' + s].quaternion, v0), hand = turned(B['Hand' + s].quaternion, v0); for (const [k, a] of [['A', -low], ['M', (hand - low) / 2], ['Z', hand]]) B[`LowerArm${k}${s}`].quaternion.setFromAxisAngle(v0, a); }
   for (const s of ['L', 'R']) { const F = fan(B, s), hand = p.hand[s], wide = hand[5] || 0; FINGERS.forEach((f, i) => { const c = hand[i], shut = clamp(c * 1.6, 0, 1); for (let j = 0; j < 3; j++) {
     const b = B[f + (j + 1) + s], a = BEND[i][j] * (j === 0 ? Math.pow(Math.max(c, 0), 1.35) : Math.pow(Math.max(c, 0), j === 1 ? 0.9 : 1.1));      // a finger closes from its middle joint first, the knuckle follows
     b.quaternion.setFromAxisAngle(i && !j ? F.close : i ? F.own[i][j] : ax.fromArray(b.userData.curl), a * D);
     if (i && !j) b.quaternion.multiply(q0.setFromAxisAngle(F.up, -(F.splay[i] * shut + -MEET[i] * F.side * D * shut) + F.splay[i] * wide * 0.35 * (1 - shut) + (p.lag?.[s] || 0) * 0.5 * D * (1 - shut) * (0.6 + 0.2 * i)));
   } }); }
+  for (const s of ['L', 'R']) { v0.subVectors(now['LowerArm' + s], now['UpperArm' + s]).normalize(); const y = v0.y, up = clamp((v0.applyQuaternion(B['UpperArm' + s].quaternion).y - y - 0.06) / 0.22, 0, 1); B['Pit' + s].scale.setScalar(Math.max(0.02, 1 - up * up * (3 - 2 * up))); }
   qh.copy(B.Hips.quaternion).invert();
   for (const s of ['L', 'R']) {
     const [x, y, z, tip, yaw] = p.feet[s], pitch = o.flat && tip > 0 ? tip * clamp((p.flow || 0) / 0.3 + y / 0.03, 0.12, 1) : tip, F = now['Foot' + s], k = o.feet; let ty = F.y + y, tz = F.z + z; const front = 0.10 * k, back = -0.055 * k, h = F.y, a = pitch * D;      // roll over the ball of the foot (pitch > 0) or the heel (< 0)
