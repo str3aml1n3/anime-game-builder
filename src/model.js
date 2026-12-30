@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { skinGrid, settle } from './fit.js';
 import { KIND, PART_KIND, TOPS, LEGS, BOTTOMS, shared, toonMaterial, lineMaterial, clothOffset } from './paint.js';
-import { build, extra, snug, UP } from './hair.js'; import { row, faceShape, bodyShape, hung as hungShape, rise, drawn, features, fine } from './shape.js';
+import { build, extra, snug, UP } from './hair.js'; import { row, form, faceShape, bodyShape, hung as hungShape, rise, drawn, features, fine } from './shape.js';
 import { MIRA } from './presets.js';
 import { CUTS, cutOf, cutBottoms } from './garment.js';
 import { cutPencil, glasses, PENCIL } from './castWear.js';
@@ -151,6 +151,7 @@ class Figure {
         if (pt === 'cap' && up && y < 1.52) { const k = Math.min(1, (1.52 - y) / 0.08); x *= 1 - 0.20 * k; if (z < 0) z *= 1 - 0.16 * k; }      // hair pulled up: the nape follows the skull
         if ((pt === 'pleats' || pt === 'frill') && y < skirtTop) { if (o.bottom === 'long') { const a = Math.atan2(x, z - 0.028); y -= (hemAt(a) - hemAt(0)) * Math.min(1, (skirtTop - y) / 0.097); } const t = (skirtTop - y); const r = 1 + (flare - 1) * Math.min(1, t / 0.12) + (len - 1) * t * 0.9 * (o.bottom === 'long' ? 0.30 : 1); const e = Math.min(t, 0.095); y = skirtTop - t - e * (len - 1) * 1.28; x *= r; z *= r; }
         if (o.fringe !== 'hers' && y > 1.40 && (pt === 'cap' || pt === 'crown' || pt === 'tail' || pt === 'loose' || (pt === 'head' && y > 1.54))) { v.set(x, y, z); snug(v, pt === 'head'); x = v.x; y = v.y; z = v.z; }
+        if (o.fringe !== 'hers' && (pt === 'head' || pt === 'eyes' || pt === 'lash' || pt === 'mouth')) { form(v.set(x, y, z)); x = v.x; y = v.y; z = v.z; }
         const own = o.shape, onHead = own && (pt === 'head' || pt === 'eyes' || pt === 'lash' || pt === 'mouth' || pt === 'cap' || pt === 'crown' || pt === 'tail' || pt === 'loose');
         if (pt === 'crown' && o.fringe !== 'hers') { x *= 1.07; z += 0.007; }      // the built fringes are fuller than her own
         if (pt === 'sneakers') y = flatY(y); if (STRAPS[pt]) { if (s.tag[i * 2] === 4) { const q = s.core; x = q[k] + (x - q[k]) * o.strapWidth; y = q[k + 1] + (y - q[k + 1]) * o.strapWidth; z = q[k + 2] + (z - q[k + 2]) * o.strapWidth; } if (y < FOOT) y = FOOT - (FOOT - y) * o.soleHeight; }
@@ -159,9 +160,9 @@ class Figure {
         if (!own?.look && pt === 'lash') y = fine(x, y);      // Mira's lashes are thinner than the ones the others were fitted with
         if (own?.look && (pt === 'head' || pt === 'eyes' || pt === 'lash' || pt === 'mouth')) { features(v.set(x, y, z), own, pt === 'lash'); x = v.x; y = v.y; z = v.z; }
         if (o.eyeTilt && z > 0 && (pt === 'head' || pt === 'eyes' || pt === 'lash')) { const e = pt === 'head' ? ((Math.abs(x) - 0.045) / 0.046) ** 2 + ((y - eyeC[1]) / 0.036) ** 2 : 0; y += (Math.abs(x) - 0.045) * o.eyeTilt * 0.20 * Math.exp(-e * e); }      // outer corners up or down
-        if (pt === 'head' || pt === 'eyes' || pt === 'lash') { if ((o.eyes !== 1 || o.eyeTall !== 1) && z > 0) { const f = pt === 'head' ? fall(x, y) : 1, g = (o.eyes - 1) * f, gy = (o.eyes * o.eyeTall - 1) * f, cx = x < 0 ? -eyeC[0] : eyeC[0]; x += (x - cx) * g; y += (y - eyeC[1]) * gy; } if (o.jaw !== 1 && y < 1.475) { const g = (o.jaw - 1) * Math.min(1, (1.475 - y) / 0.05) * Math.min(1, Math.max(0, (z + 0.03) / 0.06)); x *= 1 + g; } if (o.chin !== 1 && y < 1.475) y -= (o.chin - 1) * (1.475 - y) * sm(-0.02, 0.05, z); }
+        if (pt === 'head' || pt === 'eyes' || pt === 'lash' || pt === 'mouth') { if (pt !== 'mouth' && (o.eyes !== 1 || o.eyeTall !== 1) && z > 0) { const f = pt === 'head' ? fall(x, y) : 1, g = (o.eyes - 1) * f, gy = (o.eyes * o.eyeTall - 1) * f, cx = x < 0 ? -eyeC[0] : eyeC[0]; x += (x - cx) * g; y += (y - eyeC[1]) * gy; } if (o.jaw !== 1 && y < 1.475) { const g = (o.jaw - 1) * Math.min(1, (1.475 - y) / 0.05) * Math.min(1, Math.max(0, (z + 0.03) / 0.06)); x *= 1 + g; } if (o.chin !== 1 && y < 1.475) y -= (o.chin - 1) * (1.475 - y) * sm(-0.02, 0.05, z); }
         if (onHead) { if (own.gap && z > 0 && (pt === 'head' || pt === 'eyes' || pt === 'lash')) x += Math.sign(x) * own.gap * (pt === 'head' ? fall(x, y) : 1); faceShape(v.set(x, y, z), own, pt === 'cap' || pt === 'crown' || pt === 'tail' || pt === 'loose'); x = v.x; y = v.y; z = v.z; }
-        else if (own && (pt === 'body' || pt.includes('-') || pt === 'trousers' || pt === 'shorts' || pt === 'hoops' || pt === 'pencil' || pt.startsWith('leg'))) { bodyShape(v.set(x, y, z), pt.startsWith('blazer') ? hungShape(own) : own, arm[i], pt.startsWith('boxy') ? 1.115 : 0); x = v.x; y = v.y; }
+        else if (own && (pt === 'body' || pt.includes('-') || pt === 'trousers' || pt === 'shorts' || pt === 'hoops' || pt === 'pencil' || pt.startsWith('leg'))) { bodyShape(v.set(x, y, z), pt.startsWith('blazer') ? hungShape(own) : own, arm[i], pt.startsWith('boxy') ? 1.115 : 0); x = v.x; y = v.y; z = v.z; }
         if ((pt === 'hakama' || pt === 'andon') && y < skirtTop) { const t = skirtTop - y, r = 1 + (o.skirtFlare - 1) * Math.min(1, t / 0.25); y = skirtTop - t * o.skirtLength; x *= r; z = 0.028 + (z - 0.028) * r; }
         if (own && (pt === 'skirt' || pt === 'pleats' || pt === 'frill' || pt === 'hakama' || pt === 'andon' || pt === 'andon')) y += rise(own, y, true);
         if (pt === 'skirt' || pt === 'pleats' || pt === 'frill' || pt === 'hakama' || pt === 'andon' || (pt === 'charms' && y > 0.90 && y < 1.04)) hung.push(s, i, x, y, z);
@@ -256,7 +257,8 @@ class Figure {
       const a = this.group.worldToLocal(this.bones['UpperArm' + s].getWorldPosition(V1)), b = this.group.worldToLocal(this.bones['LowerArm' + s].getWorldPosition(uArmB.value[i])); uArmA.value[i].set(a.x, a.y, a.z, 0.046 * this.o.armWidth);
       V2.subVectors(b, a).normalize(); uArmN.value[i].set(0, 0, -1).applyQuaternion(this.bones.Chest.getWorldQuaternion(Q1)).addScaledVector(V2, -uArmN.value[i].dot(V2)).normalize(); });
   }
-  setFace(name, x) { for (const m of this.faces) { const i = m.morphTargetDictionary[name]; if (i !== undefined) m.morphTargetInfluences[i] = x; } }
+  setFace(name, x) { const S = shared.uShut.value; if (name === 'BlinkL') S.x = x; else if (name === 'BlinkR') S.y = x; else if (name === 'Open') S.z = x; else if (name === 'Round' || name === 'Wide') S.z = Math.max(S.z, x);      // the painted lids and lips know how far they are shut
+    for (const m of this.faces) { const i = m.morphTargetDictionary[name]; if (i !== undefined) m.morphTargetInfluences[i] = x; } }
 }
 const robed = (o) => o.bottom === 'hakama' || o.bottom === 'andon';
 const V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), Q1 = new THREE.Quaternion();

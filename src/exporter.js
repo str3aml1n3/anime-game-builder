@@ -31,7 +31,7 @@ function compact(m) {
   if (g.morphAttributes.position?.length) { out.morphAttributes.position = g.morphAttributes.position.map(take); out.morphTargetsRelative = true; } return out;
 }
 export async function exportGLB(fig, renderer, opts, size = 2048) {
-  shared.uLook.value.set(0, 0);      // the saved eyes look straight ahead
+  shared.uLook.value.set(0, 0); shared.uShut.value.set(0, 0, 0);      // the saved eyes look straight ahead
   const bones = Object.values(fig.bones), locks = fig.hair ? fig.hair.bones.slice(1) : [], keep = [...bones, ...locks, ...fig.skirt.bones].map((b) => [b, b.quaternion.clone(), b.position.clone()]);
   // clips: one loop of each movement, 30 keys a second
   const clips = [], loops = { idle: 11.424, walk: 0, run: 0, dance: 7.6 }; const tracks = bones.filter((b) => !/^Hair|Side/.test(b.name));
