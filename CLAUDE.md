@@ -68,6 +68,7 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - **The user judges by the outline** (2026-12-30: "the heads are still very wrong and the knees are inverted"). A check picture must never be squeezed: heads.js once showed a 460 px canvas 400 px wide and every head was shaped by that. Turn the figure, not the camera (a still picture's head looks at the camera).
 - `tools/check/level.js` + `level.py` = drawing and model side by side at the same pupil distance: the quickest way to see what is off in a face.
 - `taper()` (shape.js) is for everybody, Mira too: fullest under the eyes, small chin; without it the mouth sticks out like a snout at 3/4. `shin()` / `knee()` (model.js) bring the swept-back shins, with their bones, under the hips; anything new worn on the legs goes through `reshape()` and gets it.
+- `shin()` is added to vertices AND to the bones of the lower leg: `reshape()` takes out what the bones already carried (`ahead`), or the foot moves twice as far and a second heel stands out above the shoe. Ankles keep their size below 0.19 (shoes are made for it), except inside trousers.
 - The neck looks for its shadow 4 cm up and inwards (`e` in `clearOf()`, paint.js), so it lies in the shadow of the whole jaw; a half-lit neck swallowed the chin. It asks at three distances, or light specks stay. A face's shadow test is moved 6.5 cm towards the light, so only what hangs far off (long locks) throws a shape there.
 
 ## Mizuha's pieces (all are general options)
