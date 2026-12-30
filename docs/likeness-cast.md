@@ -47,7 +47,7 @@ Faces (`face.js` + `face.py`): mean distance between drawn and modelled lines in
 
 Arms that hold or lean on something in the drawing (Viv, Petya, Sonya) are not posed, that keeps their numbers down.
 
-Open: Viv's lapels and fuller front locks; Petya's knot fuller; Sonya's skirt a little wide at the hem, her fringe lower; Dona (traced hair, shirt and jeans of 2026-12-29 look much closer though the overlap numbers fell: her tail and hem hang elsewhere): tail nearer the middle, hem rounder, her jeans narrower at the waist;
+Open: Viv's own pose (hand on the hip) and one-sided smile; Petya's knot fuller; Sonya's skirt a little wide at the hem, her fringe lower; Dona (traced hair, shirt and jeans of 2026-12-29 look much closer though the overlap numbers fell: her tail and hem hang elsewhere): tail nearer the middle, hem rounder, her jeans narrower at the waist;
 Yuzuriha's hands loosely closed, long hair spreading behind the sleeves; Minie's front lock sweeping to the middle, hair wider at the bottom, hood fuller.
 
 Minie after her second round: hair traced lock by lock, hoodie with grey lining, thick black cords, wide blush, clips on the hair. Still different: a narrow gap under each arm, the braid is blockier than drawn, thin strands at the crown lie too parallel, the long hair is browner towards the ends.

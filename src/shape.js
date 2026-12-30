@@ -43,6 +43,7 @@ const HUNG = new WeakMap(); export function hung(s) { if (!s?.body) return s; if
 export const rise = (s, y, skirt = false) => (s?.rise ? row(s.rise, y) : 0) + (skirt && s?.high ? s.high * Math.min(1, Math.max(0, (y - 0.80) / 0.14)) : 0);      // only its upper part is drawn up, over the hips it stays as it falls
 
 // what is drawn on the face, traced as well. look = { brow: [[x, y, thick] x 3], crease: [[x, y, thick] x 3], mouth: [lower, wide, corners up], nose: [lower, shade], corner: outer eye corner further out, mole: [x, y],
+// lash: a drawn lash line running out to a tip, lidTone: colour above it (lidColor), ridge: the line on one side of the nose, from the top down,
 // wing: eye shadow at the outer corner, in the colour of the lips,
 // lens: [x, y, half width, half height, rim below, rim above; 0 above = half rims, y is their open upper edge], low: colour of the lower iris, mix: how much of it }: metres on her finished face, x from the middle, y from the eyes
 const MOUTH = 1.4415, NOSE = 1.4690;
@@ -50,7 +51,7 @@ const back = (s, y) => 1 / (s?.face ? row(s.face, EYE + y) : 1);
 const worn = (s, y) => (s?.cover ? 1 / row(s.cover, EYE + y) : back(s, y)) / (s?.hair ? row(s.hair, EYE + y) : 1);      // the glasses go through the same rule as the hair
 export function drawn(s) {
   const L = s?.look, at = ([x, y, w = 0]) => [x * back(s, y), EYE + y, w]; if (!L) return null;
-  return { brow: L.brow?.map(at), crease: L.crease?.map(at), wing: L.wing?.map(at), mole: L.mole && at(L.mole).slice(0, 2), nose: L.nose?.[1] || 0, teeth: L.mouth?.[3] || 0, lens: L.lens && [L.lens[0] * worn(s, L.lens[1]), EYE + L.lens[1], L.lens[2] * worn(s, L.lens[1]), ...L.lens.slice(3)], low: L.low, mix: L.mix || 0, tone: L.tone || 0, ink: L.ink || 0, thin: L.thin || 0, neck: L.neck || 0 };
+  return { brow: L.brow?.map(at), crease: L.crease?.map(at), wing: L.wing?.map(at), lash: L.lash?.map(at), lidTone: L.lidTone?.map(at), ridge: L.ridge?.map(([x, y, w]) => [1.480 - EYE - y, x * back(s, y), w]), lidColor: L.lidColor, mole: L.mole && at(L.mole).slice(0, 2), nose: L.nose?.[1] || 0, teeth: L.mouth?.[3] || 0, lens: L.lens && [L.lens[0] * worn(s, L.lens[1]), EYE + L.lens[1], L.lens[2] * worn(s, L.lens[1]), ...L.lens.slice(3)], low: L.low, mix: L.mix || 0, tone: L.tone || 0, ink: L.ink || 0, thin: L.thin || 0, neck: L.neck || 0 };
 }
 // the band of the upper lashes in rest space: its lower edge stays on the eye, the upper one comes down; corners and points keep more of their size
 export function fine(x, y) { const u = Math.abs(x) - 0.0452, t = y - (1.5084 - u * u * 15); return y > 1.48 && t > 0 ? y - t * 0.50 * Math.exp(-((u / 0.021) ** 4)) : y; }

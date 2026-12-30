@@ -63,6 +63,9 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - Blazer: `pad` = shoulder pads, `hung()` in shape.js keeps it from following a narrow waist, `lapels()` walks the open edge both ways and keeps the longer path (one way it ran to the hem: no lapels). Triangles with all corners on an edge are ink all over, give them their own `aLock`.
 - Bare hands are the part `glove` (kind 6), not `body`; nails are found at load (`nails()` in model.js, `aLock` of the hands).
 - Hanging hair: a few wide overlapping locks between traced edges (`mass()` in castHair2.js); many narrow ones look like a comb.
+- Viv's jacket: `hangOpen()` in fit.js lets the open front fall straight from the bust (cloth that follows the skin back in under it is a wavy edge), then `lay()` lays collar and lapels anew on the finished cloth (settle() moves the cloth and leaves them behind). Do not smooth the hung cloth point by point: its triangles are uneven there and it ripples; only the edge line is evened out.
+- Parting: roots of the sweep must dive under the hair of the other side. Two rows of roots end to end with a lock over them left black dashes.
+- `look.lash`, `look.lidTone` + `lidColor`, `look.ridge` = drawn lash line with its tip, coloured lids, line on one side of the nose (Viv). A new uniform in `LIGHT_GLSL` must also exist in stool.js, or the stool turns black without a word in the tests.
 - `PENCIL.hide` and `CUTS.pencil.hide` are the same height; a different one leaves a gap between skirt and tights.
 
 - **The user judges by the outline** (2026-12-30: "the heads are still very wrong and the knees are inverted"). A check picture must never be squeezed: heads.js once showed a 460 px canvas 400 px wide and every head was shaped by that. Turn the figure, not the camera (a still picture's head looks at the camera).

@@ -1,5 +1,6 @@
 // Hair traced lock by lock on the drawing, the way Mira's was: every lock is a table of points [x, y, half width, z] in millimetres on the finished head, x from the middle (+ = her left), y from the eyes.
 // bring() takes them back to the base head (the reverse of snug() and of the girl's own shape), so any other face can wear them.
+import * as THREE from 'three';
 import { CAST } from './cast.js';
 import { EYE, faceShape } from './shape.js';
 import { snug } from './hair.js';
@@ -15,31 +16,30 @@ const sheet = (k, own, edges, n, out, o = {}) => { for (let i = 0; i < n; i++) {
 
 export function vivFront(k, out, L = 1) {
   const me = 'Viv', down = (y) => (y < -60 ? -60 + (y + 60) * L : y), hang = (rows, j, o) => out.push(traced(k, me, rows.map(([x, y, w, z]) => [x, down(y), w, z]), j, o));
-  // the heavy sweep to her right: the edge over her brow, the outer line, and the side turned away
+  // the heavy sweep to her right: the edge over her brow, the outer line, and the side turned away. Its roots dive under the hair of the other side, so the parting is one clean line
   sheet(k, me, [
-    [[37, 88, 6, 98], [8, 69, 12, 113], [-28, 47, 13, 110], [-60, 25, 13, 88], [-78, -4, 13, 66], [-79, -36, 11, 54], [-68, -54, 4, 50]],
-    [[36, 118, 9, 82], [-6, 112, 14, 96], [-52, 88, 15, 88], [-92, 56, 15, 60], [-107, 18, 14, 44], [-92, -30, 13, 40], [-62, -50, 5, 34]],
-    [[32, 146, 9, 40], [-10, 145, 14, 40], [-58, 126, 17, 30], [-106, 78, 17, 16], [-128, 24, 17, 8], [-97, -24, 13, 14], [-44, -43, 7, -6]],
-    [[26, 148, 9, -10], [-18, 143, 14, -20], [-66, 118, 18, -34], [-108, 66, 19, -48], [-118, 12, 18, -52], [-86, -30, 13, -44], [-46, -42, 9, -44]],
-    [[24, 134, 8, -40], [-14, 126, 12, -54], [-50, 98, 14, -70], [-74, 54, 15, -78], [-78, 10, 14, -78], [-60, -28, 11, -68], [-30, -44, 7, -62]]], 11, out, { h: 0.008, seed: 0.2 });
-  hang([[34, 88, 3, 103], [30, 112, 8, 88], [26, 139, 12, 54], [22, 147, 14, 12], [20, 140, 12, -34], [18, 108, 4, -66]], 0, { seed: 9.1, h: 0.004 });      // along the parting, over the roots
-  // her left: from the parting back over the ear
+    [[47, 78, 3, 84], [37, 86, 7, 99], [8, 68, 12, 113], [-28, 46, 13, 110], [-60, 24, 13, 88], [-79, -4, 13, 66], [-81, -34, 11, 54], [-72, -50, 4, 50]],
+    [[47, 104, 5, 70], [36, 112, 10, 84], [-6, 106, 14, 98], [-52, 82, 15, 90], [-90, 51, 15, 61], [-105, 16, 14, 44], [-92, -28, 13, 40], [-66, -47, 5, 34]],
+    [[46, 126, 5, 40], [32, 136, 10, 44], [-10, 135, 14, 43], [-57, 117, 17, 32], [-103, 73, 17, 17], [-125, 23, 17, 8], [-97, -22, 13, 14], [-48, -41, 7, -6]],
+    [[42, 129, 5, -8], [26, 139, 10, -10], [-18, 134, 14, -20], [-65, 110, 18, -34], [-106, 62, 19, -48], [-117, 12, 18, -52], [-86, -30, 13, -44], [-46, -42, 9, -44]],
+    [[38, 116, 5, -38], [24, 126, 9, -41], [-14, 119, 12, -54], [-50, 94, 14, -70], [-74, 53, 15, -78], [-78, 10, 14, -78], [-60, -28, 11, -68], [-30, -44, 7, -62]]], 11, out, { h: 0.008, seed: 0.2 });
+  // her left: from under the parting back over the ear
   sheet(k, me, [
-    [[37, 88, 5, 98], [56, 76, 9, 86], [73, 52, 10, 58], [84, 26, 10, 26], [92, 2, 9, -6], [86, -26, 7, -34]],
-    [[38, 116, 8, 80], [66, 102, 12, 62], [90, 74, 13, 30], [98, 38, 13, 2], [96, 6, 11, -22], [82, -30, 8, -44]],
-    [[34, 146, 9, 40], [66, 122, 13, 14], [90, 84, 17, -18], [98, 42, 18, -42], [90, 4, 16, -56], [70, -36, 10, -62]]], 6, out, { h: 0.007, seed: 5.3 });
+    [[27, 84, 5, 92], [44, 81, 8, 94], [59, 73, 10, 84], [74, 51, 10, 58], [84, 26, 10, 26], [92, 2, 9, -6], [86, -26, 7, -34]],
+    [[26, 108, 7, 74], [46, 109, 11, 76], [68, 98, 13, 62], [90, 73, 13, 30], [98, 38, 13, 2], [96, 6, 11, -22], [82, -30, 8, -44]],
+    [[22, 132, 8, 34], [44, 131, 12, 32], [68, 117, 14, 14], [90, 83, 17, -18], [98, 42, 18, -42], [90, 4, 16, -56], [70, -36, 10, -62]]], 6, out, { h: 0.007, seed: 5.3 });
   // locks side by side between traced edges, overlapping, so they read as one mass with a few parted ends
   const mass = (edges, n, seed) => { for (let i = 0; i < n; i++) { const u = i / (n - 1) * (edges.length - 1), e = Math.min(edges.length - 2, Math.floor(u)), f = u - e; hang(edges[e].map((r, j) => r.map((v, c) => v + (edges[e + 1][j][c] - v) * f)), 4, { seed: seed + i * 0.9 }); } };
   // to the front on her right: one broad mass from behind the sweep down to her chest, opening towards the ends
-  hang([[-70, -20, 17, 40], [-70, -60, 24, 42], [-72, -105, 26, 48], [-84, -145, 27, 66], [-98, -178, 24, 90], [-108, -204, 6, 106]], 3, { seed: 20 });
+  hang([[-74, -20, 15, 40], [-77, -60, 22, 42], [-74, -105, 26, 48], [-84, -145, 27, 66], [-98, -178, 24, 90], [-108, -204, 6, 106]], 3, { seed: 20 });
   mass([
-    [[-80, 8, 5, 50], [-63, -18, 9, 60], [-50, -60, 16, 62], [-50, -100, 19, 66], [-54, -138, 21, 84], [-55, -164, 11, 100], [-42, -184, 6, 108], [-24, -186, 3, 112], [-10, -172, 0.4, 114]],
-    [[-83, 9, 6, 47], [-70, -18, 11, 56], [-64, -60, 17, 58], [-66, -104, 21, 63], [-80, -145, 25, 80], [-102, -186, 19, 105], [-118, -218, 10, 122], [-122, -246, 4.5, 130], [-112, -268, 0.4, 134]],
-    [[-86, 10, 6, 40], [-80, -14, 11, 46], [-82, -60, 15, 49], [-86, -105, 18, 55], [-106, -145, 24, 70], [-132, -182, 16, 94], [-146, -212, 8.5, 110], [-146, -238, 4, 120], [-130, -254, 0.4, 126]]], 4, 21);
-  // before her left ear: narrow beside the face, a broad fan over the lapel
+    [[-82, 8, 5, 50], [-71, -18, 9, 58], [-60, -60, 14, 61], [-51, -100, 18, 66], [-54, -138, 21, 84], [-55, -164, 11, 100], [-42, -184, 6, 108], [-24, -186, 3, 112], [-10, -172, 0.4, 114]],
+    [[-84, 9, 6, 47], [-76, -18, 11, 54], [-71, -60, 17, 57], [-68, -104, 21, 63], [-80, -145, 25, 80], [-102, -186, 19, 105], [-118, -218, 10, 122], [-122, -246, 4.5, 130], [-112, -268, 0.4, 134]],
+    [[-86, 10, 6, 40], [-82, -14, 11, 46], [-84, -60, 15, 49], [-86, -105, 18, 55], [-106, -145, 24, 70], [-132, -182, 16, 94], [-146, -212, 8.5, 110], [-146, -238, 4, 120], [-130, -254, 0.4, 126]]], 4, 21);
+  // before her left ear: narrow and straight beside the face, opening only over the lapel
   mass([
-    [[57, 62, 4, 78], [65, 34, 7, 66], [64, 0, 8, 60], [61, -50, 9, 57], [62, -100, 10, 57], [70, -140, 17, 72], [84, -178, 14, 98], [88, -204, 7, 116], [78, -222, 3.5, 122], [60, -224, 0.4, 126]],
-    [[61, 52, 4, 72], [73, 26, 6, 56], [74, -4, 7, 50], [72, -50, 8, 48], [75, -100, 11, 51], [94, -145, 22, 66], [120, -182, 18, 89], [138, -212, 9.5, 104], [140, -238, 4, 114], [126, -256, 0.4, 120]]], 3, 26);
+    [[61, 58, 4, 76], [67, 34, 6, 66], [66, 0, 7, 60], [60, -50, 8, 57], [56, -100, 9, 58], [58, -140, 12, 74], [68, -176, 13, 98], [78, -206, 7, 114], [74, -224, 3.5, 120], [58, -228, 0.4, 124]],
+    [[65, 50, 4, 70], [74, 26, 6, 56], [74, -4, 7, 50], [68, -50, 8, 48], [65, -100, 9, 52], [74, -145, 16, 68], [100, -182, 17, 91], [122, -210, 9.5, 105], [130, -236, 4, 114], [118, -254, 0.4, 120]]], 3, 26);
 }
 
 // drawn back over the head and down to a knot behind her left ear, one broad band under all of it
@@ -48,7 +48,7 @@ export function gathered(k, me, out, wide = 1, thick = 1, soft = false) {      /
   for (let i = 0; i < 11; i++) { const t = i / 10; out.push(lock(over([[36 + 224 * t, 84, 0.004], [72 + 158 * t, 56, 0.002], [108 + 84 * t, 20, 0.012], [134 + 18 * t, -14, 0.010], [138, -34, 0.006]], 16), 0.0235, 0.008, 0, { seed: i, even: true })); }
   for (let i = 0; i < 8; i++) out.push(lock(over([[soft ? 292 - i * 3 : 300 - i * 3, 62 - i * 11, soft ? -0.012 : 0.000], [250, 42 - i * 9, soft ? 0.003 : 0.006], [200, 8 - i * 5, 0.010], [148, -26 - i * 1.5, 0.006]], 18), 0.0210, 0.008, 0, { seed: i + 20, even: true, ...(soft ? { widths: (t) => 0.10 + 0.90 * Math.min(1, t * 2.6) } : {}) }));
   // the hairline at the nape: bands that lie one under the other, each lower and closer to the neck, all gathered into the knot
-  for (let i = 0; i < 4; i++) { const c = [1, 0.93, 0.82, 0.70][i], d = [0, -11, -21, -30][i], m = (x, y, w, z) => [x * c * (x < 0 ? wide : 1), y + d * (x > 40 ? 0.4 : 1), w * thick * [1, 0.9, 0.8, 0.6][i], z * (z < 0 ? c : 1)];
+  for (let i = 0; i < 4; i++) { const c = [1, 0.95, 0.88, 0.79][i], d = [0, -9, -18, -26][i], m = (x, y, w, z) => [x * c * (x < 0 ? wide : 1), y + d * (x > 40 ? 0.4 : 1), w * thick * [1, 0.9, 0.8, 0.6][i], z * (z < 0 ? c : 1)];
     out.push(traced(k, me, [m(-84, -22, 3, 8 - i * 8), m(-86, -33, 9, -22 - i * 4), m(-64, -42, 11, -58), m(-20, -46, 11, -82), m(30, -48, 10, -80), [62, -56 + d * 0.2, 5, -60]].slice(soft ? 1 : 0).map((q, j) => soft && !j ? [q[0], q[1], 1, q[3]] : q), 0, { seed: 33 + i, h: 0.005 })); }
 }
 // broad segments from where the hair goes in, round to the lower end
@@ -56,7 +56,12 @@ function bun(k, me, out, c, r, n = 10, turn = 0.7) {
   const mid = snug(bring(k.V, CAST[me].shape)([c[0], c[1], 1, c[2]]).p);
   for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, rows = []; for (let j = 0; j <= 6; j++) { const t = j / 6, e = (0.06 + 0.88 * t) * Math.PI, s = Math.sin(e), lean = 0.35 * Math.cos(e), x = Math.cos(a + t * turn) * s, z = Math.sin(a + t * turn) * s; rows.push([c[0] + r[0] * (x - lean * 0.6), c[1] + r[1] * Math.cos(e), (3 + 10 * s) * r[1] / 40, c[2] + r[2] * z]); } out.push(traced(k, me, rows, 0, { seed: 40 + i * 1.3, h: 0.007 + 0.002 * (i % 2), around: mid })); }
 }
-export function vivBack(k, out, ties, L = 1, vol = 1) { const s = 0.6 + 0.4 * vol; gathered(k, 'Viv', out); bun(k, 'Viv', out, [68, -72, -52], [31 * s, 42 * s, 31 * s]); }
+export function vivBack(k, out, ties, L = 1, vol = 1) {
+  const s = 0.6 + 0.4 * vol, c = [75, -68, -50], r = [29 * s, 37 * s, 30 * s], mid = snug(bring(k.V, CAST.Viv.shape)([c[0], c[1], 1, c[2]]).p); gathered(k, 'Viv', out); bun(k, 'Viv', out, c, r, 9, 1.1);
+  // three broad turns wound round it, each on an axis of its own
+  for (const [ax, az, a0, a1, w, q] of [[0.9, 0.3, -0.6, 3.0, 15, 1.03], [-0.5, 0.9, 0.4, 3.9, 13, 1.05], [0.2, -1.1, 1.6, 4.9, 12, 1.04]]) { const N = new THREE.Vector3(ax, 0.9, az).normalize(), U = new THREE.Vector3(1, 0, 0).addScaledVector(N, -N.x).normalize(), W = N.clone().cross(U), rows = [];
+    for (let j = 0; j <= 8; j++) { const t = j / 8, a = a0 + (a1 - a0) * t, d = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(W, Math.sin(a)), e = q - 0.16 * (Math.abs(t * 2 - 1) ** 4); rows.push([c[0] + r[0] * d.x * e, c[1] + r[1] * d.y * e, w * s * (1 - 0.6 * Math.abs(t * 2 - 1) ** 3), c[2] + r[2] * d.z * e]); }
+    out.push(traced(k, 'Viv', rows, 0, { seed: 60 + a0, h: 0.009, around: mid })); } }
 
 // a round, full top; the fringe sweeps over her right eye, the ear on her left stays free, the sides bulge out over the curls
 export function sonyaFront(k, out, L = 1) {
