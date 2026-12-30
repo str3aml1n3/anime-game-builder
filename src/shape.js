@@ -32,6 +32,25 @@ export function taper(p, inside = false) {
   if (p.y > 1.476 || p.z < 0.02) return p; const ax = Math.min(0.0499, Math.abs(p.x)); let i = 0; while (ax > ACROSS[i + 1]) i++; const u = (ax - ACROSS[i]) / (ACROSS[i + 1] - ACROSS[i]), a = row(TAPER, p.y, i + 1), b = row(TAPER, p.y, i + 2), k = u * u * (3 - 2 * u);
   p.z -= (a + (b - a) * (i ? u : k)) * 0.001 * (inside ? 1 : sm(0.03, 0.062, p.z)); return p;
 }
+// Seen at an angle the far cheek stands well clear of the eye in every drawing (tools/check/turned.py, Mira at 30 and 45 degrees); on the mesh the face curved back right beside the eye. Outer face forward, eyes and lashes with it.
+export function cheek(p) {
+  const ax = Math.abs(p.x), { y } = p; if (p.z < 0 || y > 1.58) return p;
+  p.z += 0.0065 * sm(0.028, 0.060, ax) * (1 - sm(0.070, 0.082, ax)) * sm(0, 0.050, p.z) * sm(1.420, 1.462, y) * (1 - sm(1.525, 1.580, y));
+  return p;
+}
+// The far edge of the lower face, from the cheekbone to the chin, is one line in every 3/4 drawing. A narrow face from the front leaves the mouth standing out between two hollows there:
+// for eight angles the edge is measured per height, and where it runs inside the line over its own high points the skin comes forward. Forward only, so the front view stays as traced. pos = finished head, tri = its triangles, eye = height of the eyes, own(i) = is vertex i moved
+const TURN = [0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95, 1.05];
+export function evenEdge(pos, tri, eye, own) {
+  let chin = 9; for (const i of tri) { const k = i * 3; if (Math.abs(pos[k]) < 0.010 && pos[k + 2] > 0.055 && pos[k + 1] < chin) chin = pos[k + 1]; } const N = 26, top = eye - (eye - chin) * 0.12, low = chin + 0.002, st = (top - low) / (N - 1);
+  for (let pass = 0; pass < 2; pass++) {
+    const H = TURN.map(() => new Float32Array(N).fill(-9)), D = [];
+    for (let t = 0; t < tri.length; t += 3) for (let e = 0; e < 3; e++) { let a = tri[t + e] * 3, b = tri[t + (e + 1) % 3] * 3; if (pos[a + 2] < 0.02 || pos[b + 2] < 0.02) continue; if (pos[a + 1] > pos[b + 1]) [a, b] = [b, a]; const y0 = pos[a + 1], y1 = pos[b + 1]; if (y1 < low || y0 > top || y1 - y0 < 1e-6) continue;
+      for (let r = Math.max(0, Math.ceil((y0 - low) / st)); r < N && low + r * st <= y1; r++) { const u = (low + r * st - y0) / (y1 - y0), x = Math.abs(pos[a] + (pos[b] - pos[a]) * u), z = pos[a + 2] + (pos[b + 2] - pos[a + 2]) * u; if (x < 0.012 && r * st > (top - low) * 0.42) continue; for (let q = 0; q < TURN.length; q++) { const h = x * Math.cos(TURN[q]) + z * Math.sin(TURN[q]); if (h > H[q][r]) H[q][r] = h; } } }
+    for (const h of H) { const hull = [0]; for (let r = 1; r < N; r++) { while (hull.length > 1) { const a = hull[hull.length - 2], b = hull[hull.length - 1]; if ((h[b] - h[a]) * (r - a) <= (h[r] - h[a]) * (b - a)) hull.pop(); else break; } hull.push(r); } const d = new Float32Array(N); for (let i = 0; i + 1 < hull.length; i++) for (let r = hull[i]; r < hull[i + 1]; r++) d[r] = h[hull[i]] + (h[hull[i + 1]] - h[hull[i]]) * (r - hull[i]) / (hull[i + 1] - hull[i]) - h[r]; D.push(d.map((v, r) => (2 * v + (d[r - 1] ?? 0) + (d[r + 1] ?? 0)) / 4)); }
+    for (let k = 0, p = pos; k < p.length; k += 3) { if (!own(k / 3)) continue; const f = (p[k + 1] - low) / st; if (f < 0 || f > N - 1 || p[k + 2] < 0.02) continue; const r = Math.min(N - 2, f | 0), u = f - r, x = Math.abs(p[k]); let dz = 0; for (let q = 0; q < TURN.length; q++) { const d = D[q][r] * (1 - u) + D[q][r + 1] * u; if (d < 1e-5) continue; const c = Math.cos(TURN[q]), s = Math.sin(TURN[q]), g = (H[q][r] * (1 - u) + H[q][r + 1] * u - x * c - p[k + 2] * s) / 0.0035; dz = Math.max(dz, d / s * Math.exp(-g * g)); } p[k + 2] += Math.min(0.007, dz) * (f > (N - 1) * 0.42 ? sm(0.006, 0.018, x) : 1); }
+  }
+}
 // a point of body or clothes; arm = how much it belongs to the arm. Front and back have their own width, so a fuller chest does not make a broad back
 export function bodyShape(p, s, arm, low = 0) {      // low: a short loose top hangs from here down as wide as it is here
   if (s?.throat && p.y > 1.345 && Math.abs(p.x) < 0.09) { const k = 1 + (s.throat - 1) * sm(1.345, 1.385, p.y); p.x *= k; p.z *= k; }

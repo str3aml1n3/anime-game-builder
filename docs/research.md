@@ -115,3 +115,6 @@ No new search. Sets are real geometry with the figure's own light direction and 
 
 ### 2026-12-30, fishnet
 No new search: lines from the angle round the limb and the length along it, as wide in pixels as `fwidth` says and lighter when finer than a pixel.
+
+### 2026-12-30, faces at 3/4
+No new search. Measured on Mira's own drawings at two angles: beside the far eye the drawing keeps about 0.15 of the eye-to-chin height of cheek, the model had 0.05; it has about 0.08 now. The rest is a cheat of the drawing (its front view is narrower than that allows). From cheekbone to chin the edge is one line.

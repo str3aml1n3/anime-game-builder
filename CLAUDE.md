@@ -78,6 +78,9 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - `shin()` is added to vertices AND to the bones of the lower leg: `reshape()` takes out what the bones already carried (`ahead`), or the foot moves twice as far and a second heel stands out above the shoe. Ankles keep their size below 0.19 (shoes are made for it), except inside trousers.
 - The neck looks for its shadow 4 cm up and inwards (`e` in `clearOf()`, paint.js), so it lies in the shadow of the whole jaw; a half-lit neck swallowed the chin. It asks at three distances, or light specks stay. A face's shadow test is moved 6.5 cm towards the light, so only what hangs far off (long locks) throws a shape there.
 
+- 3/4 outlines (2026-12-30): `tools/check/turned.js` + `turned.py` lay a render on a 3/4 drawing (Mira's are in the project's files, `model-builder/refs`: `body_tq_*`, `face_30`, `face_60`). `cheek()` brings the outer face forward with eyes and lashes, `evenEdge()` (both shape.js) closes hollows in the far edge from cheekbone to chin after all tables, forward only, so the front view stays as traced. Judge at yaw 0.52 and 0.75 without hair.
+- The outline mesh shares the face's `morphTargetInfluences`; before, an open mouth lowered the chin past its own line and Dona's chin never had one.
+
 ## Mizuha's pieces (all are general options)
 - `haori` (jacket) and `kimono` (top, only under the haori) in tops.js, sleeves and sash (`obi()`) in robe.js, paint in `kimonoTop()` (castPaint.js). The wave pattern uses rest coordinates; ring spacing times a whole number must equal the way round her, or the back shows a step.
 - Haori sleeves: `slant` in `CUTS_` (robe.js) carries the opening inwards as it hangs, with a small one the bag ends in a long point under the hand; `round` softens the corner.
