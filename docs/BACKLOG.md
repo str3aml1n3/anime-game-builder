@@ -25,6 +25,11 @@ The next open item is the next thing to do. Requests from the user go in here at
 19. [x] Minie: gap between arm and hoodie; Dona: small scraps of hair shadow on the cheek
 20. [x] Forearm turns evenly along its length (three helper joints), sleeves and gloves with it. The upper arm hardly turns in any movement, so it has none
 21. [x] "The mizuha and all other characters base model shape look wrong, esp head" (user, 2026-12-30): one proper base head for everybody but Mira (`form()`), faces and necks traced again, clean lids and mouths
+22. [x] Clean edge of the shade on all loose tops; cream cloth no longer gets skin-coloured shade
+22b. [x] Bare wrists: no step between forearm and hand, whole shirt cuffs
+23. [ ] Tiny dashes of outline on the front of wide shoulders (Minie's hoodie, Sonya's sleeve)
+24. [ ] Movements: jump, turn on the spot, sit (roadmap 1)
+25. [ ] VRM export, so models open in other avatar apps (roadmap 3)
 
 ## Characters (worked on separately)
 1. [x] Yuzuriha's likeness: fitted to her traced front drawing 2026-12-29, open points in `likeness-cast.md`
