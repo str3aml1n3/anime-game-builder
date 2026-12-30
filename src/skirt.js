@@ -3,7 +3,7 @@
 // can therefore never pass a joint, however fast it moves, which happens with plain spring bones and colliders.
 import * as THREE from 'three';
 export const COLS = 20, ROWS = 4; const FINE = COLS * 3, PI2 = Math.PI * 2, TOP = 0.945, GAP = 0.012, BINS = 10;
-const V = () => new THREE.Vector3(), a = V(), b = V(), d = V(), q = new THREE.Quaternion(), R = new THREE.Quaternion(), inv = new THREE.Quaternion(), C = V(), m = new THREE.Matrix4();
+const V = () => new THREE.Vector3(), a = V(), b = V(), d = V(), q3 = V(), q = new THREE.Quaternion(), R = new THREE.Quaternion(), inv = new THREE.Quaternion(), C = V(), m = new THREE.Matrix4();
 
 export class Skirt {
   constructor(fig) {
@@ -35,6 +35,11 @@ export class Skirt {
     }
     // how thick each leg is along its bones, boots and cuffs included
     for (const l of this.legs) { l.r.fill(0.03); const A = fig.now[l.n[0]], B = fig.now[l.n[1]], P = l.mesh.geometry.attributes.position; b.subVectors(B, A); const L = b.lengthSq(); for (const i of new Set(l.mesh.geometry.index.array)) { a.fromBufferAttribute(P, i).sub(A); const t = a.dot(b) / L; if (t < -0.03 || t > 1.03) continue; const e = Math.round(Math.min(1, Math.max(0, t)) * BINS); l.r[e] = Math.max(l.r[e], d.copy(a).addScaledVector(b, -t).length()); } l.a.copy(A); l.b.copy(B); }
+    // sitting she needs hips and shorts as well: the same measure with the body's skin, and one more piece across from hip to hip
+    if (!this.lap) this.lap = [...this.legs.map((l) => ({ from: l.from, to: l.to, n: l.n, leg: l, r: new Float32Array(BINS + 1), a: V(), b: V() })), { from: fig.bones.UpperLegL, to: fig.bones.UpperLegR, n: ['UpperLegL', 'UpperLegR'], r: new Float32Array(BINS + 1), a: V(), b: V() }];
+    { const P = fig.parts.body.geometry.attributes.position, used = [...new Set(fig.parts.body.geometry.index.array)], low = fig.now.UpperLegL.y; for (const l of this.lap) { const A = fig.now[l.n[0]], B = fig.now[l.n[1]]; b.subVectors(B, A); const L = b.lengthSq(), all = l.r.length > 0 && Array.from(l.r, () => []); for (const i of used) { a.fromBufferAttribute(P, i); if (l.leg ? a.y > low || a.x * A.x < 0 : Math.abs(a.y - low) > 0.05 || Math.abs(a.x) > 0.17) continue; a.sub(A); const t = Math.min(1, Math.max(0, a.dot(b) / L)); if (l.n[0].startsWith('Lower')) break; all[Math.round(t * BINS)].push(d.copy(a).addScaledVector(b, -t).length()); }
+      const top = all.map((x) => (x.length > 3 ? x.sort((x, y) => x - y)[Math.floor(x.length * 0.9)] : 0)); for (let e = 0; e <= BINS; e++) l.r[e] = Math.max(top[e], l.leg ? l.leg.r[e] : 0); if (l.leg && l.n[0].startsWith('Upper')) for (let e = 3; e >= 0; e--) l.r[e] = Math.max(l.r[e], l.r[e + 1]); if (!l.leg) l.r.fill(Math.max(...top));
+      l.own = this.rest.map((x) => { a.copy(x).add(this.centre).add(hips).sub(A); const t = Math.min(1, Math.max(0, a.dot(b) / L)); return a.addScaledVector(b, -t).length(); }); } }      // standing, the cloth may already be nearer than that: it is never pushed further off than it hung
     this.scale = 1; this.bias.fill(0); C.copy(hips).add(this.centre); R.identity(); for (let j = 1; j <= ROWS; j++) { this.measure(C, y0 - j * drop, R); for (let k = 0; k < COLS; k++) { const i = k * (ROWS + 1) + j; this.bias[i] = Math.max(0, this.need[k] - Math.hypot(this.rest[i].x, this.rest[i].z)); } } this.reset();
   }
   reset() { this.fresh = true; for (const x of this.bones) x.quaternion.identity(); }
@@ -57,7 +62,7 @@ export class Skirt {
     const carry = this.fresh ? 0 : (C.y - this.lastY) * (this.long ? 0.6 : 0.85); this.lastY = C.y;      // most of a hop or a landing the cloth simply rides along with
     const W = ROWS + 1, most = Math.cos((this.long ? 40 : 13) * Math.PI / 180), n = Math.max(1, Math.min(4, Math.ceil(dt / 0.014))), h = dt / n, stiff = (this.long ? 62 : 120) / soft, drag = this.long ? 8.5 : 11;
     for (let i = 0; i < p.length; i++) { a.copy(rest[i]).multiplyScalar(s).applyQuaternion(R).add(C); if (this.fresh) { p[i].copy(a); vel[i].set(0, 0, 0); } if (i % W === 0) p[i].copy(a); else p[i].y += carry; } this.fresh = false;
-    for (let r = 0; r < n; r++) for (let j = 1; j <= ROWS; j++) {
+    if (this.seat) this.lie(s, dt); else for (let r = 0; r < n; r++) for (let j = 1; j <= ROWS; j++) {
       let y = 0; for (let k = 0; k < COLS; k++) {
         const i = k * W + j, x = p[i], u = vel[i]; b.subVectors(rest[i], rest[i - 1]).multiplyScalar(s).applyQuaternion(R).add(p[i - 1]);
         const l = vel[((k + 1) % COLS) * W + j], g = vel[((k + COLS - 1) % COLS) * W + j]; u.addScaledVector(b.sub(x), stiff * h); u.x += ((l.x + g.x) / 2 - u.x) * 0.2; u.y += ((l.y + g.y) / 2 - u.y) * 0.2; u.z += ((l.z + g.z) / 2 - u.z) * 0.2;
@@ -71,6 +76,24 @@ export class Skirt {
       }
     }
     for (let k = 0; k < COLS; k++) { const parent = R.clone(); for (let j = 0; j < ROWS; j++) { const i = k * W + j; a.subVectors(rest[i + 1], rest[i]).normalize().applyQuaternion(R); b.subVectors(p[i + 1], p[i]).normalize(); q.setFromUnitVectors(a, b).multiply(R); inv.copy(parent).invert(); this.bones[k * ROWS + j].quaternion.copy(inv).multiply(q); parent.copy(q); } }
+  }
+  // is this point inside a thigh, the hips, the stool or the floor? near = how much closer than usual it may come
+  solid(x, i, s, near) {
+    const S = this.seat; if (x.y < 0.012 * s || (x.y < S.y + 0.010 * s - near && Math.hypot(x.x - S.x, x.z - S.z) < S.r + 0.012 * s - near)) return true;
+    for (const l of this.lap) { b.subVectors(l.b, l.a); const t = Math.max(0, Math.min(1, a.subVectors(x, l.a).dot(b) / b.lengthSq())), g = t * BINS, n = Math.min(BINS - 1, g | 0), r = Math.min(l.own[i] - 0.002, l.r[n] + (l.r[n + 1] - l.r[n]) * (g - n) + GAP) * s - near; if (a.copy(l.a).addScaledVector(b, t).distanceTo(x) < r) return true; }
+    return false;
+  }
+  // sitting: every chain is laid down link by link from the waist, each as steep as thighs, stool and floor let it be, evened out from chain to chain; the joints then follow that shape softly
+  lie(s, dt) {
+    const { p, vel, len, rest } = this, W = ROWS + 1, to = this.to ||= p.map(V), tilt = this.tilt ||= new Float32Array(COLS), dir = this.dir ||= Array.from({ length: COLS }, V); for (const l of this.lap) { l.a.setFromMatrixPosition(l.from.matrixWorld); l.b.setFromMatrixPosition(l.to.matrixWorld); }
+    for (let k = 0; k < COLS; k++) { const t = k / COLS * PI2; d.set(Math.sin(t), 0, Math.cos(t)).applyQuaternion(R); d.y = 0; dir[k].copy(d.normalize()); to[k * W].copy(p[k * W]); }
+    const at = (k, i, w, f) => q3.copy(to[i - 1]).addScaledVector(dir[k], Math.sin(w) * len[i] * s * f).setY(to[i - 1].y - Math.cos(w) * len[i] * s * f), hits = (k, i, w) => this.solid(at(k, i, w, 1), i, s, 0) || this.solid(at(k, i, w, 0.5), i, s, 0.006 * s);
+    for (let j = 1; j <= ROWS; j++) {
+      for (let k = 0; k < COLS; k++) { const i = k * W + j, least = Math.max(0, Math.atan2(Math.hypot(rest[i].x, rest[i].z) - Math.hypot(rest[i - 1].x, rest[i - 1].z), rest[i - 1].y - rest[i].y)) * 0.6; let w = least; while (w < 2 && hits(k, i, w)) w += 0.06; if (w > least) { let lo = Math.max(least, w - 0.06); for (let n = 0; n < 4; n++) { const m = (lo + w) / 2; if (hits(k, i, m)) lo = m; else w = m; } } tilt[k] = w; }
+      for (let n = 0; n < 6; n++) for (let k = 0; k < COLS; k++) tilt[k] = Math.max(tilt[k], (tilt[(k + 1) % COLS] + tilt[(k + COLS - 1) % COLS]) / 2 - 0.05);
+      for (let k = 0; k < COLS; k++) to[k * W + j].copy(at(k, k * W + j, tilt[k], 1));
+    }
+    const n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n; for (let k = 0; k < COLS; k++) for (let j = 1; j <= ROWS; j++) { const i = k * W + j, x = p[i], u = vel[i]; for (let e = 0; e < n; e++) { u.addScaledVector(d.subVectors(to[i], x), 170 * h).multiplyScalar(Math.exp(-20 * h)); x.addScaledVector(u, h); } this.hold(i, len[i] * s); }
   }
   // a link leaves its rest direction only so far by itself (the legs may push it further): a short skirt never flips up
   near(i, most, s) {

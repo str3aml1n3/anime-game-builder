@@ -28,6 +28,7 @@ export class NeuralCloth {
   // ---- every frame, after she has been posed
   frame(fig, scene, dt, { flow = 0, wind = 0 } = {}) {
     if (!this.on) this.usual += (Math.min(0.25, dt) * 1000 - this.usual) * 0.05; if (!this.on || !this.lib || !this.weights) return; const parts = Object.values(fig.parts).filter((m) => m.visible && planOf(m)), key = parts.map((m) => m.name).join() + '|' + fig.shapeKey + '|' + this.tier; this.time += dt;
+    if (fig.sitting > 0.05) { if (this.key !== 'sits') { this.stop(); this.key = 'sits'; this.say('Rests while she sits, and goes on when she stands up.'); } return; }      // on a stool the solver folded the shirt up over her belly
     if (key !== this.key) { this.stop(); this.key = key; if (!parts.length) { this.say('Nothing loose to move. Try a loose T-shirt, a hoodie, a skirt or the shrine robe.'); return; } this.say('Starting…'); this.start(fig, parts).catch((e) => { console.warn(e); this.fail('The neural cloth stopped with an error, so she keeps the normal cloth.'); }); return; }
     if (!this.runs.length) return; for (const r of this.runs) { try { r.frame(dt, flow, wind); } catch (e) { console.warn(e); this.fail('The neural cloth stopped with an error, so she keeps the normal cloth.'); return; } } this.judge(dt);
   }

@@ -6,7 +6,7 @@ const Q = new THREE.Quaternion(), D = new THREE.Vector3(), H = new THREE.Vector3
 export const RANGE = { yaw: 30, pitch: 18, x: 0.0080, y: 0.0040 };      // degrees the eyes turn, and how far that moves the iris (metres, rest space)
 const REACH = 56;                                                      // further round than this she cannot see you: head and eyes together do not get there
 // how likely each is next: you, ahead, aside; and a factor on how long she stays with you
-const HABIT = { idle: [0.36, 0.30, 0.34, 1], walk: [0.26, 0.48, 0.26, 0.8], run: [0.16, 0.68, 0.16, 0.6], wave: [0.80, 0.08, 0.12, 1.5], cheer: [0.55, 0.25, 0.20, 1], jump: [0.45, 0.45, 0.10, 1], turn: [0.50, 0.42, 0.08, 1], dance: [0.40, 0.30, 0.30, 0.9] };
+const HABIT = { idle: [0.36, 0.30, 0.34, 1], walk: [0.26, 0.48, 0.26, 0.8], run: [0.16, 0.68, 0.16, 0.6], wave: [0.80, 0.08, 0.12, 1.5], cheer: [0.55, 0.25, 0.20, 1], jump: [0.45, 0.45, 0.10, 1], turn: [0.50, 0.42, 0.08, 1], sit: [0.38, 0.24, 0.38, 1.2], dance: [0.40, 0.30, 0.30, 0.9] };
 export class Gaze {
   constructor() { this.kind = 'you'; this.until = 1.6; this.at = [0, 0]; this.from = [0, 0]; this.now = [0, 0]; this.p = 1; this.len = 0.05; this.tiny = [0, 0]; this.next = 0.6; this.share = 0.5; this.head = [0, 0]; this.v = [0, 0]; this.you = [0, 0]; this.seen = true; this.blink = false; }
   jump(size) { this.from = [...this.now]; this.p = 0; this.len = 0.025 + 0.0024 * size; }

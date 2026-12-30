@@ -5,7 +5,7 @@ const D = Math.PI / 180, sin = Math.sin, cos = Math.cos, PI2 = Math.PI * 2, clam
 const FINGERS = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'], BEND = [[34, 52, 62], [82, 110, 70], [86, 112, 72], [88, 112, 72], [90, 110, 70]], MEET = [0, 3, 0, -5, -10];      // degrees at a full fist; how far the closing fingers lean towards the middle of the palm
 // A hand is five curls (thumb to little finger, 0 open to 1 fist) and optionally how far the fingers are spread. At rest the little finger is always the most bent.
 const REST = [0.16, 0.13, 0.2, 0.28, 0.36], FIST = [0.94, 0.95, 0.98, 1, 1], LOOSE = [0.45, 0.5, 0.58, 0.67, 0.75], OPEN = [0, 0.02, 0.04, 0.08, 0.12, 1], PEACE = [0.98, 0.02, 0.05, 1, 1, 1.3], ONHIP = [0.1, 0.2, 0.26, 0.34, 0.42];
-export const MOVES = ['idle', 'walk', 'run', 'dance', 'wave', 'cheer', 'jump', 'turn', 'pose'];
+export const MOVES = ['idle', 'walk', 'run', 'dance', 'wave', 'cheer', 'jump', 'turn', 'sit', 'pose'];
 
 const base = () => ({ e: {}, root: [0, 0, 0], lag: { L: 0, R: 0 }, hand: { L: REST, R: REST }, feet: { L: [0, 0, 0, 0, 0], R: [0, 0, 0, 0, 0] } });      // foot: x, lift, z, pitch, yaw
 const both = (p, n, f) => { p.e[n + 'L'] = f(1); p.e[n + 'R'] = f(-1); };
@@ -80,7 +80,15 @@ function turn(t) {
   for (const [q, m] of [['L', 1], ['R', -1]]) { p.e['UpperArm' + q] = [-2 - 7 * m * on * cos(a), 0, m * (-6 - 13 * on)]; p.e['LowerArm' + q] = [-9 - 9 * on, 0, m]; p.hand[q] = mix(REST, OPEN.slice(0, 5), 0.35 * on); }
   p.heading = yaw; return p;
 }
-const MAKE = { idle, wave, dance, cheer, jump, turn, pose, walk: (t, o) => gait(t, o, false), run: (t, o) => gait(t, o, true) };
+// sitting on a stool: hips back and down, feet where they stood, hands on her lap; now and then a foot swings or taps
+export const SIT = { drop: 0.27, back: 0.17 };
+function sit(t, o) {
+  const p = base(), k = o.leg / 0.78, b = sin(t * 1.7), s = sin(t * 0.5), slow = sin(t * 0.31 + 1), u = t % 9, tap = u > 5 && u < 7 ? Math.abs(sin((u - 5) * PI2)) * sin((u - 5) / 2 * Math.PI) : 0;
+  p.root = [0, -SIT.drop * k, -SIT.back * k]; p.seat = 1; p.e = { Hips: [-5, 1.2 * s, 0.8 * s], Spine: [3 + 0.8 * b, -s, 0.8 * s], Chest: [1 - 1.2 * b, -s, 0.6 * s], Neck: [0, 0, 0], Head: [2 + 1.5 * slow - 0.5 * b, 4 * slow, 2 * sin(t * 0.5 - 0.6)] };
+  for (const [q, m] of [['L', 1], ['R', -1]]) { p.e['UpperArm' + q] = [-22 + b * 0.6, 0, m * -4]; p.e['LowerArm' + q] = [-40, 0, m * -24]; p.e['Hand' + q] = [0, 0, m * 4]; p.hand[q] = LOOSE.map((x) => x * 0.45); }
+  p.feet.L = [-0.030, 0, 0.16 * k, 0, 4]; p.feet.R = [0.030, 0, 0.10 * k, 14 * tap, -4]; return p;
+}
+const MAKE = { idle, wave, dance, cheer, jump, turn, sit, pose, walk: (t, o) => gait(t, o, false), run: (t, o) => gait(t, o, true) };
 // Her hands hang turned a little inwards, as drawn. With the elbow bent that turn is taken back, so fists and signs keep facing the way they are posed.
 export function sample(name, t, o) {
   const p = MAKE[name](t, o); for (const [q, m] of [['L', 1], ['R', -1]]) { const h = p.e['Hand' + q] ||= [0, 0, 0], k = clamp((Math.max(...(p.e['LowerArm' + q] || [0]).map(Math.abs)) - 25) / 30, 0, 1); h[1] += 35.5 * m * k; }
@@ -92,7 +100,7 @@ export function sample(name, t, o) {
 const lerp = (a, b, k) => a + (b - a) * k, mix = (a, b, k) => Array.from({ length: Math.max(a.length, b.length) }, (_, i) => lerp(a[i] ?? 0, b[i] ?? 0, k));
 export function blend(a, b, k) {
   const e = {}; for (const n of new Set([...Object.keys(a.e), ...Object.keys(b.e)])) e[n] = mix(a.e[n] || [0, 0, 0], b.e[n] || [0, 0, 0], k);
-  const q = (x, y) => ({ L: mix(x.L, y.L, k), R: mix(x.R, y.R, k) }), mood = {}; for (const m of [a.mood, b.mood]) for (const n in m) mood[n] = lerp(a.mood?.[n] || 0, b.mood?.[n] || 0, k); return { e, heading: lerp(a.heading || 0, b.heading || 0, k), root: mix(a.root, b.root, k), hand: q(a.hand, b.hand), lag: b.lag, feet: q(a.feet, b.feet), mood, flow: lerp(a.flow || 0, b.flow || 0, k) };
+  const q = (x, y) => ({ L: mix(x.L, y.L, k), R: mix(x.R, y.R, k) }), mood = {}; for (const m of [a.mood, b.mood]) for (const n in m) mood[n] = lerp(a.mood?.[n] || 0, b.mood?.[n] || 0, k); return { e, seat: lerp(a.seat || 0, b.seat || 0, k), heading: lerp(a.heading || 0, b.heading || 0, k), root: mix(a.root, b.root, k), hand: q(a.hand, b.hand), lag: b.lag, feet: q(a.feet, b.feet), mood, flow: lerp(a.flow || 0, b.flow || 0, k) };
 }
 
 const X = new THREE.Vector3(1, 0, 0), DOWN = new THREE.Vector3(0, -1, 0), eul = new THREE.Euler(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), qh = new THREE.Quaternion(), v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), ax = new THREE.Vector3();
@@ -103,11 +111,26 @@ function fan(B, s) {
 }
 // how far a rotation turns about an axis (the rest of it is a swing)
 const turned = (q, a) => { const t = 2 * Math.atan2(q.x * a.x + q.y * a.y + q.z * a.z, q.w); return t > Math.PI ? t - 2 * Math.PI : t < -Math.PI ? t + 2 * Math.PI : t; };
+function forearms(B) {
+  for (const s of ['L', 'R']) {      // forearm: the elbow end keeps out of its own turn, the wrist end takes the hand's along, the middle lies halfway
+    v0.copy(B['Hand' + s].position).normalize(); const low = turned(B['LowerArm' + s].quaternion, v0), hand = turned(B['Hand' + s].quaternion, v0); for (const [k, a] of [['A', -low], ['M', (hand - low) / 2], ['Z', hand]]) B[`LowerArm${k}${s}`].quaternion.setFromAxisAngle(v0, a); }
+}
+// sitting: each hand lies on its thigh, whatever her proportions. The arm keeps the bend of the pose and is only led there, elbow and shoulder in turn
+const E = new THREE.Vector3(), H = new THREE.Vector3(), T = new THREE.Vector3(), K = new THREE.Vector3(), N = new THREE.Vector3(), qw = new THREE.Quaternion(), qp = new THREE.Quaternion(), m4 = new THREE.Matrix4(), m5 = new THREE.Matrix4();
+function onLap(fig, k) {
+  const B = fig.bones; fig.group.updateWorldMatrix(true, true); const size = fig.group.getWorldScale(E).x;
+  for (const [s, m] of [['L', 1], ['R', -1]]) {
+    const hand = B['Hand' + s], up = fig.lapHigh(s); B['UpperLeg' + s].getWorldPosition(T); B['LowerLeg' + s].getWorldPosition(K); N.subVectors(K, T).normalize(); T.lerp(K, 0.52); const along = N.clone(); N.set(0, 1, 0).addScaledVector(along, -along.y).normalize(); T.addScaledVector(N, (up + 0.034) * size); T.x -= m * 0.004 * size; hand.getWorldPosition(H); T.lerpVectors(H, T, k);
+    for (let i = 0; i < 10; i++) for (const n of ['LowerArm', 'UpperArm']) { const b = B[n + s]; b.updateWorldMatrix(true, true); b.getWorldPosition(E); hand.getWorldPosition(H); H.sub(E).normalize(); K.subVectors(T, E).normalize(); qw.setFromUnitVectors(H, K); b.parent.getWorldQuaternion(qp); qw.premultiply(qp.clone().invert()).multiply(qp); b.quaternion.premultiply(qw); }
+    hand.updateWorldMatrix(true, false); const F = fan(B, s), mid = B['Middle2' + s].position.clone().normalize(), u = F.up.clone(); along.addScaledVector(E.set(-m, 0, 0), 0.30).addScaledVector(N, -0.10).normalize(); N.addScaledVector(along, -N.dot(along)).normalize();
+    m4.makeBasis(mid, u, E.crossVectors(mid, u).normalize().clone()); m5.makeBasis(along, N, H.crossVectors(along, N).normalize()); qw.setFromRotationMatrix(m5.multiply(m4.transpose())); hand.parent.getWorldQuaternion(qp); hand.quaternion.slerp(qw.premultiply(qp.invert()), k);
+  }
+  forearms(B);
+}
 export function applyPose(fig, p, extra = {}) {
   const B = fig.bones, now = fig.now, deg = (n, a) => { const x = extra[n]; B[n].quaternion.setFromEuler(eul.set((a[0] + (x?.[0] || 0)) * D, (a[1] + (x?.[1] || 0)) * D, (a[2] + (x?.[2] || 0)) * D)); };
   fig.heading = p.heading || 0; const o = fig.o; B.Hips.position.set(now.Hips.x + p.root[0], now.Hips.y + p.root[1], now.Hips.z + p.root[2]); for (const n of ['Hips', 'Spine', 'Chest', 'Neck', 'Head', 'UpperArmL', 'UpperArmR', 'LowerArmL', 'LowerArmR', 'HandL', 'HandR']) deg(n, p.e[n] || [0, 0, 0]);
-  for (const s of ['L', 'R']) {      // forearm: the elbow end keeps out of its own turn, the wrist end takes the hand's along, the middle lies halfway
-    v0.copy(B['Hand' + s].position).normalize(); const low = turned(B['LowerArm' + s].quaternion, v0), hand = turned(B['Hand' + s].quaternion, v0); for (const [k, a] of [['A', -low], ['M', (hand - low) / 2], ['Z', hand]]) B[`LowerArm${k}${s}`].quaternion.setFromAxisAngle(v0, a); }
+  forearms(B);
   for (const s of ['L', 'R']) { const F = fan(B, s), hand = p.hand[s], wide = hand[5] || 0; FINGERS.forEach((f, i) => { const c = hand[i], shut = clamp(c * 1.6, 0, 1); for (let j = 0; j < 3; j++) {
     const b = B[f + (j + 1) + s], a = BEND[i][j] * (j === 0 ? Math.pow(Math.max(c, 0), 1.35) : Math.pow(Math.max(c, 0), j === 1 ? 0.9 : 1.1));      // a finger closes from its middle joint first, the knuckle follows
     b.quaternion.setFromAxisAngle(i && !j ? F.close : i ? F.own[i][j] : ax.fromArray(b.userData.curl), a * D);
@@ -124,4 +147,5 @@ export function applyPose(fig, p, extra = {}) {
     q1.setFromEuler(eul.set(pitch * D, yaw * D, 0, 'YXZ')); eul.order = 'XYZ'; q0.copy(B.Hips.quaternion).multiply(B['UpperLeg' + s].quaternion).multiply(B['LowerLeg' + s].quaternion).invert(); B['Foot' + s].quaternion.copy(q0).multiply(q1);
     for (const n of ['UpperLeg' + s, 'LowerLeg' + s, 'Foot' + s]) if (extra[n]) { const e = extra[n]; B[n].quaternion.multiply(q0.setFromEuler(eul.set(e[0] * D, e[1] * D, e[2] * D))); }
   }
+  if (p.seat > 0.01) onLap(fig, p.seat);
 }

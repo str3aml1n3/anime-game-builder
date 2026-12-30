@@ -89,3 +89,7 @@ Asked for by the user. Posts found by web search and read through Apify; what wa
 ## 2026-12-30: jump and turn
 - X: a list of the usual principles (anticipation, arcs, follow through) at <https://x.com/AdhamDannaway/status/1643636379782377472>; the jump follows them: crouch with the arms back, a free flight at real gravity, a landing that gives way, arms last.
 - GitHub search for stepping on the spot in three.js gave mostly toy walkers, e.g. <https://github.com/andreaint/walkToy> and <https://github.com/loooog/mannequin.js>; not read further, no code used. Ours plants each foot at a heading and steps 45 degrees at a time.
+
+## 2026-12-30: sitting
+- Skirts on seated avatars are a known sore point; tools on Booth add leg colliders or blend shapes made for the seated pose ([leg colliders](https://booth.pm/ja/items/8660959), [seated blend shapes](https://booth.pm/ja/items/8566319), [VRMSkirtTool](https://booth.pm/ja/items/4649508)). Seen as search hits only, nothing copied; X gave nothing for the search.
+- Own finding: joints that fall and are pushed out of colliders jam at the hips. Laying each chain down link by link, as steep as thighs and seat let it be, is steady and needs no colliders to fight.
