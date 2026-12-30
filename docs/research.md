@@ -79,3 +79,6 @@ Asked for by the user. Posts found by web search and read through Apify; what wa
 
 ## 2026-12-30: turning forearms
 - [three-vrm](https://github.com/pixiv/three-vrm) (MIT) does it with roll constraints on helper bones, other rigs with one to four twist joints ([Unreal forum](https://forums.unrealengine.com/t/modular-rig-forearm-twist/1997065), [Babylon forum](https://forum.babylonjs.com/t/twisted-bones-for-vrm-avatar/27446)). Only read as search hits, nothing copied. Ours: three joints, turn taken out of the pose by swing and twist.
+
+## 2026-12-30: ragged shade on cloth
+- Usual practice for toon shading is to give the mesh smoother normals than its surface has (transferred from a simple shape or blurred). Known technique, no source read or code copied; ours blurs over the garment's own mesh.
