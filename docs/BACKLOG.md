@@ -30,7 +30,7 @@ The next open item is the next thing to do. Requests from the user go in here at
 23. [x] Rounder shoulders and sleeves, Viv and Mizuha load twice as fast; tiny dashes of outline on the front of wide shoulders (Minie's hoodie, Sonya's sleeve)
 24. [x] Movements: jump, turn on the spot; thighs no longer come through pleated skirts in a crouch
 24b. [x] Movement: sit, on a stool; hands on the lap, skirts laid over it, long hair behind it
-24c. [ ] Sitting: wide shorts stand open like tubes, the front hem of loose tops sinks into the lap
+24c. [x] Sitting, fixed: wide shorts stand open like tubes, the front hem of loose tops sinks into the lap
 25. [ ] VRM export, so models open in other avatar apps (roadmap 3)
 
 ## Characters (worked on separately)

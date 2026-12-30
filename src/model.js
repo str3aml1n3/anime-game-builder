@@ -199,7 +199,7 @@ class Figure {
     // loose tops and shorts are lifted off the skin where the new proportions pushed it through
     let grid = null; for (const s of this.shapes) { const n = s.part[0], [style, fit] = String(n).split('-'); if (!(STYLES[style] || n === 'shorts') || !this.parts[n]?.visible) continue; grid ||= skinGrid(this.shapes); const y = s.aRest.array; settle(s, grid, STYLES[style]?.open ? () => 0.007 : n === 'shorts' ? () => 0.0015 : fit === 'tuck' ? (i) => (y[i * 3 + 1] < 1.0 ? 0.0012 : 0.004) : () => 0.004); }
     this.springs.colliders = this.baseColliders.map((c) => { const k = c.src === 'Head' ? o.head : c.src === 'Hips' ? o.hips : c.src.startsWith('Upper') ? o.armWidth : c.src === 'Neck' ? 1 : (o.waist + o.shoulders) / 2; return { ...c, a: c.a.clone().multiplyScalar(c.src === 'Head' ? o.head : 1), r: c.r * k }; });
-    this.leg = { thigh: P1.UpperLegL.distanceTo(P1.LowerLegL), shin: P1.LowerLegL.distanceTo(P1.FootL) }; this.springs.reset(); this.hairKey = null; this.high_ = null; this.skirt.on = false; if (this.parts.skirt.visible || robed(o)) this.skirt.fit(o.bottom !== 'skirt');
+    this.leg = { thigh: P1.UpperLegL.distanceTo(P1.LowerLegL), shin: P1.LowerLegL.distanceTo(P1.FootL) }; this.springs.reset(); this.hairKey = null; this.high_ = null; this.lapped = false; this.skirt.on = false; if (this.parts.skirt.visible || robed(o)) this.skirt.fit(o.bottom !== 'skirt');
   }
   // the skirt keeps the distance to her waist and hips it was drawn with, however slim or wide they are: per height and direction, how much further out is she now?
   follow(hung) {
@@ -248,15 +248,30 @@ class Figure {
     this.springs.add(chain, { stiff: 70, drag: 7.5, gravity: 1.5, radius: 0.004, tag: 'pendant', collide: false });
   }
   // everything that swings: hair and skirt
+  // Loose cloth on a seated figure, measured once for these clothes. Wide legs of shorts sink onto the thighs in front and are pressed flat behind: a height map of the skin, seen from the front and from behind,
+  // with slopes at its sides so that the cloth falls off the thigh. The front hem of a loose top cannot go on down through the lap, it gathers above it.
+  lap() {
+    this.lapped = true; const { now, parts } = this, NX = 80, NY = 60, W = 0.40, top = now.UpperLegL.y, low = now.LowerLegL.y - 0.02, F = new Float32Array(NX * NY).fill(-9), B = new Float32Array(NX * NY).fill(9), E = new Float32Array(NY), cx = (x) => Math.round((x / W + 0.5) * (NX - 1)), cy = (y) => Math.round((y - low) / (top + 0.02 - low) * (NY - 1)), sm = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+    for (const n of ['legL', 'legR', 'body']) { const g = parts[n].geometry, P = g.attributes.position, arm = g.attributes.aArm; for (const i of new Set(g.index.array)) { if (arm?.getX(i) > 0.5) continue; const x = cx(P.getX(i)), y = cy(P.getY(i)); if (x < 0 || x >= NX || y < 0 || y >= NY) continue; E[y] = Math.max(E[y], Math.abs(P.getX(i))); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const k = (y + a) * NX + x + b; if (y + a < 0 || y + a >= NY || x + b < 0 || x + b >= NX) continue; F[k] = Math.max(F[k], P.getZ(i)); B[k] = Math.min(B[k], P.getZ(i)); } } }
+    const fall = W / (NX - 1) * 0.9; for (let y = 0; y < NY; y++) for (const [M, s] of [[F, 1], [B, -1]]) { for (let x = 1; x < NX; x++) { const k = y * NX + x; M[k] = s * Math.max(s * M[k], s * M[k - 1] - fall); } for (let x = NX - 2; x >= 0; x--) { const k = y * NX + x; M[k] = s * Math.max(s * M[k], s * M[k + 1] - fall); } }
+    // evened out and read between the points, or straight stripes on the cloth come out jagged
+    const even = (M, w) => { for (let n = 0; n < 6; n++) { const o = M.slice(), h = M.length / w; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const c = (a, b) => o[Math.max(0, Math.min(h - 1, a)) * w + Math.max(0, Math.min(w - 1, b))]; M[y * w + x] = (o[y * w + x] * 2 + c(y - 1, x) + c(y + 1, x) + c(y, x - 1) + c(y, x + 1)) / 6; } } }; even(F, NX); even(B, NX); even(E, 1);
+    const at = (M, x, y, w = NX) => { const u = Math.max(0, Math.min(w - 1.001, (x / W + 0.5) * (w - 1))), v = Math.max(0, Math.min(NY - 1.001, (y - low) / (top + 0.02 - low) * (NY - 1))), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, q = (r, c) => M[r * w + Math.min(w - 1, c)]; return (q(j, i) * (1 - a) + q(j, i + 1) * a) * (1 - b) + (q(j + 1, i) * (1 - a) + q(j + 1, i + 1) * a) * b; }, crease = top + 0.030;
+    for (const m of Object.values(parts)) { const kind = m.material.uniforms?.uKind?.value; if (!m.visible || kind !== KIND.pants && kind !== KIND.top || m.name === 'pencil') continue; const g = m.geometry, P = g.attributes.position, arm = g.attributes.aArm, D = new Float32Array(P.count * 3);
+      for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+        if (kind === KIND.pants) { if (y < low) continue; const k = 1 - sm(top - 0.07, top, y), side = at(E, 0, y, 1) + 0.016, wide = Math.abs(x) - side, nx = wide > 0 ? Math.sign(x) * (side + 0.25 * wide) : x; let f = at(F, nx, y) + 0.009, b = at(B, nx, y) - 0.009; { const m = (f + b) / 2, h = Math.max(0.022, (f - b) / 2); f = m + h; b = m - h; } D[i * 3] = (nx - x) * k; const over = z > f ? z - f : z < b ? z - b : 0; D[i * 3 + 2] = -over * k * Math.min(1, Math.abs(over) / 0.012 + 0.4); }
+        else if (y < crease && !(arm?.getX(i) > 0.5)) { const k = sm(-0.02, 0.07, z - now.UpperLegL.z); D[i * 3 + 1] = (crease - y) * 0.86 * k; D[i * 3 + 2] = Math.min(0.02, (crease - y) * 0.3) * k; } }
+      g.setAttribute('aSit', new THREE.BufferAttribute(D, 3)); }
+  }
   // how high skin and cloth stand on the thigh where the hand lies, measured once for these clothes
   lapHigh(s) {
-    if (this.high_?.[s]) return this.high_[s]; const A = this.now['UpperLeg' + s], d = V2.subVectors(this.now['LowerLeg' + s], A).clone(), L = d.lengthSq(), all = [];
-    for (const n of ['leg' + s, ...Object.keys(CUTS)]) { const m = this.parts[n]; if (!m?.visible) continue; const P = m.geometry.attributes.position; for (const i of new Set(m.geometry.index.array)) { V1.fromBufferAttribute(P, i).sub(A); if ((V1.x + A.x) * A.x < 0) continue; const t = V1.dot(d) / L; if (t < 0.40 || t > 0.72) continue; V1.addScaledVector(d, -t); if (V1.z > 0.6 * V1.length()) all.push(V1.length()); } }
+    if (this.high_?.[s]) return this.high_[s]; if (!this.lapped) this.lap(); const A = this.now['UpperLeg' + s], d = V2.subVectors(this.now['LowerLeg' + s], A).clone(), L = d.lengthSq(), all = [];
+    for (const n of ['leg' + s, ...Object.keys(CUTS)]) { const m = this.parts[n]; if (!m?.visible) continue; const P = m.geometry.attributes.position, sit = m.geometry.attributes.aSit; for (const i of new Set(m.geometry.index.array)) { V1.fromBufferAttribute(P, i); if (sit) V1.z += sit.getZ(i); V1.sub(A); if ((V1.x + A.x) * A.x < 0) continue; const t = V1.dot(d) / L; if (t < 0.40 || t > 0.72) continue; V1.addScaledVector(d, -t); if (V1.z > 0.6 * V1.length()) all.push(V1.length()); } }
     all.sort((x, y) => x - y); return (this.high_ ||= {})[s] = (all.length ? all[Math.floor(all.length * 0.95)] : 0.075) + (this.skirt.on ? 0.012 : 0);
   }
   // the stool under her: k = how far she has sat down
   seat(k) {
-    const { now, leg } = this, s = (leg.thigh + leg.shin) / 0.78; this.sitting = k; V1.set(0, 0, now.Hips.z - SIT.back * s + 0.035); this.stool.show(Math.min(1, k * 1.8), V1, now.UpperLegL.y - SIT.drop * s - 0.085);
+    const { now, leg } = this, s = (leg.thigh + leg.shin) / 0.78; this.sitting = k; shared.uSeat.value = k; V1.set(0, 0, now.Hips.z - SIT.back * s + 0.035); this.stool.show(Math.min(1, k * 1.8), V1, now.UpperLegL.y - SIT.drop * s - 0.085);
     const on = k > 0.5, S = this.group.scale.x; this.skirt.seat = this.springs.seat = on ? { x: 0, z: V1.z * S, y: this.stool.high * S, r: SEAT.r * S } : null;
   }
   swing(dt, time, { soft = 1, wind = 0, flow = 0 } = {}) { this.group.updateWorldMatrix(true, true); this.hull.frame(); this.springs.scale = this.group.scale.x; this.springs.upright = this.group.matrixWorld; this.springs.softness = soft; this.springs.wind = wind; this.springs.step(dt, time); this.skirt.flow = flow; this.skirt.step(dt, { wind, soft, time }); this.sway(dt, { soft, wind, flow, time }); this.soften(dt); this.arms(); this.hang(dt, { soft, wind, flow, time }); }
