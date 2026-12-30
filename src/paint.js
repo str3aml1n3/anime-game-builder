@@ -249,7 +249,7 @@ vec3 paint(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
       vec3 rib = sMain; float hem = arm > 0.5 ? band(at, e.y - 0.05, e.y - 0.02) : (uTop == 4 ? 0.0 : band(r.y, e.x + 0.010, e.x + 0.020));
       if (uTop == 6) hem = 0.0; if (uTop == 5) { hem = 0.0; cloth = mix(cloth, tc * tint(vec3(0.66, 0.62, 0.74)), lace(atan(r.x, r.z), camiTop(r) - r.y)); }
       if (uTop == 5 && uTone > 0.9 && arm < 0.5 && r.z > 0.0) {      // drawn folds: the line under the bust, and cloth pulled in at the waist
-        vec2 q = vec2(abs(r.x), r.y), g = vec2(r.x, r.y); float k = stroke(vec3[3](vec3(0.004, 1.1270, 0.0002), vec3(0.080, 1.1225, 0.0019), vec3(0.140, 1.1420, 0.0024)), q);
+        vec2 q = vec2(abs(r.x), r.y), g = vec2(r.x, r.y); float k = stroke(vec3[3](vec3(0.0, 1.1050, 0.0010), vec3(0.070, 1.1125, 0.0022), vec3(0.140, 1.1390, 0.0026)), q);
         k = max(k, 0.55 * max(max(stroke(vec3[3](vec3(-0.120, 1.0980, 0.0018), vec3(-0.070, 1.0860, 0.0014), vec3(-0.020, 1.0830, 0.0001)), g), stroke(vec3[3](vec3(-0.116, 1.0560, 0.0018), vec3(-0.075, 1.0520, 0.0012), vec3(-0.045, 1.0560, 0.0001)), g)), max(stroke(vec3[3](vec3(0.028, 1.0700, 0.0001), vec3(0.075, 1.0760, 0.0014), vec3(0.120, 1.0900, 0.0018)), g), stroke(vec3[3](vec3(0.055, 1.0430, 0.0001), vec3(0.090, 1.0460, 0.0012), vec3(0.118, 1.0540, 0.0016)), g)))); cloth = mix(cloth, tc * tint(vec3(0.42, 0.38, 0.50)), k); }
       if (uTop == 4) hem = band(r.y, 1.368, 1.40); cloth = mix(cloth, rib, hem); o = mix(o, cloth, t); }
     else o = mix(o, toS(cNet), skin * fishnet(r, arm));
@@ -267,12 +267,12 @@ export const LIGHT_GLSL = /* glsl */`
 uniform vec3 uLight; uniform float uShade, uPass, uCast, uShadowPx; uniform mat4 uCastM; uniform vec3 uFace; uniform highp sampler2D tCast;
 float gLit = 1.0; vec3 gN = vec3(0.0, 0.0, 1.0);      // what shadeOf() found, for polish.js
 float clearAt(vec3 p, vec3 n, float face, float far) {      // 1 = nothing between this point and the light
-  if (uCast < 0.5) return 1.0; float pit = uKind == 11 ? 0.030 * (1.0 - smoothstep(0.045, 0.080, length((vec3(abs(vRest.x), vRest.yz) - vec3(0.122, 1.190, 0.02)) * vec3(1.0, 0.6, 0.6)))) : 0.0; vec3 e = vec3(0.0); if (uKind == 0 && face == 0.0 && abs(vRest.x) < 0.075) e = vec3(-0.040, 0.034, 0.006) * smoothstep(1.322, 1.346, vRest.y - 0.25 * abs(vRest.x)) * smoothstep(0.072, 0.056, abs(vRest.x));      // the neck lies in the shadow of the whole jaw, as it is drawn; measured where it is, half of it was lit and the chin was lost against it      // where sleeve and side meet, cloth that nearly touches leaves only scraps
+  if (uCast < 0.5) return 1.0; float pit = uKind == 11 ? (uTone > 0.9 ? 0.0 : 0.030) * (1.0 - smoothstep(0.045, 0.080, length((vec3(abs(vRest.x), vRest.yz) - vec3(0.122, 1.190, 0.02)) * vec3(1.0, 0.6, 0.6)))) : 0.0; vec3 e = vec3(0.0); if (uKind == 0 && face == 0.0 && abs(vRest.x) < 0.075) e = vec3(-0.040, 0.034, 0.006) * smoothstep(1.322, 1.346, vRest.y - 0.25 * abs(vRest.x)) * smoothstep(0.072, 0.056, abs(vRest.x));      // the neck lies in the shadow of the whole jaw, as it is drawn; measured where it is, half of it was lit and the chin was lost against it      // where sleeve and side meet, cloth that nearly touches leaves only scraps
   vec3 q = (uCastM * vec4(p + n * 0.006 + e * far + uLight * (mix(0.004, 0.065, min(face, 1.0)) + pit + (uKind == 0 && vArm < 0.5 ? 0.012 * smoothstep(1.24, 1.29, vRest.y) : 0.0) + (uKind == 5 || uKind == 12 ? 0.030 * smoothstep(0.90, 0.84, vRest.y) : 0.0)), 1.0)).xyz; if (min(q.x, q.y) < 0.0 || max(q.x, q.y) > 1.0) return 1.0;
-  if (face > 0.5 && face < 1.5) {      // a face: the edge is evened out over 6 mm, so tips of hair throw a few calm shapes there and no scraps
+  if ((face > 0.5 && face < 1.5) || (uKind == 0 && vArm < 0.5 && vRest.y > 1.24)) {      // a face, throat and chest: the edge is evened out over 6 mm, so tips of hair throw a few calm shapes there and no scraps
     float px = max(uShadowPx, 1.0 / 1024.0), s = 0.0, m = 0.0; vec2 g = q.xy / px - 0.5, f = fract(g), c = (floor(g) + 0.5) * px;
     for (int y = -2; y < 4; y++) for (int x = -2; x < 4; x++) { vec2 d = vec2(float(x), float(y)) - f; float w = max(0.0, 1.0 - dot(d, d) / 9.0); w *= w; m += w; s += w * step(q.z - 0.0012, texture2D(tCast, c + vec2(float(x), float(y)) * px).r); }
-    return smoothstep(0.26, 0.42, s / m); }
+    return uKind == 0 && vRest.y < 1.36 ? smoothstep(0.12, 0.30, s / m) : smoothstep(0.26, 0.42, s / m); }
   vec2 g = q.xy / uShadowPx - 0.5, f = fract(g), c = (floor(g) + 0.5) * uShadowPx; float s = 0.0;
   for (int y = -1; y < 3; y++) for (int x = -1; x < 3; x++) { vec2 w = clamp(vec2(1.5) - abs(vec2(float(x), float(y)) - f) + 0.0, 0.0, 1.0); s += w.x * w.y * step(q.z - 0.0004, texture2D(tCast, c + vec2(float(x), float(y)) * uShadowPx).r); }
   return smoothstep(0.30, 0.70, s / 4.0); }

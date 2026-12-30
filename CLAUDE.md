@@ -70,6 +70,9 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - `stance` (setting) = which still pose `pose` shows: `peace` or `folder` (Viv, `src/folder.js`). `p.hip` lays a hand on the hip (`onHip()` in motion.js: wrist at the side of the outline table, fingers along the cloth), `p.hold` leads the right hand to the folder. Place hands by `lead()` + `lay()`, guessing Euler angles for them never worked.
 - `app.js` checks that every girl survives `clean()` (reload): Viv's lashes and Mizuha's soles were silently lost there. `app.pose` is a getter, `app.strike()` starts the pose.
 - A narrow closed strip (lapel running out towards the hem) shows mostly its outline shell: let it end where it is still 1.5 mm wide and put all further corners in one point (`end` in `lay()`, fit.js). Sinking it under the cloth left black dashes.
+- `span()` (fit.js, 2026-12-30): a close top (`SPAN`: cami, tee, ...) is stretched from breast to breast instead of following the skin in between (row by row the hull of the front); without it a black slit showed at 3/4.
+- Lapels end where the band is 8 % wide (`end` in `lay()`), at the curve of the hem; the open edge's ink (castPaint.js, blazer) fades out above it, or it looks out from under them. `stroke()` needs its three points in rising order of the first number: folds across a sleeve swap the axes.
+- Neck and chest take the wide shadow path in `clearOf()` like the face: single hair tips threw ragged edges there.
 - `PENCIL.hide` and `CUTS.pencil.hide` are the same height; a different one leaves a gap between skirt and tights.
 
 - **The user judges by the outline** (2026-12-30: "the heads are still very wrong and the knees are inverted"). A check picture must never be squeezed: heads.js once showed a 460 px canvas 400 px wide and every head was shaped by that. Turn the figure, not the camera (a still picture's head looks at the camera).

@@ -121,3 +121,6 @@ No new search. Measured on Mira's own drawings at two angles: beside the far eye
 
 ### 2026-12-30, body at 3/4
 No new search. Widths read off two new drawings of the bare base figure (3/4 from the front and from behind): shins 10 to 15 mm too thick from the ankle to a third of the way up, hardly any pinch under the knee, the waist straight down to hips that began 8 cm too low. Legs now follow the drawing within about 3 mm down to the ankle (just above the shoe they stay thicker, the shoes are made for it), the trunk goes about half of the way, because the front view of the fitted figure does not allow the rest.
+
+### 2026-12-30, close tops
+Nothing usable on X. The usual fix in figure software is a "breast bridge", a shape that keeps cloth from following the skin in between ([Daz forum](https://forum.daz3d.com/forums/discussion/501566/looking-for-breast-bridge-keeping-clothes)). Here it is worked out for every figure instead of sculpted: the hull of the front, row by row (`span()` in fit.js, own code).
