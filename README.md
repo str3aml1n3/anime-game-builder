@@ -32,6 +32,7 @@ python3 -m http.server 8130      # then open http://localhost:8130/
 - `src/motion.js`, `src/face.js`: movements as functions of time, legs solved from the feet up; expressions, blinks, lip flap.
 - `src/change.js`: how she gets from one movement to the next without sliding.
 - `src/places.js`: where she stands: rooms, streets, a beach, built from plain shapes.
+- `src/polish.js`: how cloth, leather, metal, hair and skin answer the light, the rim light, and one colour grade per place.
 - `src/work.js`: slow work in small steps, so the page keeps moving while a character loads.
 - `src/exporter.js`: bakes the paint and samples the movements into a GLB.
 - `src/vrm.js`: turns that into a VRM avatar.

@@ -102,7 +102,16 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - Necklace `key`: the cord ends under the collar's leaf (last points lie inside the cloth). Cream cloth has a warm shade (`shadeOf()`), blue hair a white-blue belt of light.
 - Still pictures never blink (`dt === null` in face.js).
 
+## Polish (`src/polish.js`, 2026-12-30)
+- `finish()` runs after `shadeOf()` (which leaves `gLit` and `gN`): threads up close, leather, metal, hair gleam, warm edge of shade on skin, rim light; `grade()` is the last step of figure, stool and places alike. A new shader in the picture needs `grade()` too. All of it costs no second picture and is not in the export. `uPolish` 0 = the flat look (slider Light effects, tab Place; `"fx":0` and `"place":"cafe"` in shots.js).
+- Colours per place are in `AIR`; a new place needs a line there or it gets the studio's.
+- Rim on hair goes by each strand's own normal: along the smoothed sheet it washed Mira's whole back hair out. It stops where the surface looks away, or the inside of an open jacket lights up.
+- `swing` in `STYLES` = how much a hem lags without neural cloth; `DANGLE` (paint.js) = Mira's bow and earrings.
+
 ## Traps
+- The neural cloth changes clip values of other parts (`keep()` in neural.js) and gives them back at the end. It must never run while she is being dressed (`!job` in `frame()`), or the next girl gets the last one's hidden torso (user, 2026-12-30: "missing her whole torso"). Check: `node tools/check/switch.js out.jpg`.
+- Under an open jacket the shirt is whole in front and at the sides, only its back is left out (`uHide.w` from 0.1 up means: behind only, in shader and exporter), and it is sorted 3.4 cm deeper between waist and armpits. A narrow strip in front looked naked from the side. Look at every jacket at yaw 0.75 and -1, neural cloth on and off.
+- Ribbed and buttoned cuffs are pinned in the neural cloth, or the sleeve slides off the hand in a walk.
 - Forearm turn: `LowerArmA/M/Z` + side (`twist()` in model.js) carry the lower arm's weights by the way along it, `applyPose()` sets their angle by taking the turn about the forearm out of a rotation (`turned()`). Code that asks for `LowerArm` weights must take the three as well.
 - `PitL`/`PitR` (inside the ribs) hold the pads under a wide sleeve and shrink when the arm goes up, or two balls hang out under raised arms. Look at new tops in `cheer`, `wave` and `pose`, not only standing.
 - Spring chains: each link feeds the next, so drag must stay near 2·√stiffness or hair whips itself apart at the tips.
