@@ -93,3 +93,4 @@ Asked for by the user. Posts found by web search and read through Apify; what wa
 ## 2026-12-30: sitting
 - Skirts on seated avatars are a known sore point; tools on Booth add leg colliders or blend shapes made for the seated pose ([leg colliders](https://booth.pm/ja/items/8660959), [seated blend shapes](https://booth.pm/ja/items/8566319), [VRMSkirtTool](https://booth.pm/ja/items/4649508)). Seen as search hits only, nothing copied; X gave nothing for the search.
 - Own finding: joints that fall and are pushed out of colliders jam at the hips. Laying each chain down link by link, as steep as thighs and seat let it be, is steady and needs no colliders to fight.
+- The seated blend shapes sold for avatars (see above) gave the idea for loose shorts and tops: here `lap()` in model.js computes such a shape from a height map of her skin whenever clothes or body change. Own code.
