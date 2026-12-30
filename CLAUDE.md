@@ -118,6 +118,8 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - The normals of loose tops are evened out over about 3 cm (`Nn` in tops.js); by the bare triangles the shade had a ragged edge. A garment built another way needs the same.
 - Loose tops are split four ways along their curve at the end of the cut (`rounds` in tops.js), or shoulders and sleeves have corners in their outline. The nearest-point search of `lapels()` uses a grid: by sorting, Viv and Mizuha took 9 s to load. Measure load time after making a mesh finer.
 - Dashes near the armpits are scraps of self-shadow, not outlines: `pit` in `clearOf()` moves the shadow test 3 cm out there.
+- `jump` and `turn` (motion.js): a foot's sixth number is the heading it was planted at, `p.heading` the body's; `gaze.js` takes the heading out, or she looks past you while turning. The camera steps back for `jump` (`setView()`). A new movement: look at it with `tools/check/seq.js` on a short skirt, a robe and long hair.
+- Thighs under a pleated skirt are sorted 6.5 cm deeper from 4 cm below its hem (`pleated` in model.js), or they come through in a crouch.
 - The cut that hides hips inside trousers (`uClip.x`) must leave arms out (`vArm`, `aArm` in the exporter): hanging wrists lie at the same rest height and were cut off, a step at every bare wrist for days. Look at the wrists after any change to clips, sleeves or hands.
 - A ragged edge of a shadow means bad normals or a bad surface there: fix the shape, do not touch the light. The GLB export carries flat colours, the viewer lights it.
 - The light on built hair is one belt at one rest height (kind 4), in a lighter tone of the hair. By length of the lock it landed anywhere and read as grey blotches.

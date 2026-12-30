@@ -28,7 +28,7 @@ const app = window.app = {
   change(what, wait) { if (wait) busy(wait); this.dirty = this.dirty === 'shape' ? 'shape' : what; this.preset = ''; this.keep(); },
   load(n) { busy(`Loading ${n}…`); this.o = { ...preset(n), outline: true }; this.preset = n; this.dirty = 'shape'; this.keep(); }, surprise() { busy('Making a new character…'); this.o = { ...surprise(), outline: true }; this.preset = ''; this.dirty = 'shape'; this.keep(); },
   paste(text) { this.o = clean(JSON.parse(text)); busy('Loading…'); this.preset = ''; this.dirty = 'shape'; this.keep(); }, keep() { try { localStorage.setItem(KEY, JSON.stringify(this.o)); } catch { /* private mode: not kept */ } },
-  move(m) { if (m === this.live.move) return; from = pose; fade = 0; this.live.move = m; t0 = clock; },
+  move(m) { if (m === this.live.move) return; from = pose; fade = 0; const far = 'jump' === m || 'jump' === this.live.move; this.live.move = m; t0 = clock; if (far && !free && view === 'body') { view = ''; setView('body'); } },
   onTab(n) { free = false; setView(n === 'Face' || n === 'Hair' ? 'face' : 'body'); if (bones) bones.visible = n === 'Rig'; },
   neural: new NeuralCloth((text, off) => { app.neuralNote = text; const n = $('neural-note'), t = $('t-neural'); if (n) n.textContent = text; if (off && t) t.checked = false; }), neuralNote: '',
   async exportGLB() { const { exportGLB } = await import('./exporter.js'); const buf = await this.neural.without(() => exportGLB(fig, r, { ...this.live, name: this.o.name })); await give(this.o.name, 'glb', new Blob([buf], { type: 'model/gltf-binary' })); return `Saved ${(buf.byteLength / 1048576).toFixed(1)} MB with bones, nine face shapes and four movements.`; },
@@ -50,7 +50,8 @@ async function give(name, ext, blob) { const filename = (name.trim().toLowerCase
 
 function size() { const w = stage.clientWidth, h = stage.clientHeight; r.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
 const goal = { t: new THREE.Vector3(0, 0.86, 0), d: 4.4, on: 0 };
-function setView(v) { if (v === view && goal.on === 0) return; view = v; const k = fig ? app.o.height / 166 * (fig.now.Head.y + 0.27 * app.o.head) / 1.698 : 1, y = v === 'face' && fig ? (fig.now.Head.y + 0.085) * app.o.height / 166 : 0.85 * k; goal.t.set(0, y, 0); const tall = v === 'face' ? 0.50 : 1.86 * k; goal.d = Math.max(tall, (v === 'face' ? 0.42 : 1.0) / cam.aspect) / (2 * Math.tan(LENS * Math.PI / 360)); goal.on = 1; }
+function setView(v) { if (v === view && goal.on === 0) return; view = v; const air = app.live.move === 'jump';      // a jump needs room above her
+  const k = fig ? app.o.height / 166 * (fig.now.Head.y + 0.27 * app.o.head) / 1.698 : 1, y = v === 'face' && fig ? (fig.now.Head.y + 0.085) * app.o.height / 166 : (air ? 1.13 : 0.85) * k; goal.t.set(0, y, 0); const tall = v === 'face' ? 0.50 : (air ? 2.46 : 1.86) * k; goal.d = Math.max(tall, (v === 'face' ? 0.42 : 1.0) / cam.aspect) / (2 * Math.tan(LENS * Math.PI / 360)); goal.on = 1; }
 new ResizeObserver(() => { size(); const v = view; view = ''; setView(v); }).observe(stage);
 let free = false; ctl.addEventListener('start', () => { goal.on = 0; free = true; });
 
