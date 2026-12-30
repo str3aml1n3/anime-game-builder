@@ -165,6 +165,8 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 
 - VRM (`src/vrm.js`, called at the end of `exportGLB` with `opts.vrm`): a copy in metres on its own bones, arms turned straight out, bind pose unchanged; lids and lips at rest are baked into the shape because apps reset every expression. A new spring chain, bone or face shape goes there too. Look at it with `node tools/check/vrm.js out.jpg '{"preset":"Viv"}' <three-vrm.module.js>` (npm package, not kept here).
 
+- Places (`places.js`, tab Place, kept in `model-builder-place`; `?place=cafe` for checks): one merged mesh per place, shader by `aKind` (8 = wall without shade, 7 = petals: write ranges with both ends, `> 6.5` alone made the walls fly). What stands between camera and her is hidden by the place it stands on (`aAt`), so build things with `s.at(...)`. Walls are one-sided sheets. Outdoors, `go` = true makes a thing run past in a walk (LOOP 32 m). They must stay low: the picture ends about 2 m up. Look at a new one at yaw 0, 0.8, 1.57, 2.4, 3.3 and -0.8, and on a wide screen.
+
 ## Paid and shared services
 - Meshy was declined by the user: don't spend its credits. If a Colab runtime is used, always stop it when done or on failure.
 - Artifact: `python3 tools/artifact.py /tmp/site` makes the copy to host (model as .json parts; the emulator answered 415 for .glb).

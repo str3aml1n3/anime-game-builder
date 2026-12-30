@@ -10,6 +10,7 @@ import { MIRA, PRESETS, preset, surprise } from './presets.js';
 import { Panel } from './ui.js';
 import { Gaze } from './gaze.js';
 import { NeuralCloth } from './neural.js';
+import { Place, PLACES } from './places.js';
 
 const KEY = 'anime-model-builder-v1', $ = (id) => document.getElementById(id), stage = $('stage'), msg = $('msg'), q = new URLSearchParams(location.search);
 const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: false }); r.setPixelRatio(Math.min(2, devicePixelRatio)); stage.prepend(r.domElement);
@@ -19,7 +20,7 @@ const cam = new THREE.PerspectiveCamera(LENS, 1, 0.4, 90), ctl = new OrbitContro
 // floor: a tiled path that runs under her feet while she walks
 const tile = document.createElement('canvas'); tile.width = tile.height = 128; { const x = tile.getContext('2d'); x.fillStyle = '#79bfd2'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#84c8da'; x.fillRect(0, 0, 64, 64); x.fillRect(64, 64, 64, 64); }
 const path = new THREE.CanvasTexture(tile); path.colorSpace = THREE.SRGBColorSpace; path.wrapS = path.wrapT = THREE.RepeatWrapping; path.repeat.set(30, 30); path.anisotropy = 8;
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshBasicMaterial({ map: path })); floor.rotation.x = -Math.PI / 2; floor.position.y = -0.002; scene.add(floor);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshBasicMaterial({ map: path })); floor.rotation.x = -Math.PI / 2; floor.position.y = -0.002; scene.add(floor); const place = new Place(scene, floor, { map: path, sky: SKY });
 const sh = document.createElement('canvas'); sh.width = sh.height = 128; { const x = sh.getContext('2d'), g = x.createRadialGradient(64, 64, 4, 64, 64, 62); g.addColorStop(0, 'rgba(20,50,80,.55)'); g.addColorStop(0.5, 'rgba(20,50,80,.28)'); g.addColorStop(1, 'rgba(20,50,80,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); }
 const shadow = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.72), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sh), transparent: true, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.001; scene.add(shadow);
 
@@ -29,6 +30,8 @@ const app = window.app = {
   change(what, wait) { if (wait) busy(wait); this.dirty = this.dirty === 'shape' ? 'shape' : what; this.preset = ''; this.keep(); },
   load(n) { busy(`Loading ${n}…`); this.o = { ...preset(n), outline: true }; this.preset = n; this.dirty = 'shape'; this.keep(); }, surprise() { busy('Making a new character…'); this.o = { ...surprise(), outline: true }; this.preset = ''; this.dirty = 'shape'; this.keep(); },
   paste(text) { this.o = clean(JSON.parse(text)); busy('Loading…'); this.preset = ''; this.dirty = 'shape'; this.keep(); }, keep() { try { localStorage.setItem(KEY, JSON.stringify(this.o)); } catch { /* private mode: not kept */ } },
+  // where she stands is kept apart from her own settings. A place is looked at from lower down than the bare studio, or its sky and walls are above the picture
+  place: { name: 'studio', colour: '#f2b8c6' }, goTo(name, colour = app.place.colour) { const other = name !== app.place.name; app.place = { name: PLACES[name] ? name : 'studio', colour }; place.set(app.place.name, colour); document.getElementById('stage').classList.toggle('night', !!PLACES[app.place.name].night); if (other && PLACES[name]?.build) { dir.copy(cam.position).sub(ctl.target); const d = dir.length(), flat = Math.hypot(dir.x, dir.z) || 1; if (dir.y / d > 0.03) { dir.set(dir.x / flat, 0.022, dir.z / flat); cam.position.copy(ctl.target).add(dir.setLength(d)); } } try { localStorage.setItem(KEY + '-place', JSON.stringify(app.place)); } catch { /* not kept */ } },
   strike() { this.keep(); this.move('pose'); panel.refresh(); },
   move(m) { if (m === this.live.move) return; const far = 'jump' === m || 'jump' === this.live.move; this.live.move = m; if (far && !free && view === 'body') { view = ''; setView('body'); } },
   onTab(n) { free = false; setView(n === 'Face' || n === 'Hair' ? 'face' : 'body'); if (bones) bones.visible = n === 'Rig'; },
@@ -39,7 +42,7 @@ const app = window.app = {
   get fig() { return fig; }, cam, ctl, face, light, gaze, springs: () => fig.springs, set still(t) { still = t; }, get ready() { return !!fig; }, get pose() { return pose; }, r, scene,
   // checks: one exact frame, whatever the machine's speed
   tick(ms = 1000 / 60) { frame(last + ms); },
-  step({ yaw = 0.3, face: close = false, y = 0, d = 0 } = {}) { wait = 0; light.every = 1; r.setAnimationLoop(null); view = ''; frame(last + 16); setView(close ? 'face' : 'body'); goal.on = 0; if (y) goal.t.y = y; ctl.target.copy(goal.t); const k = d * FAR || goal.d; cam.position.set(Math.sin(yaw) * k, goal.t.y + 0.05 * k, Math.cos(yaw) * k); for (let i = 0; i < 3; i++) frame(last + 16); },
+  step({ yaw = 0.3, face: close = false, y = 0, d = 0, up = 0.05 } = {}) { wait = 0; light.every = 1; r.setAnimationLoop(null); view = ''; frame(last + 16); setView(close ? 'face' : 'body'); goal.on = 0; if (y) goal.t.y = y; ctl.target.copy(goal.t); const k = d * FAR || goal.d; cam.position.set(Math.sin(yaw) * k, goal.t.y + up * k, Math.cos(yaw) * k); for (let i = 0; i < 3; i++) frame(last + 16); },
 };
 // A new character is built in one go, and the page stands still for that long. So the note goes up first, is given a few frames to reach the screen, and only then
 // the work starts; it goes away once the new character has been drawn.
@@ -70,15 +73,16 @@ function frame(now) {
   if (still === null) app.neural.frame(fig, scene, dt, { flow: pose.flow, wind: app.live.wind });
   const eye = gaze.update(fig, eyeDt); shared.uLook.value.set(eye.x, eye.y);
   blushNow = face.update(fig, clock, still === null ? dt : null, { lid: eye.lid, wink: eye.blink, mood: app.live.mood, talk: app.live.talk, custom: app.live.custom, lids: app.o.lids, extra: app.live.mood === 'neutral' ? pose.mood : null }); shared.uBlush.value = blushNow;
-  if (pose.flow && still === null) path.offset.y = (path.offset.y - pose.flow * dt * (app.o.height / 166)) % 1; const lift = Math.min(pose.feet.L[1], pose.feet.R[1]); shadow.position.x = pose.root[0]; shadow.material.opacity = 1 - Math.min(0.6, lift * 4);
+  const went = pose.flow && still === null ? pose.flow * dt * (app.o.height / 166) : 0; if (went) path.offset.y = (path.offset.y - pose.flow * dt * (app.o.height / 166)) % 1; const lift = Math.min(pose.feet.L[1], pose.feet.R[1]); shadow.position.x = pose.root[0]; shadow.material.opacity = 1 - Math.min(0.6, lift * 4);
   if (goal.on) { const k = still === null ? 1 - Math.exp(-dt * 6) : 1; dir.copy(cam.position).sub(ctl.target); const d = dir.length() + (goal.d - dir.length()) * k; ctl.target.lerp(goal.t, k); cam.position.copy(ctl.target).add(dir.setLength(d)); if (Math.abs(d - goal.d) < 0.01 && ctl.target.distanceTo(goal.t) < 0.002) goal.on = 0; }
-  ctl.update(); const away = cam.position.distanceTo(ctl.target); scene.fog.near = away + 1.6; scene.fog.far = away + 8.6; light.pace(t); light.update(fig.group, fig.bones, app.o.height / 100 + 0.12); r.render(scene, cam);
+  ctl.update(); const away = cam.position.distanceTo(ctl.target); scene.fog.near = away + 1.6; scene.fog.far = away + 8.6; place.frame(t, went, cam, away); light.pace(t); light.update(fig.group, fig.bones, app.o.height / 100 + 0.12); r.render(scene, cam);
 }
 try { const s = localStorage.getItem(KEY); if (s && !q.has('fresh')) { app.o = clean(JSON.parse(s)); app.preset = ''; } } catch { /* unreadable: start from Mira */ }
+try { const s = JSON.parse(localStorage.getItem(KEY + '-place')); if (q.has('place')) app.goTo(q.get('place')); else if (s && !q.has('fresh')) app.goTo(String(s.name), /^#[0-9a-f]{6}$/i.test(s.colour) ? s.colour : undefined); } catch { /* unreadable: the studio */ }
 if (q.has('preset') && PRESETS[q.get('preset')]) app.load(q.get('preset')); app.dirty = 'shape';
 size(); cam.position.set(1.4, 1.15, 4.2); ctl.target.copy(goal.t); panel = new Panel(app);
 r.setAnimationLoop(frame);
 loadFigure('assets/models/mira.glb', (e) => { if (e.loaded) msg.textContent = `Loading Mira… ${(e.loaded / 1048576).toFixed(1)} MB`; }).then((f) => {
-  fig = f; fig.apply(app.o); scene.add(fig.group); app.dirty = null; bones = new THREE.SkeletonHelper(fig.group); bones.material.depthTest = false; bones.material.vertexColors = false; bones.material.color = new THREE.Color(0xff2f7e); bones.material.linewidth = 2; bones.visible = panel.tab === 'Rig'; scene.add(bones); view = ''; setView('body'); cam.position.copy(goal.t).add(new THREE.Vector3(0.30, 0.10, 0.95).setLength(goal.d)); ctl.target.copy(goal.t); goal.on = 0; msg.remove();
+  fig = f; fig.apply(app.o); scene.add(fig.group); app.dirty = null; bones = new THREE.SkeletonHelper(fig.group); bones.material.depthTest = false; bones.material.vertexColors = false; bones.material.color = new THREE.Color(0xff2f7e); bones.material.linewidth = 2; bones.visible = panel.tab === 'Rig'; scene.add(bones); view = ''; setView('body'); cam.position.copy(goal.t).add(new THREE.Vector3(0.30, PLACES[app.place.name].build ? 0.022 : 0.10, 0.95).setLength(goal.d)); ctl.target.copy(goal.t); goal.on = 0; msg.remove();
   let off = q.get('neural') === '0'; try { off ||= !q.has('fresh') && localStorage.getItem('model-builder-neural') === '0'; } catch { /* not kept */ } if (!off) { app.neural.wake(); panel.refresh(); }
 }).catch((e) => { console.error(e); msg.textContent = 'Mira could not be loaded. Reload the page to try again.'; });
