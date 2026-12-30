@@ -52,7 +52,7 @@ function cheer(t) {
 }
 function pose(t, o) { return o?.stance === 'folder' ? folder(t) : peace(t); }
 function folder(t) {      // Viv's own: weight on the right leg, that hip out, left hand on the other one, a folder at the shoulder, head tipped
-  const p = idle(t), b = sin(t * 1.7), s = sin(t * 0.55); p.root = [-0.046 + 0.004 * s, -0.016 - 0.002 * b, 0]; p.e.Hips = [0, 5, 7]; p.e.Spine = [0, -2, -6]; p.e.Chest = [-2 - b, -2, -4]; p.e.Head = [3 - 0.4 * b, -3 + 2 * s, 8 + s];
+  const p = idle(t), b = sin(t * 1.7), s = sin(t * 0.55); p.root = [-0.064 + 0.004 * s, -0.022 - 0.002 * b, 0]; p.e.Hips = [0, 8, 10]; p.e.Spine = [0, -4, -8]; p.e.Chest = [-2 - b, -3, -6]; p.e.Head = [4 - 0.4 * b, -4 + 2 * s, 15 + s];
   p.e.UpperArmL = [30, 0, 26]; p.e.LowerArmL = [-40, 0, -70]; p.hand.L = ONHIP; p.hip = { L: 1, R: 0 };
   p.e.UpperArmR = [-8, 0, -14]; p.e.LowerArmR = [-12 - b, 66, -128]; p.hand.R = HOLD; p.hold = 1; p.feet.L = [0.030, 0, 0.050, 12, 18]; p.feet.R = [0, 0, -0.012, 0, -8]; return p;
 }
@@ -127,7 +127,7 @@ function forearms(B) {
 }
 // sitting: each hand lies on its thigh, whatever her proportions. The arm keeps the bend of the pose and is only led there, elbow and shoulder in turn
 const E = new THREE.Vector3(), H = new THREE.Vector3(), T = new THREE.Vector3(), K = new THREE.Vector3(), N = new THREE.Vector3(), qw = new THREE.Quaternion(), qp = new THREE.Quaternion(), m4 = new THREE.Matrix4(), m5 = new THREE.Matrix4();
-const HIP = { up: 0.055, wrist: 1.75, palm: 1.50, off: 0.030, down: 0.45 };
+const HIP = { up: 0.066, wrist: 1.75, palm: 1.50, off: 0.030, down: 0.45 };
 // brings the wrist to T by turning elbow and shoulder in turn
 function lead(B, s, hand, T) {
   for (let i = 0; i < 10; i++) for (const n of ['LowerArm', 'UpperArm']) { const b = B[n + s]; b.updateWorldMatrix(true, true); b.getWorldPosition(E); hand.getWorldPosition(H); H.sub(E).normalize(); K.subVectors(T, E).normalize(); qw.setFromUnitVectors(H, K); b.parent.getWorldQuaternion(qp); qw.premultiply(qp.clone().invert()).multiply(qp); b.quaternion.premultiply(qw); }

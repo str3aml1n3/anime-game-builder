@@ -235,6 +235,9 @@ vec3 paint(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
       vec2 e = topEdges(uTop); vec3 tc = toS(cTop); o = bare; vec3 cloth = cel(tc, n, 0.50); float at = armT(r);
       vec3 rib = sMain; float hem = arm > 0.5 ? band(at, e.y - 0.05, e.y - 0.02) : (uTop == 4 ? 0.0 : band(r.y, e.x + 0.010, e.x + 0.020));
       if (uTop == 6) hem = 0.0; if (uTop == 5) { hem = 0.0; cloth = mix(cloth, tc * tint(vec3(0.66, 0.62, 0.74)), lace(atan(r.x, r.z), camiTop(r) - r.y)); }
+      if (uTop == 5 && uTone > 0.9 && arm < 0.5 && r.z > 0.0) {      // drawn folds: the line under the bust, and cloth pulled in at the waist
+        vec2 q = vec2(abs(r.x), r.y), g = vec2(r.x, r.y); float k = stroke(vec3[3](vec3(0.004, 1.1270, 0.0002), vec3(0.080, 1.1225, 0.0019), vec3(0.140, 1.1420, 0.0024)), q);
+        k = max(k, 0.55 * max(max(stroke(vec3[3](vec3(-0.120, 1.0980, 0.0018), vec3(-0.070, 1.0860, 0.0014), vec3(-0.020, 1.0830, 0.0001)), g), stroke(vec3[3](vec3(-0.116, 1.0560, 0.0018), vec3(-0.075, 1.0520, 0.0012), vec3(-0.045, 1.0560, 0.0001)), g)), max(stroke(vec3[3](vec3(0.028, 1.0700, 0.0001), vec3(0.075, 1.0760, 0.0014), vec3(0.120, 1.0900, 0.0018)), g), stroke(vec3[3](vec3(0.055, 1.0430, 0.0001), vec3(0.090, 1.0460, 0.0012), vec3(0.118, 1.0540, 0.0016)), g)))); cloth = mix(cloth, tc * tint(vec3(0.42, 0.38, 0.50)), k); }
       if (uTop == 4) hem = band(r.y, 1.368, 1.40); cloth = mix(cloth, rib, hem); o = mix(o, cloth, t); }
     if (uStyle0 == 7 && arm < 0.5 && r.z > 0.0) o = mix(o, vec3(0.30, 0.13, 0.12), step(length(vec2(r.x, r.y - 1.0132) / vec2(0.0018, 0.0052)), 1.0));      // navel
     if (uWrist > 0 && arm > 0.5) { float w = armT(r); if (uWrist == 1) { vec3 k = cel(sSec, n, 0.45); o = mix(o, mix(k, sSec * vec3(0.66, 0.66, 0.74), band(w, 0.836, 0.842) + band(w, 0.948, 0.954) + 0.5 * band(w, 0.893, 0.897)), band(w, 0.836, 0.954)); } else if (r.x > 0.0) o = mix(o, vec3(0.13, 0.13, 0.16), band(w, 0.895, 0.935)); }
