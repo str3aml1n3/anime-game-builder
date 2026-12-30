@@ -102,6 +102,8 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 
 ## Loading
 - Slow work is a generator (`src/work.js`): `yield` between steps, the page's loop spends 24 ms a picture on it (`dress()` in main.js), `drain()` does it at once (checks, sliders, exports). New slow code in tops.js, model.js: put a `yield` in, no step over 0.3 s here. `yield 'cloth'`, `'shape'`, `'paint'` = a new stage, a number = progress, `'wait'` = the graphics card is busy.
+- **Size of a shader** (user's phone, 2026-12-30: "her torso disappeared"): the one for loose tops had grown to 437 KB as the graphics card gets it (all others 180 to 310) and the phone drew nothing with it, without an error: only the outline was left. `uStyle` is therefore a constant per garment too, never a uniform. `node tools/check/tops.js out.jpg` wears every top in turn and prints the sizes: stay under 300 KB. No arrays built inside a shader (`vec3[3](…)`) either.
+- `warm()` (light.js) counts the pixels of each new garment; none = its plain version (`PLAIN` in paint.js: colour, light and shade). Try it with `tops.js … spoil`.
 - Never write a name into the loading text by hand, it comes from `app.o.name`.
 - The kind of a material is a constant in its shader (`const int uKind`), never a uniform: every piece dragged the whole 65 KB of paint along, 2 s each here (31 s, then 13 s).
 - The shadow pass must look the same to three.js as the screen (fog, output colour space: `draw()` in light.js), or every shader is made twice. A shader is only finished at its first draw: `warm()` draws each new one once out of sight. `gl.readPixels` on a multisampled target returns at once with an error: no use for timing.

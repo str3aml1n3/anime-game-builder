@@ -16,7 +16,7 @@ const c = (h) => new THREE.Color(h);       // sRGB hex -> linear working colour
 export const shared = { ...polish,                      // one set of uniforms for the whole figure
   cHair: { value: c('#7a48b0') }, cHairTip: { value: c('#7a48b0') }, cEye: { value: c('#9a5fc4') }, cSkin: { value: c('#ffe6dc') },
   cMain: { value: c('#4c1f8f') }, cLead: { value: c('#2b2a30') }, cWood: { value: c('#ecc9a0') }, cPencil: { value: c('#f0a030') }, cSteel: { value: c('#c9cbd2') }, cRubber: { value: c('#e88f9d') }, cSecond: { value: c('#ffffff') }, cGold: { value: c('#e8b647') }, cTop: { value: c('#f7f7fb') }, cLeg: { value: c('#4c1f8f') }, cShoe: { value: c('#4c1f8f') }, cBottom: { value: c('#6a38c4') }, cJacket: { value: c('#3a4560') }, cBelt: { value: c('#5a3a28') }, cNail: { value: c('#b3171c') }, uNails: { value: 0 }, cGlass: { value: c('#22232b') }, cLips: { value: c('#d9827f') }, uLips: { value: 0 }, uRosy: { value: 0 }, uMole: { value: 0 }, uPattern: { value: 0 }, uWrist: { value: 0 }, uNet: { value: 0 }, uMesh: { value: 1 }, cNet: { value: c('#1d1922') }, uPlain: { value: 0 }, uTip: { value: new THREE.Vector2(0.85, 1.42) },
-  uSeat: { value: 0 }, uHole: { value: Array.from({ length: 24 }, () => new THREE.Vector3(0, 9, 0)) }, uStyle: { value: 0 }, uHemY: { value: 0.9 }, uEnd: { value: 1 }, uTop: { value: 0 }, uLeg: { value: 0 }, uBottom: { value: 0 }, uGlove: { value: 1 }, uShoe: { value: 0 }, uSock: { value: 0 }, cStrap: { value: c('#c80f16') }, uSlit: { value: 0 }, uTorso: { value: null }, uFrom: { value: [0, 1, 2].map(() => new THREE.Matrix4()) }, uBack: { value: [0, 1, 2].map(() => new THREE.Matrix4()) }, uCapsA: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -9, 0, 0.01)) }, uCapsB: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -9, 0, 0.01)) }, uSoft: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uLook: { value: new THREE.Vector2() }, uIris: { value: 1 }, uBlush: { value: 0 }, uKeep: { value: new THREE.Vector4(1, 1, 1, 1) }, uFringe: { value: 0 }, uCap: { value: 0 },
+  uSeat: { value: 0 }, uHole: { value: Array.from({ length: 24 }, () => new THREE.Vector3(0, 9, 0)) }, uHemY: { value: 0.9 }, uEnd: { value: 1 }, uTop: { value: 0 }, uLeg: { value: 0 }, uBottom: { value: 0 }, uGlove: { value: 1 }, uShoe: { value: 0 }, uSock: { value: 0 }, cStrap: { value: c('#c80f16') }, uSlit: { value: 0 }, uTorso: { value: null }, uFrom: { value: [0, 1, 2].map(() => new THREE.Matrix4()) }, uBack: { value: [0, 1, 2].map(() => new THREE.Matrix4()) }, uCapsA: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -9, 0, 0.01)) }, uCapsB: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -9, 0, 0.01)) }, uSoft: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uLook: { value: new THREE.Vector2() }, uIris: { value: 1 }, uBlush: { value: 0 }, uKeep: { value: new THREE.Vector4(1, 1, 1, 1) }, uFringe: { value: 0 }, uCap: { value: 0 },
   uSway: { value: new THREE.Vector3() }, uHip: { value: new THREE.Vector3() }, uSwirl: { value: 0 }, uFall: { value: [new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, -1, 0)] },
   uArmA: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uArmB: { value: [new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 1, 0)] }, uArmN: { value: [new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 0, -1)] },      // upper arms: shoulder + radius, elbow, the way hair gives way
   uLight: { value: new THREE.Vector3(0.56, 0.70, 0.56).normalize() }, uShade: { value: 1 }, uPass: { value: 0 }, uCast: { value: 0 }, uShadowPx: { value: 1 / 2048 }, uCastM: { value: new THREE.Matrix4() }, tCast: { value: null }, uFace: { value: new THREE.Vector3(0, 1.5, 0) }, uUnder: { value: 0 }, uBrow: { value: [0, 1, 2].map(() => new THREE.Vector3(0, 9, 0)) }, uWing: { value: [0, 1, 2].map(() => new THREE.Vector3(0, 9, 0)) }, uCrease: { value: [0, 1, 2].map(() => new THREE.Vector3(0, 9, 0)) }, uLash: { value: [0, 1, 2].map(() => new THREE.Vector3(0, 9, 0)) }, uLidTone: { value: [0, 1, 2].map(() => new THREE.Vector3(0, 9, 0)) }, uRidge: { value: [0, 1, 2].map(() => new THREE.Vector3(0, 9, 0)) }, cLid: { value: c('#1f6a22') }, uMoleAt: { value: new THREE.Vector2(-0.049, 1.47) }, uNose: { value: 0 }, uTeeth: { value: 0 }, uShut: { value: new THREE.Vector3() }, uInk: { value: 0 }, uOh: { value: 0 }, uBand: { value: 9 }, uStyle0: { value: -1 }, uTone: { value: 0 }, uThin: { value: 0 }, uNeck: { value: 0 }, cEyeLow: { value: c('#ffffff') }, uEyeMix: { value: 0 }, uCalm: { value: 1 },
@@ -24,7 +24,7 @@ export const shared = { ...polish,                      // one set of uniforms f
 
 const FUNCS = /* glsl */`
 uniform vec3 cHair, cHairTip, cEye, cSkin, cMain, cSecond, cGold, cTop, cLeg, cShoe, cBottom, cJacket, cBelt;
-uniform float uBlush, uSlit, uIris; uniform vec2 uLook; uniform int uSock; uniform vec3 cStrap; uniform vec4 uKeep; uniform int uFringe, uTop, uLeg, uBottom, uGlove, uStyle, uShoe;
+uniform float uBlush, uSlit, uIris; uniform vec2 uLook; uniform int uSock; uniform vec3 cStrap; uniform vec4 uKeep; uniform int uFringe, uTop, uLeg, uBottom, uGlove, uShoe;
 uniform int uStyle0; uniform float uOh, uBand; uniform sampler2D map;
 const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
 uniform float uTone; vec3 tint(vec3 m) { return mix(m, dot(m, LUM) * vec3(1.03, 1.0, 0.985), uTone); }      // shadows: Mira's drawing has violet ones, others warm grey
@@ -249,8 +249,8 @@ vec3 paint(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
       vec3 rib = sMain; float hem = arm > 0.5 ? band(at, e.y - 0.05, e.y - 0.02) : (uTop == 4 ? 0.0 : band(r.y, e.x + 0.010, e.x + 0.020));
       if (uTop == 6) hem = 0.0; if (uTop == 5) { hem = 0.0; cloth = mix(cloth, tc * tint(vec3(0.66, 0.62, 0.74)), lace(atan(r.x, r.z), camiTop(r) - r.y)); }
       if (uTop == 5 && uTone > 0.9 && arm < 0.5 && r.z > 0.0) {      // drawn folds: the line under the bust, and cloth pulled in at the waist
-        vec2 q = vec2(abs(r.x), r.y), g = vec2(r.x, r.y); float k = stroke(vec3[3](vec3(0.0, 1.1050, 0.0010), vec3(0.070, 1.1125, 0.0022), vec3(0.140, 1.1390, 0.0026)), q);
-        k = max(k, 0.55 * max(max(stroke(vec3[3](vec3(-0.120, 1.0980, 0.0018), vec3(-0.070, 1.0860, 0.0014), vec3(-0.020, 1.0830, 0.0001)), g), stroke(vec3[3](vec3(-0.116, 1.0560, 0.0018), vec3(-0.075, 1.0520, 0.0012), vec3(-0.045, 1.0560, 0.0001)), g)), max(stroke(vec3[3](vec3(0.028, 1.0700, 0.0001), vec3(0.075, 1.0760, 0.0014), vec3(0.120, 1.0900, 0.0018)), g), stroke(vec3[3](vec3(0.055, 1.0430, 0.0001), vec3(0.090, 1.0460, 0.0012), vec3(0.118, 1.0540, 0.0016)), g)))); cloth = mix(cloth, tc * tint(vec3(0.42, 0.38, 0.50)), k); }
+        vec2 q = vec2(abs(r.x), r.y), g = vec2(r.x, r.y); float k = stroke(vec3(0.0, 1.1050, 0.0010), vec3(0.070, 1.1125, 0.0022), vec3(0.140, 1.1390, 0.0026), q);
+        k = max(k, 0.55 * max(max(stroke(vec3(-0.120, 1.0980, 0.0018), vec3(-0.070, 1.0860, 0.0014), vec3(-0.020, 1.0830, 0.0001), g), stroke(vec3(-0.116, 1.0560, 0.0018), vec3(-0.075, 1.0520, 0.0012), vec3(-0.045, 1.0560, 0.0001), g)), max(stroke(vec3(0.028, 1.0700, 0.0001), vec3(0.075, 1.0760, 0.0014), vec3(0.120, 1.0900, 0.0018), g), stroke(vec3(0.055, 1.0430, 0.0001), vec3(0.090, 1.0460, 0.0012), vec3(0.118, 1.0540, 0.0016), g)))); cloth = mix(cloth, tc * tint(vec3(0.42, 0.38, 0.50)), k); }
       if (uTop == 4) hem = band(r.y, 1.368, 1.40); cloth = mix(cloth, rib, hem); o = mix(o, cloth, t); }
     else o = mix(o, toS(cNet), skin * fishnet(r, arm));
     if (uStyle0 == 7 && arm < 0.5 && r.z > 0.0) o = mix(o, vec3(0.30, 0.13, 0.12), step(length(vec2(r.x, r.y - 1.0132) / vec2(0.0018, 0.0052)), 1.0));      // navel
@@ -398,13 +398,17 @@ const CLIP = /* glsl */`uniform vec4 uClip; uniform vec4 uHide; uniform int uCap
 
 const SOFT = `#define SOFT\nuniform vec3 uSoft[2];\n`;      // the chest follows her movement a moment late, clothes and all (soften() in model.js)
 const vert = (kind) => (kind === KIND.pants || kind === KIND.top ? '#define SITS\nattribute vec3 aSit; uniform float uSeat;\n' : '') + (kind === PART_KIND.eyes ? '#define SINKS\nuniform vec3 uShut;\n' : '') + (kind === KIND.skin || kind === KIND.cloth || kind === KIND.top ? SOFT : '') + (kind === KIND.cloth ? DANGLE : '') + (kind === KIND.top || kind === KIND.skirt || kind === KIND.pleat || kind === KIND.hakama || kind === KIND.pants ? SHEET : '') + (kind === KIND.hair ? `#define DRAPED\n#define CLEARS\n${VERT_PAR}${DRAPE}${CLEAR}` : kind === KIND.lock ? `#define CLEARS\n${VERT_PAR}${CLEAR}` : kind === KIND.top ? `#define SWAYS\n${VERT_PAR}${SWAY}${HANG}` : VERT_PAR);
-export function toonMaterial(map, kind, isCap) {
-  return new THREE.ShaderMaterial({
+const PLAIN = (kind, style) => { const c = { 0: 'cSkin', 1: 'cHair', 4: 'cHair', 5: 'cSkin', 6: 'cSkin', 7: 'cSkin', 10: 'cBottom', 11: style === 2 || style === 8 || style === 10 || style === 11 ? 'cJacket' : 'cTop', 12: 'cShoe', 14: 'cBottom', 15: 'cBottom' }[kind] || 'cMain';
+  return `${CLIP}\nuniform vec3 ${c}, uLight; uniform float uPass, uShade;\nvoid main() { if (cut(vRest)) discard; if (uPass > 0.5) { gl_FragColor = vec4(1.0); return; } float lit = smoothstep(-0.05, 0.11, dot(normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0), uLight)); gl_FragColor = vec4(${c} * mix(vec3(1.0), vec3(0.50, 0.47, 0.60), (1.0 - lit) * uShade), 1.0);\n#include <colorspace_fragment>\n}`; };
+// style: which loose top (STYLES in tops.js), fixed in the shader like the kind. As a uniform every top carried the paint of all the others, and a phone refused it: only the outline was left of her torso.
+// plain: the same garment in its colour with light and shade, no drawn detail; taken when a graphics card refuses the full one (warm() in light.js)
+export function toonMaterial(map, kind, isCap, style = 0, plain = false) {
+  return new THREE.ShaderMaterial({ userData: { style },
     side: THREE.DoubleSide, uniforms: { ...shared, uCap: isCap ? shared.uCap : { value: 0 }, map: { value: map }, uKind: { value: kind }, uWide: { value: 0 }, uRobe: { value: 0 }, tSheet: { value: NONE }, uSheet: { value: 0 }, uClip: { value: new THREE.Vector4(-9, 9, 0, 0) }, uHide: { value: new THREE.Vector4(-9, 9, -9, 0) } },
     vertexShader: `${vert(kind)}\nvoid main() {${VERT_MAIN}\n ${kind === KIND.pleat ? 'vec4 at = place(mv); if (aLock.y < 0.1 && aLock.x < 4.5) { vec4 far = projectionMatrix * vec4(mv.xy, mv.z - 0.02, 1.0); at.z = far.z / far.w * at.w; } gl_Position = at; // the tucked side of a pleat stays behind its neighbour' : kind === KIND.skirt ? 'vec4 at = place(mv); if (dot(aRestN.xz, aRest.xz) < 0.0) { vec4 far = projectionMatrix * vec4(mv.xy, mv.z - 0.05, 1.0); at.z = far.z / far.w * at.w; } gl_Position = at; // the lining is sorted behind the cloth, bent pleats let it through' : 'gl_Position = place(mv);'}\n }`,
-    fragmentShader: `precision highp float; const int uKind = ${kind};      // fixed, not a uniform: the graphics card leaves out everything that belongs to other kinds, so it is ready much sooner
+    fragmentShader: `precision highp float; const int uKind = ${kind}; const int uStyle = ${style};      // fixed, not a uniform: the graphics card leaves out everything that belongs to other kinds, so it is ready much sooner
 varying vec3 vRest, vRestN, vN, vView, vPos; varying float vArm; varying vec2 vUv2, vLock;
-${CLIP}\n${FUNCS}\n${LIGHT_GLSL}\n${CREASE_GLSL}\n${GRADE_GLSL}\n${POLISH_GLSL}
+${plain ? PLAIN(kind, style) : `${CLIP}\n${FUNCS}\n${LIGHT_GLSL}\n${CREASE_GLSL}\n${GRADE_GLSL}\n${POLISH_GLSL}
 void main() { if (cut(vRest)) discard; if (uPass > 0.5) { gl_FragColor = vec4(1.0); return; } if (uKind == 1 && uBrow[0].z > 0.0 && vRest.z > -0.03 && vRest.y > 1.462 && vRest.y < 1.528 && abs(vRest.x) < 0.078) discard;      // no hair cap behind the corner of an eye
   if (uKind == 11 && uStyle == 4 && vLock.x > 0.5 && vLock.x < 1.5 && !gl_FrontFacing) { gl_FragColor = vec4(toL(mix(toS(cTop) * vec3(0.66, 0.71, 0.80), toS(cMain) * 0.7, (1.0 - step(0.013, vLock.y)) * step(0.60, fract(vUv2.x * 2.0)))), 1.0);
   #include <colorspace_fragment>
@@ -418,8 +422,9 @@ void main() { if (cut(vRest)) discard; if (uPass > 0.5) { gl_FragColor = vec4(1.
   if (uKind != 2 && uKind != 8) { vec3 base = col; col *= shadeOf(col, n, vPos, uKind == 1 || uKind == 4 ? 1.0 : 0.0, uKind == 7 ? smoothstep(-0.01, 0.03, vRest.z) : 0.0); col = finish(col, base, gN, normalize(cameraPosition - vPos), n); }
   gl_FragColor = vec4(grade(col), 1.0);
   #include <colorspace_fragment>
-}` });
+}`}` });
 }
+export const plainPaint = (kind, style) => toonMaterial(null, kind, false, style, true).fragmentShader;
 // drawn outline: the same skin, a little fatter, dark, seen only from inside
 export function lineMaterial(kind, isCap) {
   const hair = kind === 1 || kind === 4;
@@ -436,7 +441,7 @@ export function bakeMaterial(src) {
   return new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthTest: false, depthWrite: false, uniforms: { ...src.uniforms, uGrow: { value: new THREE.Vector2() } },
     vertexShader: `attribute vec3 aRest, aRestN; attribute float aArm; attribute vec2 aLock; varying vec3 vRest, vRestN; varying float vArm; varying vec2 vUv2, vLock;
 uniform vec2 uGrow; void main() { vRest = aRest; vRestN = aRestN; vArm = aArm; vUv2 = uv; vLock = aLock; gl_Position = vec4(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, 0.0, 1.0); gl_Position.xy += uGrow; }`,
-    fragmentShader: `precision highp float; varying vec3 vRest, vRestN; varying float vArm; varying vec2 vUv2, vLock; uniform int uKind; ${FUNCS}
+    fragmentShader: `precision highp float; varying vec3 vRest, vRestN; varying float vArm; varying vec2 vUv2, vLock; const int uKind = ${src.uniforms.uKind.value}; const int uStyle = ${src.userData.style || 0}; ${FUNCS}
 void main() { gl_FragColor = vec4(toS(paint(vUv2, vRest, normalize(vRestN), vArm, vLock)), 1.0); }` });
 }
 

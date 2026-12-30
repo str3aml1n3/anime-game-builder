@@ -78,3 +78,19 @@ export function span(s, top, pull = 0.85) {
   for (const i of pick) { const k = i * 3, x = P[k], y = P[k + 1] - shift, d = at(x, y); if (d < 1e-5) continue; const e = 0.004, gx = (at(x + e, y) - at(x - e, y)) / (2 * e), gy = (at(x, y + e) - at(x, y - e)) / (2 * e); P[k + 2] += d; const nz = N[k + 2], nx = N[k] - nz * gx, ny = N[k + 1] - nz * gy, l = Math.hypot(nx, ny, nz) || 1; N[k] = nx / l; N[k + 1] = ny / l; N[k + 2] = nz / l; }
   s.pos.needsUpdate = s.nor.needsUpdate = true;
 }
+
+// A short skirt falls in a straight line from its waistband to the hem, in every direction round her: as steep as hips, seat and thighs let it, and no steeper than
+// its flare asks for. Following the hips on their way in again below the widest place, it looked like a blown bell. slope = how far out per metre of fall, [front and back, sides]
+export function fall(hung, parts, shapes, { slope, top, gap = 0.010, keep = 1 }) {
+  const A = 40, N = 24, CZ = 0.028, PI2 = Math.PI * 2, cloth = [], skin = []; let hi = -9, lo = 9;
+
+  for (let n = 0; n < hung.length; n += 5) { const s = hung[n], i = hung[n + 1], y = s.pos.array[i * 3 + 1]; if (!parts.includes(s.part[i])) continue; cloth.push([s, i]); if (s.part[i] !== 'frill' && s.part[i] !== 'skirt') { hi = Math.max(hi, y); lo = Math.min(lo, y); } }
+  if (hi < lo) return; const yT = hi - top, dy = (yT - lo) / (N - 1), C = new Float32Array(A * N), B = new Float32Array(A * N), dir = (x, z) => (Math.atan2(x, z) / PI2 * A + A) % A;
+  const put = (R, x, y, z, wide) => { const j = Math.round((yT - y) / dy); if (j < -1 || j > N) return; const u = dir(x, z), r = Math.hypot(x, z); for (let q = j - 1; q <= j + 1; q++) for (let c = Math.floor(u) - wide; c <= Math.floor(u) + 1 + wide; c++) if (q >= 0 && q < N) { const k = q * A + (c + A) % A; R[k] = Math.max(R[k], r); } };
+  for (const [s, i] of cloth) if (s.part[i] !== 'frill' && s.part[i] !== 'skirt') put(C, s.pos.array[i * 3], s.pos.array[i * 3 + 1], s.pos.array[i * 3 + 2] - CZ, 0);
+  for (const s of shapes) for (let i = 0, k = 0; i < s.part.length; i++, k += 3) if (s.arm[i] < 0.3 && (s.part[i] === 'body' || s.part[i].startsWith('leg'))) put(B, s.pos.array[k], s.pos.array[k + 1], s.pos.array[k + 2] - CZ, 0);
+  const round = (F, n) => { for (let r = 0; r < n; r++) F = F.map((f, i) => { const j = Math.floor(i / A) * A, k = i % A; return (2 * f + F[j + (k + 1) % A] + F[j + (k + A - 1) % A]) / 4; }); return F; }, c = round(C, 4), b = round(B, 2);
+  let K = new Float32Array(A), T = c.slice(0, A); for (let k = 0; k < A; k++) { const side = Math.abs(Math.sin(k / A * PI2)); K[k] = slope[0] + (slope[1] - slope[0]) * side * side; for (let j = 3; j < N; j++) if (B[j * A + k]) K[k] = Math.max(K[k], (Math.max(b[j * A + k], B[j * A + k] - 0.004) + gap - T[k]) / (j * dy)); }
+  { const need = K; for (let r = 0; r < 6; r++) K = round(K, 1).map((x, k) => Math.max(x, need[k] - 0.02)); }
+  for (const [s, i] of cloth) { const P = s.pos.array, x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2] - CZ, d = yT - y; if (d <= 0) continue; const u = dir(x, z), k = Math.floor(u) % A, f = u - Math.floor(u), k1 = (k + 1) % A, v = Math.min(N - 1.001, d / dy), j = Math.floor(v), g = v - j, mix = (F) => (F[j * A + k] * (1 - f) + F[j * A + k1] * f) * (1 - g) + (F[(j + 1) * A + k] * (1 - f) + F[(j + 1) * A + k1] * f) * g, line = T[k] * (1 - f) + T[k1] * f + (K[k] * (1 - f) + K[k1] * f) * Math.min(d, (N - 1) * dy), r = Math.hypot(x, z) || 1, q = (r + (line - mix(c)) * keep) / r; P[i * 3] = x * q; P[i * 3 + 2] = CZ + z * q; }
+}

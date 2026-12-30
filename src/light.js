@@ -1,7 +1,7 @@
 // The one light in the room. Before every picture the figure is drawn once from the light's side into a depth map; paint.js asks it what lies in another part's shadow.
 // So arms, chin, hair and hems throw real shadows that move with her. Nothing dark is painted on.
 import * as THREE from 'three';
-import { shared, NONE } from './paint.js';
+import { shared, NONE, plainPaint } from './paint.js';
 
 const AHEAD = 2;      // so many shaders at a time: a card with several cores makes them side by side
 export class RoomLight {
@@ -23,10 +23,16 @@ export class RoomLight {
   // The graphics card finishes a shader only when something is drawn with it for the first time. So each new one draws its piece once where nobody sees it, one per step, and the page goes on in between
   *warm(group, cam, fog) {
     const r = this.r, gl = r.getContext(), seen = this.seen ||= new Set(), new_ = [], rt = this.dark ||= Object.assign(new THREE.WebGLRenderTarget(32, 32, { samples: 4, colorSpace: THREE.SRGBColorSpace }), { isXRRenderTarget: true });
+    const make = this.refused ||= new Set(); group.traverse((m) => { if (m.userData.make && make.has(String(m.userData.make)) && !m.userData.plain) { m.userData.plain = true; m.material.fragmentShader = plainPaint(...m.userData.make); m.material.needsUpdate = true; } });
     group.traverseVisible((m) => { if (!m.isMesh) return; const a = m.material, k = [r.properties.get(a).currentProgram?.id, a.side, a.transparent, a.depthTest, a.depthWrite].join(); if (!seen.has(k)) { seen.add(k); new_.push(m); } });
-    const fences = [], done = function* (left) { while (fences.length > left) { while (gl.getSyncParameter(fences[0], gl.SYNC_STATUS) !== gl.SIGNALED) yield 'wait'; gl.deleteSync(fences.shift()); } };
-    for (const [i, m] of new_.entries()) { for (const pass of m.userData.of || m.material.transparent ? [0] : [1, 0]) this.draw(m, cam, pass ? this.map : rt, fog, pass); fences.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); gl.flush(); yield* done(AHEAD); yield (i + 1) / new_.length; }
+    const asked = [], fences = [], done = function* (left) { while (fences.length > left) { while (gl.getSyncParameter(fences[0], gl.SYNC_STATUS) !== gl.SIGNALED) yield 'wait'; gl.deleteSync(fences.shift()); } };
+    for (const [i, m] of new_.entries()) { for (const pass of m.userData.of || m.material.transparent ? [0] : [1, 0]) { const ask = !pass && m.userData.make && !m.userData.plain && gl.createQuery(); if (ask) gl.beginQuery(gl.ANY_SAMPLES_PASSED, ask); this.draw(m, cam, pass ? this.map : rt, fog, pass); if (ask) { gl.endQuery(gl.ANY_SAMPLES_PASSED); asked.push([m, ask]); } } fences.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); gl.flush(); yield* done(AHEAD); yield (i + 1) / new_.length; }
     yield* done(0);
+    // some cards refuse a large shader without a word and draw nothing: only the outline was left of a girl's torso. A garment of which not one pixel arrived is drawn in its plain version;
+    // if that arrives it stays, if not it was only out of the picture and gets its own back
+    const seen_ = function* (q) { while (!gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) yield 'wait'; const n = gl.getQueryParameter(q, gl.QUERY_RESULT); gl.deleteQuery(q); return n > 0; };
+    for (const [m, q] of asked) { if (yield* seen_(q)) continue; const a = m.material, full = a.fragmentShader; a.fragmentShader = plainPaint(...m.userData.make); a.needsUpdate = true; const p = gl.createQuery(); gl.beginQuery(gl.ANY_SAMPLES_PASSED, p); this.draw(m, cam, rt, fog, 0); gl.endQuery(gl.ANY_SAMPLES_PASSED); gl.flush();
+      if (yield* seen_(p)) { console.warn('this graphics card refuses the full shader of', m.name); make.add(String(m.userData.make)); m.userData.plain = true; } else { a.fragmentShader = full; a.needsUpdate = true; } }
   }
   // group = the figure; everything else in the scene stays out of the map
   update(group, bones, tall = 1.75) {
