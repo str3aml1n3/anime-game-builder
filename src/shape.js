@@ -56,6 +56,12 @@ export function bodyShape(p, s, arm, low = 0) {      // low: a short loose top h
   if (s?.throat && p.y > 1.345 && Math.abs(p.x) < 0.09) { const k = 1 + (s.throat - 1) * sm(1.345, 1.385, p.y); p.x *= k; p.z *= k; }
   if (!s?.body || p.y > NECK + 0.03) return p; const f = sm(-0.02, 0.07, p.z), y = Math.max(low, p.y), k = row(s.body, y, 2) * (1 - f) + row(s.body, y, 1) * f; p.x *= 1 + (k - 1) * (1 - Math.min(1, arm * 1.6)); p.y += rise(s, p.y) * (1 - Math.min(1, arm * 1.6)); return p;
 }
+// Bare legs, traced on the 3/4 drawings of the bare base figure (2026-12-30): slim ankles, a calf, a narrower place under the knee. Boots keep the size they were drawn with. Rows: height, size round the leg's own middle; then that middle's depth
+const LEG = [[0.105, 1], [0.135, 0.89], [0.170, 0.80], [0.205, 0.80], [0.240, 0.86], [0.285, 0.92], [0.330, 0.96], [0.390, 0.99], [0.430, 0.97], [0.468, 0.925], [0.510, 0.95], [0.560, 1]], SHIN = [[0.10, -0.050], [0.20, -0.050], [0.30, -0.042], [0.40, -0.033], [0.50, -0.009], [0.60, 0.004]];
+export function legShape(p) { if (p.y < 0.105 || p.y > 0.56) return p; const k = row(LEG, p.y), x = Math.sign(p.x) * 0.0855, z = row(SHIN, p.y); p.x = x + (p.x - x) * k; p.z = z + (p.z - z) * k; return p; }
+// The bare trunk from the same drawings: the waist sits higher and is narrower, the hips begin right under it. For everyone without a traced body of her own; Mira's stage outfit has its own drawings
+const TRUNK = [[0.78, 1], [0.86, 1.03], [0.92, 1.055], [0.97, 1.085], [1.015, 1.075], [1.050, 1.02], [1.080, 0.965], [1.112, 0.945], [1.140, 0.965], [1.175, 1]];
+export function trunk(p, arm) { if (p.y < 0.78 || p.y > 1.175) return p; const k = 1 + (row(TRUNK, p.y) - 1) * (1 - Math.min(1, arm * 1.6)); p.x *= k; p.z = 0.025 + (p.z - 0.025) * (1 + (k - 1) * 0.6); return p; }
 // a jacket hangs from the widest place above: its table never falls faster than cloth does
 const HUNG = new WeakMap(); export function hung(s) { if (!s?.body) return s; if (!HUNG.has(s.body)) { const t = []; let a = 0, b = 0; for (let y = 1.31; y > 0.84; y -= 0.02) { a = Math.max(Math.min(1.24, row(s.body, y, 1)), a - 0.020); b = Math.max(Math.min(1.24, row(s.body, y, 2)), b - 0.045); const hip = 0.12 * Math.min(1, Math.max(0, (1.065 - y) / 0.08)); t.unshift([y, a + hip, b + hip * 0.5]); } HUNG.set(s.body, { ...s, body: t }); } return HUNG.get(s.body); }
 // a higher or lower waistline: metres up at each height

@@ -118,3 +118,6 @@ No new search: lines from the angle round the limb and the length along it, as w
 
 ### 2026-12-30, faces at 3/4
 No new search. Measured on Mira's own drawings at two angles: beside the far eye the drawing keeps about 0.15 of the eye-to-chin height of cheek, the model had 0.05; it has about 0.08 now. The rest is a cheat of the drawing (its front view is narrower than that allows). From cheekbone to chin the edge is one line.
+
+### 2026-12-30, body at 3/4
+No new search. Widths read off two new drawings of the bare base figure (3/4 from the front and from behind): shins 10 to 15 mm too thick from the ankle to a third of the way up, hardly any pinch under the knee, the waist straight down to hips that began 8 cm too low. Legs now follow the drawing within about 3 mm down to the ankle (just above the shoe they stay thicker, the shoes are made for it), the trunk goes about half of the way, because the front view of the fitted figure does not allow the rest.

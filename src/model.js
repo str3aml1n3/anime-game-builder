@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { skinGrid, settle, hangOpen } from './fit.js';
 import { KIND, PART_KIND, TOPS, LEGS, BOTTOMS, shared, toonMaterial, lineMaterial, clothOffset } from './paint.js';
-import { build, extra, snug, UP } from './hair.js'; import { row, form, taper, cheek, evenEdge, faceShape, bodyShape, hung as hungShape, rise, drawn, features, fine } from './shape.js';
+import { build, extra, snug, UP } from './hair.js'; import { row, form, taper, cheek, evenEdge, legShape, trunk, faceShape, bodyShape, hung as hungShape, rise, drawn, features, fine } from './shape.js';
 import { MIRA } from './presets.js';
 import { CUTS, cutOf, cutBottoms } from './garment.js';
 import { cutPencil, glasses, PENCIL } from './castWear.js';
@@ -71,7 +71,7 @@ class Figure {
     }
     // the clasps at the ends of the braces were baked with the stars: they belong to the braces and go with them
     { const c = this.parts.charms.geometry, b = this.parts.braces.geometry, s = this.shapes.find((x) => x.geos.includes(c)), I = c.index.array, on = [], off = []; if (s.geos.includes(b)) { for (let i = 0; i < I.length; i += 3) { const t = [I[i], I[i + 1], I[i + 2]], clasp = t.every((k) => { const x = Math.abs(s.p0[k * 3]), y = s.p0[k * 3 + 1]; return x > 0.052 && x < 0.073 && y > 1.001 && y < 1.019; }); (clasp ? off : on).push(...t); } for (const k of off) s.part[k] = 'braces'; c.setIndex(on); b.setIndex([...b.index.array, ...off]); } else console.warn('clasps stay with the stars'); }
-    this.palm();
+    this.palm(); this.calm();
     const B = this.bones, C = (x, y, z) => new THREE.Vector3(x, y, z);
     this.baseColliders = [{ bone: B.Head, a: C(0, 0.10, 0.0), r: 0.098, src: 'Head' }, { bone: B.Neck, a: C(0, 0.02, -0.005), r: 0.047, src: 'Neck' }];
     for (const s of ['L', 'R']) this.springs.add([B['HairSide1' + s], B['HairSide2' + s], B['HairSide3' + s]], { stiff: 70, drag: 9, gravity: 0, collide: false, tag: 'hers' });
@@ -98,6 +98,16 @@ class Figure {
     for (const j in of) { const b = this.bones[s.joints[j]], o = b.getWorldPosition(new THREE.Vector3()), side = s.joints[j].slice(-1), hand = this.bones['Hand' + side].getWorldPosition(new THREE.Vector3()), p = new THREE.Vector3(), v = (i, a) => new THREE.Vector3().fromArray(a, i * 3), dir = v(of[j].reduce((m, i) => (p.copy(v(i, s.p0)).sub(o).length() > v(m, s.p0).sub(o).length() ? i : m), of[j][0]), s.p0).sub(o), L = dir.length(); dir.normalize(); void hand;
       const back = dir.clone().cross(new THREE.Vector3().fromArray(b.userData.curl)).normalize(); if (back.x * (side === 'L' ? 1 : -1) < 0) back.negate(); for (const i of of[j]) { A[i * 2] = Math.max(0, 1 - (L - v(i, s.p0).sub(o).dot(dir)) / 0.016); A[i * 2 + 1] = v(i, s.n0).dot(back); } }
     return A; }
+  // bare legs: their directions are evened out over a few centimetres, by the bare triangles the edge of the shade on thigh and calf was ragged
+  calm() {
+    for (const n of ['legL', 'legR']) { const g = this.parts[n]?.geometry, s = g && this.shapes.find((x) => x.geos.includes(g)); if (!s) continue;
+      const I = g.index.array, id = new Map(), at = new Map(), who = []; for (const i of I) if (!at.has(i)) { const k = [0, 1, 2].map((c) => Math.round(s.p0[i * 3 + c] * 1e5)).join(); if (!id.has(k)) { id.set(k, who.length); who.push([]); } at.set(i, id.get(k)); who[id.get(k)].push(i); }
+      const near = who.map(() => new Set()); for (let i = 0; i < I.length; i += 3) for (let c = 0; c < 3; c++) { const a = at.get(I[i + c]), b = at.get(I[i + (c + 1) % 3]); if (a !== b) { near[a].add(b); near[b].add(a); } }
+      const k = who.map(([i]) => { const y = s.p0[i * 3 + 1]; return Math.max(0, Math.min(1, (y - 0.13) / 0.05, (0.90 - y) / 0.03)); });
+      let N = who.map((w) => { const a = [0, 0, 0]; for (const i of w) for (let c = 0; c < 3; c++) a[c] += s.n0[i * 3 + c]; const l = Math.hypot(...a) || 1; return a.map((q) => q / l); });
+      for (let r = 0; r < 14; r++) N = N.map((q, i) => { if (k[i] <= 0) return q; const a = [0, 0, 0]; for (const j of near[i]) for (let c = 0; c < 3; c++) a[c] += N[j][c]; let l = Math.hypot(...a) || 1; const b = q.map((x, c) => x + (a[c] / l - x) * 0.6 * k[i]); l = Math.hypot(...b) || 1; return b.map((x) => x / l); });
+      who.forEach((w, i) => { if (k[i] > 0) for (const v of w) for (let c = 0; c < 3; c++) s.n0[v * 3 + c] = N[i][c]; }); }
+  }
   // palm and wrist: the outer palm and the ball of the thumb end in a ledge at the wrist, their shape is evened out into the forearm
   palm() {
     const g = this.parts.glove.geometry, s = this.shapes.find((x) => x.geos.includes(g)), I = g.index.array, id = new Map(), at = new Map(), who = []; for (const i of I) if (!at.has(i)) { const k = [0, 1, 2].map((c) => Math.round(s.p0[i * 3 + c] * 1e5)).join(); if (!id.has(k)) { id.set(k, who.length); who.push([]); } at.set(i, id.get(k)); who[id.get(k)].push(i); }
@@ -195,7 +205,9 @@ class Figure {
         if (o.eyeTilt && z > 0 && (pt === 'head' || pt === 'eyes' || pt === 'lash')) { const e = pt === 'head' ? ((Math.abs(x) - 0.045) / 0.046) ** 2 + ((y - eyeC[1]) / 0.036) ** 2 : 0; y += (Math.abs(x) - 0.045) * o.eyeTilt * 0.20 * Math.exp(-e * e); }      // outer corners up or down
         if (pt === 'head' || pt === 'eyes' || pt === 'lash' || pt === 'mouth') { if (pt !== 'mouth' && (o.eyes !== 1 || o.eyeTall !== 1) && z > 0) { const f = pt === 'head' ? fall(x, y) : 1, g = (o.eyes - 1) * f, gy = (o.eyes * o.eyeTall - 1) * f, cx = x < 0 ? -eyeC[0] : eyeC[0]; x += (x - cx) * g; y += (y - eyeC[1]) * gy; } if (o.jaw !== 1 && y < 1.475) { const g = (o.jaw - 1) * Math.min(1, (1.475 - y) / 0.05) * Math.min(1, Math.max(0, (z + 0.03) / 0.06)); x *= 1 + g; } if (o.chin !== 1 && y < 1.475) y -= (o.chin - 1) * (1.475 - y) * sm(-0.02, 0.05, z); }
         if (onHead) { if (own.gap && z > 0 && (pt === 'head' || pt === 'eyes' || pt === 'lash')) x += Math.sign(x) * own.gap * (pt === 'head' ? fall(x, y) : 1); faceShape(v.set(x, y, z), own, pt === 'cap' || pt === 'crown' || pt === 'tail' || pt === 'loose'); x = v.x; y = v.y; z = v.z; }
-        else if (own && (pt === 'body' || pt.includes('-') || pt === 'trousers' || pt === 'shorts' || pt === 'hoops' || pt === 'pencil' || pt === 'midi' || pt.startsWith('leg'))) { bodyShape(v.set(x, y, z), pt.startsWith('blazer') || pt.startsWith('cardigan') ? hungShape(own) : own, arm[i], pt.startsWith('boxy') ? 1.115 : 0); const f = !pt.startsWith('leg') ? 1 : o.bottom === 'trousers' ? sm(0.086, 0.108, y) : sm(0.105, 0.19, y); x += (v.x - x) * f; y += (v.y - y) * f; z += (v.z - z) * f; }      // the ankle keeps the size the shoes were made for
+        else if (!own?.body && o.top !== 'hers' && (pt === 'body' || pt.includes('-') || pt === 'trousers' || pt === 'shorts' || pt === 'hoops' || pt === 'pencil' || pt === 'midi' || pt.startsWith('leg'))) { trunk(v.set(x, y, z), arm[i]); x = v.x; z = v.z; }
+        if (pt.startsWith('leg') && o.legs !== 'boots' && o.legs !== 'knee') { legShape(v.set(x, y, z)); x = v.x; z = v.z; }
+        if (own && !onHead && (pt === 'body' || pt.includes('-') || pt === 'trousers' || pt === 'shorts' || pt === 'hoops' || pt === 'pencil' || pt === 'midi' || pt.startsWith('leg'))) { bodyShape(v.set(x, y, z), pt.startsWith('blazer') || pt.startsWith('cardigan') ? hungShape(own) : own, arm[i], pt.startsWith('boxy') ? 1.115 : 0); const f = !pt.startsWith('leg') ? 1 : o.bottom === 'trousers' ? sm(0.086, 0.108, y) : sm(0.105, 0.19, y); x += (v.x - x) * f; y += (v.y - y) * f; z += (v.z - z) * f; }      // the ankle keeps the size the shoes were made for
         if ((pt === 'hakama' || pt === 'andon') && y < skirtTop) { const t = skirtTop - y, r = 1 + (o.skirtFlare - 1) * Math.min(1, t / 0.25); y = skirtTop - t * o.skirtLength; x *= r; z = 0.028 + (z - 0.028) * r; }
         if (own && (pt === 'skirt' || pt === 'pleats' || pt === 'frill' || pt === 'hakama' || pt === 'andon' || pt === 'andon')) y += rise(own, y, true);
         if (pt === 'skirt' || pt === 'pleats' || pt === 'frill' || pt === 'hakama' || pt === 'andon' || (pt === 'charms' && y > 0.90 && y < 1.04)) hung.push(s, i, x, y, z);
