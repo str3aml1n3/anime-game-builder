@@ -78,6 +78,8 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - tools/check/shots.js: settings go in `o` (`{"preset":"Viv","o":{"necklace":"rope"}}`), beside `preset` they are ignored without a word.
 
 ## Traps
+- Forearm turn: `LowerArmA/M/Z` + side (`twist()` in model.js) carry the lower arm's weights by the way along it, `applyPose()` sets their angle by taking the turn about the forearm out of a rotation (`turned()`). Code that asks for `LowerArm` weights must take the three as well.
+- `PitL`/`PitR` (inside the ribs) hold the pads under a wide sleeve and shrink when the arm goes up, or two balls hang out under raised arms. Look at new tops in `cheer`, `wave` and `pose`, not only standing.
 - Spring chains: each link feeds the next, so drag must stay near 2·√stiffness or hair whips itself apart at the tips.
 - Once a link is pushed by her body, the links below it hang by the root frame again (`lay` in springs.js). Without it a strand bent by the shoulder carries on as a straight rod behind her. See it on `Yuzuriha` from the side.
 - Garment rules use rest-pose coordinates (`aRest`). When the body is smoothed for another top, `aRest` must be the smoothed copy or hems turn ragged.

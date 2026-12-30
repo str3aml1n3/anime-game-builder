@@ -16,6 +16,6 @@
 - [ ] Smallest and tallest figure walk with feet on the ground
 - [ ] `export.js`: the saved file moves the same
 
-To do: twist bones in forearm and upper arm (one already helps, [four lose almost no volume](https://x.com/Studio_BUKIYA/status/1744110979129192705)); [a helper at the elbow keeps it pointed](https://x.com/Studio_BUKIYA/status/1748972828697972967).
+Forearm: three helper joints on the lower arm's own joint (`twist()` in model.js) share the turn between elbow, middle and wrist ([four lose almost no volume](https://x.com/Studio_BUKIYA/status/1744110979129192705)). To do: [a helper at the elbow keeps it pointed](https://x.com/Studio_BUKIYA/status/1748972828697972967).
 
 Sources also: [measured joints, a skeleton coloured by part, weights from a solid copy](https://x.com/theparuchh/status/2120575541107478546).
