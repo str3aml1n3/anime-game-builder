@@ -12,25 +12,26 @@ export const armT = (x, y) => ((Math.abs(x) - A[0]) * D[0] + (y - A[1]) * D[1]) 
 // a wide neckline that ends in a soft point: steep beside the straps, flat towards the middle
 export const scoop = (h) => h <= 0 ? 0 : 0.074 * Math.pow(Math.min(1, h / 0.085), 0.62);
 export const STYLES = {
-  loose: { id: 0, hem: [0.868, 0.992], sleeve: 0.43, ease: 0.018, arm: [0.014, 0.040], fall: 0.20, neck: 1.0 },
+  loose: { id: 0, swing: 0.8, hem: [0.868, 0.992], sleeve: 0.43, ease: 0.018, arm: [0.014, 0.040], fall: 0.20, neck: 1.0 },
+  // swing: how much the hem lags behind her movement where there is no neural cloth (1 = a big shirt)
   // long: how far the hem hangs below the cut; folds: depth of the folds towards the hem; its hem swings (uWide in paint.js, sway() in model.js)
   wide: { id: 0, hem: [0.868, 0.992], sleeve: 0.56, ease: 0.036, arm: [0.018, 0.058], fall: 0.05, neck: 1.10, long: [0.075, 0.0], folds: 0.011 },
   // a crossed shrine robe; its big sleeves, sash and bow are laid on in robe.js. hide: how much of the arm is left out inside the sleeve
   // the dating game's girls. vee: point of a V-neck; bare: no sleeves, shoulder edge at this x; skin: how high the body inside is left out; gap: opening of a jacket (metres each side) by height
   jersey: { id: 5, hem: [0.868, 0.985], sleeve: -9, ease: 0.013, arm: [0.010, 0.012], fall: 0.12, neck: 1.10, vee: 1.264, round: true, lap: 0.62, bare: 0.128, skin: 1.17 },
-  knit: { id: 6, hem: [0.905, 1.076], sleeve: 0.36, ease: 0.013, arm: [0.012, 0.020], fall: 0.10, neck: 0.86, cuff: true, plain: true, points: true, cinch: 0.13 },
+  knit: { id: 6, swing: 0.45, hem: [0.905, 1.076], sleeve: 0.36, ease: 0.013, arm: [0.012, 0.020], fall: 0.10, neck: 0.86, cuff: true, plain: true, points: true, cinch: 0.13 },
   boxy: { id: 7, lean: 0.20, hem: [1.078, 1.078], sleeve: 0.44, ease: 0.020, flare: 0.001, cone: 0.057, arm: [0.010, 0.060], fall: 0.02, neck: 1.06, vee: 1.252, skin: 1.215 },
-  blazer: { id: 8, hem: [0.985, 0.985], sleeve: 0.950, ease: 0.024, arm: [0.026, 0.027], fall: 0.07, neck: 0.98, cuff: true, plain: true, open: true, pad: [0.022, 0.012], gap: (y) => { const d = clamp((y - 0.985) / 0.045); return 0.082 - 0.012 * sm(1.24, 1.34, y) + 0.045 * (1 - Math.sqrt(1 - (1 - d) ** 2)); } },
-  slouch: { id: 1, hem: [0.868, 0.900], sleeve: 0.985, ease: 0.034, arm: [0.020, 0.036], fall: 0.05, neck: 1.12, cuff: true, hood: true, big: true, folds: 0.004 },
+  blazer: { id: 8, swing: 0.7, hem: [0.985, 0.985], sleeve: 0.950, ease: 0.024, arm: [0.026, 0.027], fall: 0.07, neck: 0.98, cuff: true, plain: true, open: true, pad: [0.022, 0.012], gap: (y) => { const d = clamp((y - 0.985) / 0.045); return 0.082 - 0.012 * sm(1.24, 1.34, y) + 0.045 * (1 - Math.sqrt(1 - (1 - d) ** 2)); } },
+  slouch: { id: 1, swing: 0.4, hem: [0.868, 0.900], sleeve: 0.985, ease: 0.034, arm: [0.020, 0.036], fall: 0.05, neck: 1.12, cuff: true, hood: true, big: true, folds: 0.004 },
   robe: { id: 4, hem: [0.945, 0.985], sleeve: 0.20, hide: 0.80, ease: 0.010, arm: [0.010, 0.012], fall: 0.62, neck: 1.0, skin: 1.20, plain: true, cross: true, bag: 'robe' },
   // a crossed kimono top with a broad sash, and the short open jacket worn over it (haori): one even band along the opening, big hanging sleeves
   kimono: { id: 9, hem: [0.945, 0.985], sleeve: 0.52, ease: 0.010, arm: [0.010, 0.036], fall: 0.62, neck: 1.0, skin: 1.20, plain: true, cross: true, close: [1.334, 0.62, 0.068] },
   // a knitted cardigan worn open: a ribbed band along the front and round the neck, ribbed hem and cuffs
-  cardigan: { id: 11, hem: [0.905, 0.905], sleeve: 0.985, ease: 0.024, arm: [0.022, 0.026], fall: 0.05, neck: 1.02, cuff: true, plain: true, open: true, gap: (y) => 0.072 - 0.020 * sm(1.16, 1.34, y) },
+  cardigan: { id: 11, swing: 0.7, hem: [0.905, 0.905], sleeve: 0.985, ease: 0.024, arm: [0.022, 0.026], fall: 0.05, neck: 1.02, cuff: true, plain: true, open: true, gap: (y) => 0.072 - 0.020 * sm(1.16, 1.34, y) },
   haori: { id: 10, hem: [0.868, 0.868], sleeve: 0.20, hide: 0.90, ease: 0.036, arm: [0.020, 0.024], fall: 0.0, neck: 1.10, plain: true, open: true, bag: 'haori', long: [0.030, 0.030], folds: 0.003, gap: (y) => 0.064 - 0.004 * sm(1.13, 1.34, y) },
-  hoodie: { id: 1, hem: [0.890, 0.985], sleeve: 0.975, ease: 0.018, arm: [0.012, 0.016], fall: 0.14, neck: 1.12, cuff: true, hood: true },
-  jacket: { id: 2, hem: [0.925, 0.985], sleeve: 0.955, ease: 0.021, arm: [0.017, 0.019], fall: 0.13, neck: 1.22, cuff: true, open: true, collar: true },
-  shirt: { id: 3, hem: [0.888, 0.985], sleeve: 0.965, ease: 0.013, arm: [0.010, 0.017], fall: 0.10, neck: 0.86, cuff: true, plain: true, points: true },
+  hoodie: { id: 1, swing: 0.35, hem: [0.890, 0.985], sleeve: 0.975, ease: 0.018, arm: [0.012, 0.016], fall: 0.14, neck: 1.12, cuff: true, hood: true },
+  jacket: { id: 2, swing: 0.6, hem: [0.925, 0.985], sleeve: 0.955, ease: 0.021, arm: [0.017, 0.019], fall: 0.13, neck: 1.22, cuff: true, open: true, collar: true },
+  shirt: { id: 3, swing: 0.5, hem: [0.888, 0.985], sleeve: 0.965, ease: 0.013, arm: [0.010, 0.017], fall: 0.10, neck: 0.86, cuff: true, plain: true, points: true },
 };
 export const topName = (style, o) => `${style}-${o.bottom === 'skirt' || o.bottom === 'long' ? 'belt' : style === 'shirt' && o.tuck ? 'tuck' : 'long'}`;
 export const TUCK = 0.952, hemOf = (name) => { const [style, fit] = name.split('-'); return fit === 'tuck' ? TUCK : STYLES[style].hem[fit === 'belt' ? 1 : 0]; };

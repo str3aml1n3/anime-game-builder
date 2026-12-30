@@ -4,6 +4,7 @@
 // - the camera is far away with a long lens (main.js): only about two metres of height are seen behind her, so whatever should be noticed is low
 import * as THREE from 'three';
 import { shared } from './paint.js';
+import { polish, setAir, graded, GRADE_GLSL } from './polish.js';
 
 const LOOP = 32, rnd = (i) => { const s = Math.sin(i * 91.7 + 4.3) * 43758.5453; return s - Math.floor(s); };
 const NOISE = `float h1(float n) { return fract(sin(n * 91.7 + 4.3) * 43758.5453); } float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -11,8 +12,8 @@ float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 float vn3(vec3 p) { float z = floor(p.z), f = fract(p.z); return mix(vn(p.xy + z * 17.3), vn(p.xy + (z + 1.0) * 17.3), f * f * (3.0 - 2.0 * f)); }
 float line(float d, float w) { float a = fwidth(d) * 0.75; return 1.0 - smoothstep(w - a, w + a, abs(d)); }
 float over(float d) { float a = fwidth(d) * 0.75; return smoothstep(-a, a, d); }`;
-const U = { uGo: { value: 0 }, uTime: { value: 0 }, uAway: { value: 10 }, uHaze: { value: new THREE.Color() }, uFog: { value: new THREE.Vector3(2, 14, 0.1) }, uLight: shared.uLight, uTint: { value: new THREE.Color('#a9a3c4') }, uSide: { value: new THREE.Vector2(0, 1) } };
-const HAZE = 'uniform vec3 uHaze, uFog; uniform float uAway; vec3 haze(vec3 c, float deep) { return mix(c, uHaze, max(uFog.z, smoothstep(uFog.x, uFog.y, deep - uAway))); }';
+const U = { ...polish, uGo: { value: 0 }, uTime: { value: 0 }, uAway: { value: 10 }, uHaze: { value: new THREE.Color() }, uFog: { value: new THREE.Vector3(2, 14, 0.1) }, uLight: shared.uLight, uTint: { value: new THREE.Color('#a9a3c4') }, uSide: { value: new THREE.Vector2(0, 1) } };
+const HAZE = GRADE_GLSL + 'uniform vec3 uHaze, uFog; uniform float uAway; vec3 haze(vec3 c, float deep) { return mix(c, uHaze, max(uFog.z, smoothstep(uFog.x, uFog.y, deep - uAway))); }';
 
 // ---- things: one mesh per place. aKind 0 plain, 1 leaves, 2 shines by itself, 3 wood, 4 brick, 5 cloth in folds, 6 screen of lights, 7 petals in the air, 8 a wall: no shade of its own
 const thing = new THREE.ShaderMaterial({ uniforms: U, vertexShader: `attribute vec3 aCol; attribute float aKind; attribute vec3 aAt; uniform float uGo, uTime; uniform vec2 uSide; varying vec3 vCol, vN, vP, vE; varying float vKind, vDeep;
@@ -30,14 +31,14 @@ void main() { vec3 n = normalize(vN), c = vCol; float lit = dot(n, normalize(uLi
   else if (k == 6.0) { vec2 g = floor(q * 9.0), f = fract(q * 9.0) - 0.5; float on = step(0.45, h2(g + floor(uTime * 0.7 + h2(g) * 3.0))); c = mix(c * 0.45, c + 0.18, on * over(0.36 - length(f))); }
   else { if (k == 3.0) { float g = vn(vec2(q.x * 3.0 + q.y * 0.3, q.y * 34.0)); c *= 0.94 + 0.10 * step(0.55, g); } if (k == 4.0) { vec2 g = q * vec2(4.2, 12.5); g.x += mod(floor(g.y), 2.0) * 0.5; vec2 f = abs(fract(g) - 0.5); c *= 0.93 + 0.12 * h2(floor(g)); c = mix(c, vCol * 0.72 + 0.16, over(max(f.x - 0.47, (f.y - 0.42) * 0.6))); }
     if (k != 4.0 && k != 8.0) { float a = fwidth(lit) + 0.012; c = mix(c * uTint, c, 0.5 * smoothstep(-a, a, lit + 0.02) + 0.5 * smoothstep(-a, a, lit - 0.42)); } }
-  gl_FragColor = vec4(haze(c, vDeep), 1.0);
+  gl_FragColor = vec4(grade(haze(c, vDeep)), 1.0);
 #include <colorspace_fragment>
 }` });
 
 // ---- the ground: drawn from the position on it, so it stays sharp at any distance
 const ground = (kind, colors, extra = '') => new THREE.ShaderMaterial({ uniforms: { ...U, a: { value: new THREE.Color(colors[0]) }, b: { value: new THREE.Color(colors[1]) }, c: { value: new THREE.Color(colors[2]) } }, vertexShader: 'varying vec3 vP; varying float vDeep; void main() { vP = position; vec4 e = viewMatrix * vec4(position, 1.0); vDeep = -e.z; gl_Position = projectionMatrix * e; }',
   fragmentShader: `uniform vec3 a, b, c, uTint; uniform float uGo, uTime; varying vec3 vP; varying float vDeep; ${NOISE} ${HAZE} ${extra}
-void main() { vec2 p = vec2(vP.x, vP.z - uGo), w = vP.xz; vec3 o = a; ${GROUNDS[kind]} gl_FragColor = vec4(haze(o, uAway + (vDeep - uAway) * 0.55), 1.0);
+void main() { vec2 p = vec2(vP.x, vP.z - uGo), w = vP.xz; vec3 o = a; ${GROUNDS[kind]} gl_FragColor = vec4(grade(haze(o, uAway + (vDeep - uAway) * 0.55)), 1.0);
 #include <colorspace_fragment>
 }` });
 const GROUNDS = {
@@ -55,14 +56,14 @@ const GROUNDS = {
 
 // ---- the sky, with whatever stands on the horizon: hills or a skyline, clouds or stars
 const sky = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { ...U, low: { value: new THREE.Color() }, high: { value: new THREE.Color() }, land: { value: new THREE.Color() }, uSky: { value: new THREE.Vector4(0, 0, 0, 0) } }, vertexShader: 'varying vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
-  fragmentShader: `uniform vec3 low, high, land, uHaze; uniform vec4 uSky; uniform float uTime; varying vec3 vP; ${NOISE}
+  fragmentShader: `uniform vec3 low, high, land, uHaze; uniform vec4 uSky; uniform float uTime; varying vec3 vP; ${NOISE} ${GRADE_GLSL}
   float ring(float a, float n) { float x = a * n, i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(h1(mod(i, n)), h1(mod(i + 1.0, n)), f); }      // even all the way round
 void main() { vec3 d = normalize(vP - cameraPosition); float el = degrees(asin(d.y)), a = atan(d.x, d.z) / 6.2831853 + 0.5; vec3 o = mix(low, high, smoothstep(0.0, 11.0, el));
   if (uSky.x > 0.5) { float t = uTime * 0.0004; for (int k = 0; k < 3; k++) { float n = 26.0 + float(k) * 17.0, x = fract(a + t * (1.0 + float(k))) * n, i = floor(x), f = fract(x) - 0.5, s = h1(i + float(k) * 50.0), y = 1.5 + float(k) * 1.7 + s * 1.5; if (s < 0.35) continue; vec2 q = vec2(f * 360.0 / n, el - y) * 1.7; float m = -9.0; for (int j = 0; j < 5; j++) { float u = float(j) / 4.0 - 0.5, r = (0.80 - abs(u) * 0.95) * (0.55 + 0.75 * h1(i * 3.0 + float(j))) * (1.2 + s); m = max(m, r - length(q - vec2(u * (4.0 + 3.0 * s), r * 0.35))); } m = min(m, q.y + 0.12); vec3 cl = mix(mix(vec3(1.0), low, 0.38), vec3(1.0), over(m - 0.22 + q.y * 0.18)); o = mix(o, cl, over(m) * uSky.x); } }
   if (uSky.y > 0.5) { vec2 g = vec2(a * 900.0, el * 2.5), i = floor(g); float s = h2(i); o = mix(o, vec3(1.0, 0.97, 0.88), step(0.965, s) * over(0.16 + 0.10 * sin(uTime * 1.5 + s * 90.0) - length(fract(g) - 0.5))); }
   if (uSky.z > 0.5 && uSky.z < 1.5) { float h = ring(a, 40.0) * 1.7 + ring(a, 113.0) * 0.45; o = mix(o, mix(land, low, 0.45), over(h + 0.55 - el)); h = ring(fract(a + 0.31), 57.0) * 1.1 + ring(a, 700.0) * 0.16 + ring(a, 1500.0) * 0.08; o = mix(o, mix(land, low, 0.16), over(h - 0.05 - el)); }
   if (uSky.z > 1.5) for (int k = 0; k < 3; k++) { float n = 150.0 - float(k) * 28.0, x = a * n + float(k) * 0.37, i = floor(x), f = fract(x), s = h1(mod(i, n) + float(k) * 70.0), h = (4.4 - float(k) * 1.1) * (0.35 + 0.65 * s); if (f < 0.04 || f > 0.96) h *= 0.4; vec3 b = mix(land, low, 0.50 - float(k) * 0.20); vec2 g = vec2((f - 0.5) * (5.0 + floor(s * 3.0)), el * 4.2), w = abs(fract(g) - 0.5); float on = step(uSky.w, h2(floor(g) + vec2(i * 13.0, float(k) * 5.0))); b = mix(b, mix(vec3(1.0, 0.80, 0.45), vec3(0.80, 0.90, 1.0), step(0.78, h2(floor(g) + i))), on * over(0.27 - w.x) * over(0.24 - w.y) * (0.45 + 0.2 * float(k))); o = mix(o, b, over(h - el)); }
-  o = mix(uHaze, o, smoothstep(-0.25, 0.35, el)); gl_FragColor = vec4(o, 1.0);
+  o = mix(uHaze, o, smoothstep(-0.25, 0.35, el)); gl_FragColor = vec4(grade(o), 1.0);
 #include <colorspace_fragment>
 }` });
 
@@ -184,10 +185,10 @@ export const PLACES = {
 export class Place {
   constructor(scene, floor, base) { Object.assign(this, { scene, floor, base, now: 'studio', made: {}, group: null }); this.dome = new THREE.Mesh(new THREE.SphereGeometry(60, 48, 32), sky); this.dome.renderOrder = -1; this.dome.frustumCulled = false; this.fogs = null; }
   set(name, colour = '#f2b8c6') {
-    if (!PLACES[name]) name = 'studio'; this.now = name; const { scene } = this, p = PLACES[name]; if (this.group) scene.remove(this.group); this.group = null; this.floor.visible = name === 'studio' || name === 'colour'; this.floor.material.map = name === 'studio' ? this.base.map : null; this.floor.material.color.set(name === 'studio' ? '#ffffff' : colour); this.floor.material.needsUpdate = true;
+    if (!PLACES[name]) name = 'studio'; this.now = name; setAir(name); const { scene } = this, p = PLACES[name]; if (this.group) scene.remove(this.group); this.group = null; this.floor.visible = name === 'studio' || name === 'colour'; this.floor.material.map = name === 'studio' ? this.base.map : null; this.floor.material.color.set(name === 'studio' ? '#ffffff' : colour); this.floor.material.needsUpdate = true;
     const back = new THREE.Color(name === 'studio' ? this.base.sky : colour); if (name === 'colour') this.floor.material.color.copy(back).multiplyScalar(0.90); scene.background = back; scene.fog.color.copy(back); if (!p.build) return;
     this.group = this.made[name] ||= (() => { const s = new Set3(), g = new THREE.Group(); p.build(s); g.add(s.mesh()); const half = p.half || 60, f = new THREE.PlaneGeometry(half * 2, half * 2).rotateX(-Math.PI / 2); f.translate(0, -0.002, 0); g.add(new THREE.Mesh(f, ground(...p.floor))); return g; })();
-    scene.background = new THREE.Color(p.haze); U.uHaze.value.set(p.haze); U.uFog.value.set(...p.fog); U.uTint.value.set(p.tint); if (p.sky) { sky.uniforms.low.value.set(p.low); sky.uniforms.high.value.set(p.high); sky.uniforms.land.value.set(p.land); sky.uniforms.uSky.value.set(...p.sky); this.group.add(this.dome); } scene.add(this.group);
+    scene.background = graded(new THREE.Color(p.haze)); U.uHaze.value.set(p.haze); U.uFog.value.set(...p.fog); U.uTint.value.set(p.tint); if (p.sky) { sky.uniforms.low.value.set(p.low); sky.uniforms.high.value.set(p.high); sky.uniforms.land.value.set(p.land); sky.uniforms.uSky.value.set(...p.sky); this.group.add(this.dome); } scene.add(this.group);
   }
   // go = metres she has walked since the last picture, away = from the camera to her
   frame(time, go, cam, away) { if (!this.group) return; U.uTime.value = time; U.uGo.value = (U.uGo.value - go) % (LOOP * 1000); U.uAway.value = away; U.uSide.value.set(cam.position.x, cam.position.z).normalize(); }

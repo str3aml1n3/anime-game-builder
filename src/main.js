@@ -11,6 +11,7 @@ import { Panel } from './ui.js';
 import { Gaze } from './gaze.js';
 import { NeuralCloth } from './neural.js';
 import { drain, spend } from './work.js';
+import { polish } from './polish.js';
 import { Place, PLACES } from './places.js';
 
 const KEY = 'anime-model-builder-v1', $ = (id) => document.getElementById(id), stage = $('stage'), q = new URLSearchParams(location.search);
@@ -32,7 +33,8 @@ const app = window.app = {
   load(n) { busy(`Loading ${n}…`); this.o = { ...preset(n), outline: true }; this.preset = n; this.dirty = 'shape'; this.keep(); }, surprise() { busy('Making a new character…'); this.o = { ...surprise(), outline: true }; this.preset = ''; this.dirty = 'shape'; this.keep(); },
   paste(text) { this.o = clean(JSON.parse(text)); busy('Loading…'); this.preset = ''; this.dirty = 'shape'; this.keep(); }, keep() { try { localStorage.setItem(KEY, JSON.stringify(this.o)); } catch { /* private mode: not kept */ } },
   // where she stands is kept apart from her own settings. A place is looked at from lower down than the bare studio, or its sky and walls are above the picture
-  place: { name: 'studio', colour: '#f2b8c6' }, goTo(name, colour = app.place.colour) { const other = name !== app.place.name; app.place = { name: PLACES[name] ? name : 'studio', colour }; place.set(app.place.name, colour); document.getElementById('stage').classList.toggle('night', !!PLACES[app.place.name].night); if (other && PLACES[name]?.build) { dir.copy(cam.position).sub(ctl.target); const d = dir.length(), flat = Math.hypot(dir.x, dir.z) || 1; if (dir.y / d > 0.03) { dir.set(dir.x / flat, 0.022, dir.z / flat); cam.position.copy(ctl.target).add(dir.setLength(d)); } } try { localStorage.setItem(KEY + '-place', JSON.stringify(app.place)); } catch { /* not kept */ } },
+  // how strongly light plays on cloth, hair and skin (polish.js): 0 = the plain flat look
+  fx(v) { polish.uPolish.value = v; app.place.fx = v; app.goTo(app.place.name); }, place: { name: 'studio', fx: 1, colour: '#f2b8c6' }, goTo(name, colour = app.place.colour) { const other = name !== app.place.name; app.place = { name: PLACES[name] ? name : 'studio', colour, fx: app.place.fx }; place.set(app.place.name, colour); document.getElementById('stage').classList.toggle('night', !!PLACES[app.place.name].night); if (other && PLACES[name]?.build) { dir.copy(cam.position).sub(ctl.target); const d = dir.length(), flat = Math.hypot(dir.x, dir.z) || 1; if (dir.y / d > 0.03) { dir.set(dir.x / flat, 0.022, dir.z / flat); cam.position.copy(ctl.target).add(dir.setLength(d)); } } try { localStorage.setItem(KEY + '-place', JSON.stringify(app.place)); } catch { /* not kept */ } },
   strike() { this.keep(); this.move('pose'); panel.refresh(); },
   move(m) { if (m === this.live.move) return; const far = 'jump' === m || 'jump' === this.live.move; this.live.move = m; if (far && !free && view === 'body') { view = ''; setView('body'); } },
   onTab(n) { free = false; setView(n === 'Face' || n === 'Hair' ? 'face' : 'body'); if (bones) bones.visible = n === 'Rig'; },
@@ -86,7 +88,7 @@ function frame(now) {
   // her head follows her eyes a little (gaze.js); turning it further tips it slightly
   const eyeDt = still === null ? dt : null, turn = gaze.turn(fig, cam, clock, eyeDt, app.live), x = { ...app.live.joints }; for (const [n, k] of [['Neck', 0.35], ['Head', 0.65]]) x[n] = [(x[n]?.[0] || 0) - turn[1] * k, (x[n]?.[1] || 0) + turn[0] * k, (x[n]?.[2] || 0) - (eyeDt === null ? 0 : turn[0] * 0.06)];
   applyPose(fig, pose, x); fig.seat(pose.seat || 0); fig.hold(pose.hold || 0); if (still === null || app.settle) for (let i = 0; i < (app.settle || 1); i++) fig.swing(still === null ? dt : 0.02, clock, { soft: app.live.soft, wind: app.live.wind * 3, flow: pose.flow });
-  if (still === null) app.neural.frame(fig, scene, dt, { flow: pose.flow, wind: app.live.wind });
+  if (still === null && !job) app.neural.frame(fig, scene, dt, { flow: pose.flow, wind: app.live.wind });
   const eye = gaze.update(fig, eyeDt); shared.uLook.value.set(eye.x, eye.y);
   blushNow = face.update(fig, clock, still === null ? dt : null, { lid: eye.lid, wink: eye.blink, mood: app.live.mood, talk: app.live.talk, custom: app.live.custom, lids: app.o.lids, extra: app.live.mood === 'neutral' ? pose.mood : null }); shared.uBlush.value = blushNow;
   const went = pose.flow && still === null ? pose.flow * dt * (app.o.height / 166) : 0; if (went) path.offset.y = (path.offset.y - pose.flow * dt * (app.o.height / 166)) % 1; const lift = Math.min(pose.feet.L[1], pose.feet.R[1]); shadow.position.x = pose.root[0]; shadow.material.opacity = 1 - Math.min(0.6, lift * 4);
@@ -94,7 +96,7 @@ function frame(now) {
   ctl.update(); const away = cam.position.distanceTo(ctl.target); scene.fog.near = away + 1.6; scene.fog.far = away + 8.6; place.frame(t, went, cam, away); light.pace(t); light.update(fig.group, fig.bones, app.o.height / 100 + 0.12); r.render(scene, cam);
 }
 try { const s = localStorage.getItem(KEY); if (s && !q.has('fresh')) { app.o = clean(JSON.parse(s)); app.preset = ''; } } catch { /* unreadable: start from Mira */ }
-try { const s = JSON.parse(localStorage.getItem(KEY + '-place')); if (q.has('place')) app.goTo(q.get('place')); else if (s && !q.has('fresh')) app.goTo(String(s.name), /^#[0-9a-f]{6}$/i.test(s.colour) ? s.colour : undefined); } catch { /* unreadable: the studio */ }
+try { const s = JSON.parse(localStorage.getItem(KEY + '-place')); if (q.has('place')) app.goTo(q.get('place')); else if (s && !q.has('fresh')) { if (s.fx >= 0 && s.fx <= 1.5) polish.uPolish.value = app.place.fx = s.fx; app.goTo(String(s.name), /^#[0-9a-f]{6}$/i.test(s.colour) ? s.colour : undefined); } } catch { /* unreadable: the studio */ }
 if (q.has('preset') && PRESETS[q.get('preset')]) app.load(q.get('preset')); app.dirty = 'shape';
 size(); cam.position.set(1.4, 1.15, 4.2); ctl.target.copy(goal.t); panel = new Panel(app);
 busy(`Loading ${app.o.name}…`); r.setAnimationLoop(frame);

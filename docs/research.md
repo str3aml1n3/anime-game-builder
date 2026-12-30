@@ -108,3 +108,7 @@ No new search: the lines come straight from Viv's drawing (one line under the bu
 
 ### 2026-12-30, backgrounds
 No new search. Sets are real geometry with the figure's own light direction and flat shading, one mesh per place. Leaves: overlapping balls whose rim is torn away by noise, light and dark patches by the same noise. The page's long lens shows only about two metres of height behind her, so signs, foliage and hills are placed low.
+
+### 2026-12-30, visual polish
+- User's pointer: <https://www.youtube.com/watch?v=YKhldkWFodg> (Stefan 3D AI). Only its page and chapter list could be read, not the talk itself: lighting, materials and normal maps, light through skin, rim light, secondary motion, tone and grade.
+- Done inside the toon shaders instead of with image passes, so phones draw one picture. Threads are a height function sampled twice, a step apart towards the light (the old emboss trick), faded out before it gets finer than a pixel. Hair gleam after Kajiya and Kay (1989), from memory. No code copied.
