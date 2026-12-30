@@ -4,7 +4,7 @@ import * as THREE from 'three';
 const D = Math.PI / 180, sin = Math.sin, cos = Math.cos, PI2 = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), ease = (t) => t * t * (3 - 2 * t);
 const FINGERS = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'], BEND = [[34, 52, 62], [82, 110, 70], [86, 112, 72], [88, 112, 72], [90, 110, 70]], MEET = [0, 3, 0, -5, -10];      // degrees at a full fist; how far the closing fingers lean towards the middle of the palm
 // A hand is five curls (thumb to little finger, 0 open to 1 fist) and optionally how far the fingers are spread. At rest the little finger is always the most bent.
-const REST = [0.16, 0.13, 0.2, 0.28, 0.36], FIST = [0.94, 0.95, 0.98, 1, 1], LOOSE = [0.45, 0.5, 0.58, 0.67, 0.75], OPEN = [0, 0.02, 0.04, 0.08, 0.12, 1], PEACE = [0.98, 0.02, 0.05, 1, 1, 1.3], ONHIP = [0.1, 0.2, 0.26, 0.34, 0.42];
+const REST = [0.16, 0.13, 0.2, 0.28, 0.36], FIST = [0.94, 0.95, 0.98, 1, 1], LOOSE = [0.45, 0.5, 0.58, 0.67, 0.75], OPEN = [0, 0.02, 0.04, 0.08, 0.12, 1], PEACE = [0.98, 0.02, 0.05, 1, 1, 1.3], HOLD = [0.16, 0, 0, 0.01, 0.03], ONHIP = [0.1, 0.13, 0.17, 0.21, 0.26];
 export const MOVES = ['idle', 'walk', 'run', 'dance', 'wave', 'cheer', 'jump', 'turn', 'sit', 'pose'];
 
 const base = () => ({ e: {}, root: [0, 0, 0], lag: { L: 0, R: 0 }, hand: { L: REST, R: REST }, feet: { L: [0, 0, 0, 0, 0], R: [0, 0, 0, 0, 0] } });      // foot: x, lift, z, pitch, yaw
@@ -41,7 +41,7 @@ function figure(b, part) {
   const p = base(), s = sin(b * Math.PI / 2), hop = 0.5 - 0.5 * cos(b * PI2);
   p.root = [0.045 * s, -0.012 - 0.026 * hop, 0]; p.e = { Hips: [0, 10 * s, 3.5 * s], Spine: [0, -6 * s, -4 * s], Chest: [0, -8 * s, -3 * s], Neck: [0, 0, 0], Head: [3 * hop, 0, 5 * s] };
   for (const [q, m] of [['L', 1], ['R', -1]]) { const k = clamp(-m * s * 1.3 - 0.35, 0, 1); p.feet[q] = [m * 0.018, 0.0, 0, 24 * k, m * 8]; }
-  const hip = (q) => { const m = q === 'R' ? 1 : -1; p.e['UpperArm' + q] = [24, 0, m * -14]; p.e['LowerArm' + q] = [-34, 0, m * 52]; p.hand[q] = ONHIP; }, sw = (q) => { const m = q === 'R' ? 1 : -1; p.e['UpperArm' + q] = [-16 * m * s - 10, 0, m * -4]; p.e['LowerArm' + q] = [-62 - 14 * m * s, 0, 0]; p.hand[q] = LOOSE.map((x) => x + 0.15); };
+  const hip = (q) => { const m = q === 'R' ? 1 : -1; p.e['UpperArm' + q] = [24, 0, m * -14]; p.e['LowerArm' + q] = [-34, 0, m * 52]; p.hand[q] = ONHIP; p.hip = { L: 0, R: 0, [q]: 1 }; }, sw = (q) => { const m = q === 'R' ? 1 : -1; p.e['UpperArm' + q] = [-16 * m * s - 10, 0, m * -4]; p.e['LowerArm' + q] = [-62 - 14 * m * s, 0, 0]; p.hand[q] = LOOSE.map((x) => x + 0.15); };
   if (part === 0) { sw('L'); sw('R'); } if (part === 1) { raise(p, 'R', s); p.hand.R = PEACE; hip('L'); } if (part === 2) { raise(p, 'L', s); p.hand.L = PEACE; hip('R'); } if (part === 3) { raise(p, 'L', s, -10); raise(p, 'R', s, -10); p.hand.L = p.hand.R = OPEN; }
   p.mood = { Smile: 0.8 }; return p;
 }
@@ -50,8 +50,14 @@ function cheer(t) {
   p.root = [0, -0.085 * dip + 0.11 * air, 0]; p.e = { Hips: [4 * dip, 0, 0], Spine: [5 * dip - 4 * air, 0, 0], Chest: [-4 * air, 0, 0], Neck: [0, 0, 0], Head: [-4 * air + 5 * dip, 0, 0] };
   for (const q of ['L', 'R']) { const m = q === 'L' ? 1 : -1; raise(p, q, air, 12 - 24 * air); p.hand[q] = FIST; p.feet[q] = [m * -0.01, 0.11 * air, -0.05 * air, 36 * air, m * 6]; } p.mood = { Smile: 1, Open: 0.45 * air }; return p;
 }
-function pose(t) {      // hand on the hip, weight on one leg, a peace sign
-  const p = idle(t), b = sin(t * 1.7); p.root = [0.034, -0.012 - 0.002 * b, 0]; p.e.Hips = [0, -8, -5]; p.e.Spine = [0, 3, 6]; p.e.Chest = [-1 - b, 3, 3]; p.e.Head = [2, 4, -7]; p.e.UpperArmL = [26, 0, 16]; p.e.LowerArmL = [-36, 0, -54]; p.hand.L = ONHIP;
+function pose(t, o) { return o?.stance === 'folder' ? folder(t) : peace(t); }
+function folder(t) {      // Viv's own: weight on the right leg, that hip out, left hand on the other one, a folder at the shoulder, head tipped
+  const p = idle(t), b = sin(t * 1.7), s = sin(t * 0.55); p.root = [-0.046 + 0.004 * s, -0.016 - 0.002 * b, 0]; p.e.Hips = [0, 5, 7]; p.e.Spine = [0, -2, -6]; p.e.Chest = [-2 - b, -2, -4]; p.e.Head = [3 - 0.4 * b, -3 + 2 * s, 8 + s];
+  p.e.UpperArmL = [30, 0, 26]; p.e.LowerArmL = [-40, 0, -70]; p.hand.L = ONHIP; p.hip = { L: 1, R: 0 };
+  p.e.UpperArmR = [-8, 0, -14]; p.e.LowerArmR = [-12 - b, 66, -128]; p.hand.R = HOLD; p.hold = 1; p.feet.L = [0.030, 0, 0.050, 12, 18]; p.feet.R = [0, 0, -0.012, 0, -8]; return p;
+}
+function peace(t) {      // hand on the hip, weight on one leg, a peace sign
+  const p = idle(t), b = sin(t * 1.7); p.root = [0.034, -0.012 - 0.002 * b, 0]; p.e.Hips = [0, -8, -5]; p.e.Spine = [0, 3, 6]; p.e.Chest = [-1 - b, 3, 3]; p.e.Head = [2, 4, -7]; p.e.UpperArmL = [26, 0, 16]; p.e.LowerArmL = [-36, 0, -54]; p.hand.L = ONHIP; p.hip = { L: 1, R: 0 };
   p.e.UpperArmR = [-34, 0, -8]; p.e.LowerArmR = [-10, 66, -128]; p.e.HandR = [0, 0, -4 + b]; p.hand.R = PEACE; p.feet.R = [-0.03, 0.0, 0.055, 16, -16]; p.feet.L = [0, 0, -0.01, 0, 8]; return p;
 }
 // a high jump: she sinks and swings her arms back, pushes off through the toes, draws the knees up, reaches for the floor and gives way when it comes. The flight is a true throw
@@ -104,7 +110,7 @@ export function sample(name, t, o) {
 const lerp = (a, b, k) => a + (b - a) * k, mix = (a, b, k) => Array.from({ length: Math.max(a.length, b.length) }, (_, i) => lerp(a[i] ?? 0, b[i] ?? 0, k));
 export function blend(a, b, k) {
   const e = {}; for (const n of new Set([...Object.keys(a.e), ...Object.keys(b.e)])) e[n] = mix(a.e[n] || [0, 0, 0], b.e[n] || [0, 0, 0], k);
-  const q = (x, y) => ({ L: mix(x.L, y.L, k), R: mix(x.R, y.R, k) }), mood = {}; for (const m of [a.mood, b.mood]) for (const n in m) mood[n] = lerp(a.mood?.[n] || 0, b.mood?.[n] || 0, k); return { e, seat: lerp(a.seat || 0, b.seat || 0, k), heading: lerp(a.heading || 0, b.heading || 0, k), root: mix(a.root, b.root, k), hand: q(a.hand, b.hand), lag: b.lag, feet: q(a.feet, b.feet), mood, flow: lerp(a.flow || 0, b.flow || 0, k) };
+  const q = (x, y) => ({ L: mix(x.L, y.L, k), R: mix(x.R, y.R, k) }), mood = {}; for (const m of [a.mood, b.mood]) for (const n in m) mood[n] = lerp(a.mood?.[n] || 0, b.mood?.[n] || 0, k); return { e, seat: lerp(a.seat || 0, b.seat || 0, k), hold: lerp(a.hold || 0, b.hold || 0, k), hip: a.hip || b.hip ? { L: lerp(a.hip?.L || 0, b.hip?.L || 0, k), R: lerp(a.hip?.R || 0, b.hip?.R || 0, k) } : undefined, heading: lerp(a.heading || 0, b.heading || 0, k), root: mix(a.root, b.root, k), hand: q(a.hand, b.hand), lag: b.lag, feet: q(a.feet, b.feet), mood, flow: lerp(a.flow || 0, b.flow || 0, k) };
 }
 
 const X = new THREE.Vector3(1, 0, 0), DOWN = new THREE.Vector3(0, -1, 0), eul = new THREE.Euler(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), qh = new THREE.Quaternion(), v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), ax = new THREE.Vector3();
@@ -121,15 +127,40 @@ function forearms(B) {
 }
 // sitting: each hand lies on its thigh, whatever her proportions. The arm keeps the bend of the pose and is only led there, elbow and shoulder in turn
 const E = new THREE.Vector3(), H = new THREE.Vector3(), T = new THREE.Vector3(), K = new THREE.Vector3(), N = new THREE.Vector3(), qw = new THREE.Quaternion(), qp = new THREE.Quaternion(), m4 = new THREE.Matrix4(), m5 = new THREE.Matrix4();
+const HIP = { up: 0.055, wrist: 1.75, palm: 1.50, off: 0.030, down: 0.45 };
+// brings the wrist to T by turning elbow and shoulder in turn
+function lead(B, s, hand, T) {
+  for (let i = 0; i < 10; i++) for (const n of ['LowerArm', 'UpperArm']) { const b = B[n + s]; b.updateWorldMatrix(true, true); b.getWorldPosition(E); hand.getWorldPosition(H); H.sub(E).normalize(); K.subVectors(T, E).normalize(); qw.setFromUnitVectors(H, K); b.parent.getWorldQuaternion(qp); qw.premultiply(qp.clone().invert()).multiply(qp); b.quaternion.premultiply(qw); }
+}
+// lays the hand down: the middle finger `along`, its back towards N
+function lay(hand, F, mid, along, k) {
+  N.addScaledVector(along, -N.dot(along)).normalize(); const u = F.up.clone(); m4.makeBasis(mid, u, E.crossVectors(mid, u).normalize().clone()); m5.makeBasis(along, N, H.crossVectors(along, N).normalize()); qw.setFromRotationMatrix(m5.multiply(m4.transpose())); hand.parent.getWorldQuaternion(qp); hand.quaternion.slerp(qw.premultiply(qp.invert()), k);
+}
 function onLap(fig, k) {
   const B = fig.bones; fig.group.updateWorldMatrix(true, true); const size = fig.group.getWorldScale(E).x;
   for (const [s, m] of [['L', 1], ['R', -1]]) {
     const hand = B['Hand' + s], up = fig.lapHigh(s); B['UpperLeg' + s].getWorldPosition(T); B['LowerLeg' + s].getWorldPosition(K); N.subVectors(K, T).normalize(); T.lerp(K, 0.52); const along = N.clone(); N.set(0, 1, 0).addScaledVector(along, -along.y).normalize(); T.addScaledVector(N, (up + 0.034) * size); T.x -= m * 0.004 * size; hand.getWorldPosition(H); T.lerpVectors(H, T, k);
-    for (let i = 0; i < 10; i++) for (const n of ['LowerArm', 'UpperArm']) { const b = B[n + s]; b.updateWorldMatrix(true, true); b.getWorldPosition(E); hand.getWorldPosition(H); H.sub(E).normalize(); K.subVectors(T, E).normalize(); qw.setFromUnitVectors(H, K); b.parent.getWorldQuaternion(qp); qw.premultiply(qp.clone().invert()).multiply(qp); b.quaternion.premultiply(qw); }
-    hand.updateWorldMatrix(true, false); const F = fan(B, s), mid = B['Middle2' + s].position.clone().normalize(), u = F.up.clone(); along.addScaledVector(E.set(-m, 0, 0), 0.30).addScaledVector(N, -0.10).normalize(); N.addScaledVector(along, -N.dot(along)).normalize();
-    m4.makeBasis(mid, u, E.crossVectors(mid, u).normalize().clone()); m5.makeBasis(along, N, H.crossVectors(along, N).normalize()); qw.setFromRotationMatrix(m5.multiply(m4.transpose())); hand.parent.getWorldQuaternion(qp); hand.quaternion.slerp(qw.premultiply(qp.invert()), k);
+    lead(B, s, hand, T);
+    hand.updateWorldMatrix(true, false); const F = fan(B, s), mid = B['Middle2' + s].position.clone().normalize(); along.addScaledVector(E.set(-m, 0, 0), 0.30).addScaledVector(N, -0.10).normalize(); lay(hand, F, mid, along, k);
   }
   forearms(B);
+}
+// a hand on the hip lies on whatever she wears there: the wrist at her side, the fingers forward and down along the cloth
+function onHip(fig, hip) {
+  const B = fig.bones, now = fig.now; fig.group.updateWorldMatrix(true, true); const size = fig.group.getWorldScale(E).x, hull = fig.hull;
+  for (const [s, m] of [['L', 1], ['R', -1]]) {
+    const k = hip[s]; if (!(k > 0.01)) continue; const hand = B['Hand' + s], y = now['UpperLeg' + s].y + HIP.up, a = HIP.wrist, c = HIP.palm, R = hull.still ? hull.look(y - hull.dy, m * a)[0] : 0.17;
+    const place = (v, ang, r) => v.set(m * Math.sin(ang) * r, y, 0.028 + Math.cos(ang) * r).sub(now.Hips).applyMatrix4(B.Hips.matrixWorld); place(T, a, R + HIP.off);
+    hand.getWorldPosition(H); T.lerpVectors(H, T, k); lead(B, s, hand, T);
+    hand.updateWorldMatrix(true, false); const F = fan(B, s), mid = B['Middle2' + s].position.clone().normalize(), along = new THREE.Vector3(-m * Math.cos(c), -HIP.down, Math.sin(c)).normalize().transformDirection(B.Hips.matrixWorld); N.set(m * Math.sin(c), 0.42, Math.cos(c)).transformDirection(B.Hips.matrixWorld); lay(hand, F, mid, along, k);
+  }
+  forearms(B);
+}
+// the right hand with the folder: at the height of the shoulder and in front of it, back of the hand outwards
+const HELD = { at: [-0.120, 0.000, 0.140], along: [0.02, 1, -0.10], back: [-0.93, 0.05, 0.36] };
+function onFolder(fig, k) {
+  const B = fig.bones, now = fig.now, C = B.Chest.matrixWorld, hand = B.HandR; fig.group.updateWorldMatrix(true, true); T.fromArray(HELD.at).multiplyScalar(now.UpperArmR.distanceTo(now.LowerArmR) / 0.245).add(now.UpperArmR).sub(now.Chest).applyMatrix4(C); hand.getWorldPosition(H); T.lerpVectors(H, T, k); lead(B, 'R', hand, T);
+  hand.updateWorldMatrix(true, false); N.fromArray(HELD.back).transformDirection(C); lay(hand, fan(B, 'R'), B.Middle2R.position.clone().normalize(), new THREE.Vector3().fromArray(HELD.along).transformDirection(C), k); forearms(B);
 }
 export function applyPose(fig, p, extra = {}) {
   const B = fig.bones, now = fig.now, deg = (n, a) => { const x = extra[n]; B[n].quaternion.setFromEuler(eul.set((a[0] + (x?.[0] || 0)) * D, (a[1] + (x?.[1] || 0)) * D, (a[2] + (x?.[2] || 0)) * D)); };
@@ -151,5 +182,7 @@ export function applyPose(fig, p, extra = {}) {
     q1.setFromEuler(eul.set(pitch * D, yaw * D, 0, 'YXZ')); eul.order = 'XYZ'; q0.copy(B.Hips.quaternion).multiply(B['UpperLeg' + s].quaternion).multiply(B['LowerLeg' + s].quaternion).invert(); B['Foot' + s].quaternion.copy(q0).multiply(q1);
     for (const n of ['UpperLeg' + s, 'LowerLeg' + s, 'Foot' + s]) if (extra[n]) { const e = extra[n]; B[n].quaternion.multiply(q0.setFromEuler(eul.set(e[0] * D, e[1] * D, e[2] * D))); }
   }
+  if (p.hip) onHip(fig, p.hip);
+  if (p.hold > 0.01) onFolder(fig, p.hold);
   if (p.seat > 0.01) onLap(fig, p.seat);
 }
