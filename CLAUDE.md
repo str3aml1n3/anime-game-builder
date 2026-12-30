@@ -68,6 +68,7 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - `look.lash`, `look.lidTone` + `lidColor`, `look.ridge` = drawn lash line with its tip, coloured lids, line on one side of the nose (Viv). A new uniform in `LIGHT_GLSL` must also exist in stool.js, or the stool turns black without a word in the tests.
 - `stance` (setting) = which still pose `pose` shows: `peace` or `folder` (Viv, `src/folder.js`). `p.hip` lays a hand on the hip (`onHip()` in motion.js: wrist at the side of the outline table, fingers along the cloth), `p.hold` leads the right hand to the folder. Place hands by `lead()` + `lay()`, guessing Euler angles for them never worked.
 - `app.js` checks that every girl survives `clean()` (reload): Viv's lashes and Mizuha's soles were silently lost there. `app.pose` is a getter, `app.strike()` starts the pose.
+- A narrow closed strip (lapel running out towards the hem) shows mostly its outline shell: let it end where it is still 1.5 mm wide and put all further corners in one point (`end` in `lay()`, fit.js). Sinking it under the cloth left black dashes.
 - `PENCIL.hide` and `CUTS.pencil.hide` are the same height; a different one leaves a gap between skirt and tights.
 
 - **The user judges by the outline** (2026-12-30: "the heads are still very wrong and the knees are inverted"). A check picture must never be squeezed: heads.js once showed a 460 px canvas 400 px wide and every head was shaped by that. Turn the figure, not the camera (a still picture's head looks at the camera).
