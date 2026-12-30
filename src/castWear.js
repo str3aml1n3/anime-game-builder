@@ -1,25 +1,26 @@
 // Pieces the dating game's girls need: a pencil skirt cut from the body, glasses and hair ornaments. Rest space, metres.
 import * as THREE from 'three';
 import { clamp, sm, reach, at, blur } from './garment.js';
-export const CAST_EXTRAS = { pin: 'One clip', pins: 'Three clips', comb: 'Golden comb and flower', lily: 'Golden lily' };
+import { pencil } from './castHair2.js';
+export const CAST_EXTRAS = { pin: 'One clip', pins: 'Three clips', comb: 'Golden comb and flower', lily: 'Golden lily', pencil: 'Pencil (high bun)' };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // one closed tube round hips and both thighs, spanned from leg to leg. s = the figure's arrays that hold body and legs
-export const PENCIL = { top: 1.066, hem: 0.785, hide: 0.800 };
+export const PENCIL = { top: 1.066, hem: 0.785, hide: 0.800, midi: 0.610 };      // midi: the hem of the long one
 const SPREAD = 0.045;
-export function cutPencil(s) {
-  const ZC = 0.022, M = 56, R = 30, src = []; for (let i = 0; i < s.part.length; i++) { const n = s.part[i], y = s.p0[i * 3 + 1]; if (y < PENCIL.hem - 0.03 || y > 1.09) continue; if (n === 'body' && s.arm[i] < 0.5 || (n === 'legL' || n === 'legR') && y < 0.885) src.push([s.p0[i * 3], y, s.p0[i * 3 + 2], i]); }
-  const ys = Array.from({ length: R + 1 }, (_, r) => PENCIL.top + (PENCIL.hem - PENCIL.top) * r / R), rows = ys.map((y) => reach(src.filter((p) => Math.abs(p[1] - y) < 0.012).map((p) => [p[0], p[2]]), 0, ZC)); blur(rows, 3);
+export function* cutPencil(s, hem = PENCIL.hem) {
+  const ZC = 0.022, M = 56, R = Math.round((PENCIL.top - hem) / 0.0094), src = []; for (let i = 0; i < s.part.length; i++) { const n = s.part[i], y = s.p0[i * 3 + 1]; if (y < hem - 0.03 || y > 1.09) continue; if (n === 'body' && s.arm[i] < 0.5 || (n === 'legL' || n === 'legR') && y < 0.885) src.push([s.p0[i * 3], y, s.p0[i * 3 + 2], i]); }
+  const ys = Array.from({ length: R + 1 }, (_, r) => PENCIL.top + (hem - PENCIL.top) * r / R), rows = ys.map((y) => reach(src.filter((p) => Math.abs(p[1] - y) < 0.012).map((p) => [p[0], p[2]]), 0, ZC)); blur(rows, 3);
   for (let n = 0; n < 60; n++) { const was = rows.map((q) => q.slice()); for (let r = 1; r < R; r++) for (let i = 0; i < rows[r].length; i++) rows[r][i] = Math.max(was[r][i], (was[r - 1][i] + was[r + 1][i]) / 2); }      // stretched cloth runs straight across a dent
   for (let n = 0; n < 6; n++) { const was = rows.map((q) => q.slice()); for (let r = 1; r < R; r++) for (let i = 0; i < rows[r].length; i++) rows[r][i] = (was[r - 1][i] + 2 * was[r][i] + was[r + 1][i]) / 4; }
   const pos = [], nor = [], uv = [], lk = [], si = [], sw = [], idx = [], P = (r, i) => { const a = i / M * 2 * Math.PI, d = at(rows[clamp(r, 0, R)], a) + 0.0050 + 0.005 * sm(0.94, 0.86, ys[clamp(r, 0, R)]); return V(Math.sin(a) * d, ys[clamp(r, 0, R)], ZC + Math.cos(a) * d); };
   // moves with the skin under it: the mean of the skin weights nearby, which between the thighs is half of each leg
-  const hold = (p) => { const m = new Map(), L = src.map((q) => [Math.hypot(q[0] - p.x, q[1] - p.y, q[2] - p.z), q[3]]).sort((a, b) => a[0] - b[0]), S = SPREAD + 0.055 * (1 - sm(0.015, 0.075, Math.abs(p.x))) * sm(0.90, 0.78, p.y), far = L[0][0] + S; let sum = 0; for (const [d, i] of L) { if (d > far) break; const g = (1 - (d - L[0][0]) / S) ** 2; for (let k = 0; k < 4; k++) { const v = s.sw.getComponent(i, k) * g; if (v) { const j = s.si.getComponent(i, k); m.set(j, (m.get(j) || 0) + v); } } } const T = [...m].sort((a, b) => b[1] - a[1]).slice(0, 4); for (const x of T) sum += x[1]; return T.map(([j, v]) => [j, v / sum]); };
+  const hold = (p) => { const m = new Map(), L = new Float64Array(src.length); let low = 9; for (let i = 0; i < L.length; i++) { const q = src[i], x = q[0] - p.x, y = q[1] - p.y, z = q[2] - p.z, d = L[i] = Math.sqrt(x * x + y * y + z * z); if (d < low) low = d; } const S = SPREAD + 0.055 * (1 - sm(0.015, 0.075, Math.abs(p.x))) * sm(0.90, 0.78, p.y), far = low + S; let sum = 0; for (let n = 0; n < L.length; n++) { const d = L[n], i = src[n][3]; if (d > far) continue; const g = (1 - (d - low) / S) ** 2; for (let k = 0; k < 4; k++) { const v = s.sw.getComponent(i, k) * g; if (v) { const j = s.si.getComponent(i, k); m.set(j, (m.get(j) || 0) + v); } } } const T = [...m].sort((a, b) => b[1] - a[1]).slice(0, 4); for (const x of T) sum += x[1]; return T.map(([j, v]) => [j, v / sum]); };
   // then evened out over the cloth: a tight skirt is one stiff sheet, taken point by point it wrinkled into dents at the hip and a kinked hem
-  let W = Array.from({ length: R + 1 }, (_, r) => Array.from({ length: M }, (_, i) => new Map(hold(P(r, i))))); for (let n = 0; n < 14; n++) W = W.map((row, r) => row.map((m, i) => { const o = new Map(), add = (q, k) => { for (const [j, v] of q) o.set(j, (o.get(j) || 0) + v * k); }; add(m, 0.4); add(row[(i + 1) % M], 0.15); add(row[(i + M - 1) % M], 0.15); add(W[Math.max(0, r - 1)][i], 0.15); add(W[Math.min(R, r + 1)][i], 0.15); return o; }));
+  let W = []; for (let r = 0; r <= R; r++) { yield; W.push(Array.from({ length: M }, (_, i) => new Map(hold(P(r, i))))); } yield; for (let n = 0; n < 14; n++) W = W.map((row, r) => row.map((m, i) => { const o = new Map(), add = (q, k) => { for (const [j, v] of q) o.set(j, (o.get(j) || 0) + v * k); }; add(m, 0.4); add(row[(i + 1) % M], 0.15); add(row[(i + M - 1) % M], 0.15); add(W[Math.max(0, r - 1)][i], 0.15); add(W[Math.min(R, r + 1)][i], 0.15); return o; }));
   const four = (m) => { const T = [...m].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = T.reduce((x, y) => x + y[1], 0); return T.map(([j, v]) => [j, v / sum]); };
   for (let r = 0; r <= R; r++) for (let i = 0; i <= M; i++) { const p = P(r, i), w = four(W[r][i % M]), t = P(r, i + 1).sub(P(r, i - 1)), u = P(Math.max(0, r - 1), i).sub(P(Math.min(R, r + 1), i)), n = t.cross(u).normalize();
-    pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); uv.push(0.01 + 0.98 * i / M, 0.02 + 0.96 * r / R); lk.push(Math.min(i, M - i) / (M / 2), p.y - PENCIL.hem); for (let k = 0; k < 4; k++) { si.push(w[k]?.[0] ?? 0); sw.push(w[k]?.[1] ?? 0); } }
+    pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); uv.push(0.01 + 0.98 * i / M, 0.02 + 0.96 * r / R); lk.push(Math.min(i, M - i) / (M / 2), p.y - hem); for (let k = 0; k < 4; k++) { si.push(w[k]?.[0] ?? 0); sw.push(w[k]?.[1] ?? 0); } }
   for (let r = 0; r < R; r++) for (let i = 0; i < M; i++) { const a = r * (M + 1) + i, b = a + M + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
   const g = new THREE.BufferGeometry(), set = (n, A, k) => g.setAttribute(n, new THREE.BufferAttribute(A, k)); set('position', new Float32Array(pos), 3); set('normal', new Float32Array(nor), 3); set('uv', new Float32Array(uv), 2); set('aLock', new Float32Array(lk), 2); set('skinIndex', new Uint16Array(si), 4); set('skinWeight', new Float32Array(sw), 4); g.setIndex(idx); return g;
 }
@@ -27,7 +28,7 @@ export function cutPencil(s) {
 const tube = (pts, r, closed = false, n = 40) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, closed, 'centripetal'), n, r, 6, closed);
 // lens = [middle x, y, half width, half height, thickness of the rim below, above]: a frame can be heavy below and hardly there above
 export function glasses(lens) {
-  const [cx, y0, hw, hh, low, high] = lens || [0.0350, 1.4880, 0.0242, 0.0163, 0.0016, 0.0016], out = [], z = (x) => 0.109 - 5.2 * x * x + (x > 0.055 ? 6 * (x - 0.055) ** 2 : 0), k = (v, e) => Math.sign(v) * Math.abs(v) ** e, inner = cx - hw, outer = cx + hw;
+  const [cx, y0, hw, hh, low, high] = lens || [0.0350, 1.4880, 0.0242, 0.0163, 0.0016, 0.0016], out = [], z = (x) => 0.109 - 5.2 * x * x + (x > 0.055 ? 6 * (x - 0.055) ** 2 : 0), round = high && hh / hw > 0.80, k = (v, e) => Math.sign(v) * Math.abs(v) ** (round ? 1 : e), inner = cx - hw, outer = cx + hw;
   const rim = (s, a0, a1, r) => tube(Array.from({ length: 22 }, (_, i) => { const a = a0 + (a1 - a0) * i / 21, c = Math.cos(a), q = Math.sin(a), x = cx + hw * k(c, q > 0 ? 0.62 : 0.80); return V(s * x, y0 + hh * k(q, q > 0 ? 0.62 : 0.86), z(x) - (q < 0 ? -q * 0.004 : 0)); }), r, false, 60);
   if (!high) {                                                 // half rims: y0 is the open upper edge, nothing above it
     const swell = (g, f) => { const p = g.attributes.position, m = 7, n = p.count / m; for (let i = 0; i < n; i++) { const c = V(0, 0, 0), v = V(0, 0, 0); for (let j = 0; j < 6; j++) c.add(v.fromBufferAttribute(p, i * m + j)); c.multiplyScalar(1 / 6); const q = f(i / (n - 1)); for (let j = 0; j < m; j++) { v.fromBufferAttribute(p, i * m + j).sub(c).multiplyScalar(q).add(c); p.setXYZ(i * m + j, v.x, v.y, v.z); } } return g; };
@@ -42,6 +43,7 @@ export function glasses(lens) {
 export function ornament(kind, skull, C) {
   const out = [], frame = (p, up = V(0, 1, 0)) => { const z = p.clone().sub(C).normalize(), x = new THREE.Vector3().crossVectors(up, z).normalize(), y = new THREE.Vector3().crossVectors(z, x); return new THREE.Matrix4().makeBasis(x, y, z).setPosition(p); }, put = (g, m, c) => { if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]); if (m) g.applyMatrix4(m); out.push([g, c]); };
   const bar = (a, e, lift, tilt, len, r = 0.0036, c = 'cMain') => { const g = new THREE.CapsuleGeometry(r, len, 4, 10); g.rotateZ(Math.PI / 2 + tilt); g.scale(1, 1, 0.6); put(g, frame(skull(a, e, lift)), c); };
+  if (kind === 'pencil') return pencil();
   if (kind === 'pin') bar(54, 7, 0.0080, 0.38, 0.024, 0.0042);
   if (kind === 'pins') { bar(44, 8, 0.0100, 0.42, 0.026, 0.0036, 'cGold'); bar(51, 0, 0.0100, 0.42, 0.026, 0.0036, 'cGold'); bar(58, -8, 0.0090, 0.80, 0.020, 0.0036, 'cGold'); }
   if (kind === 'comb') {

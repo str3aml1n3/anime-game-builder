@@ -90,6 +90,18 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - Pieces with their own atlas must not overlap in UV: it only shows in the export (`tools/check/export.js`), as specks.
 - tools/check/shots.js: settings go in `o` (`{"preset":"Viv","o":{"necklace":"rope"}}`), beside `preset` they are ignored without a word.
 
+## Loading
+- Slow work is a generator (`src/work.js`): `yield` between steps, the page's loop spends 24 ms a picture on it (`dress()` in main.js), `drain()` does it at once (checks, sliders, exports). New slow code in tops.js, model.js: put a `yield` in, no step over 0.3 s here. `yield 'cloth'`, `'shape'`, `'paint'` = a new stage, a number = progress, `'wait'` = the graphics card is busy.
+- Never write a name into the loading text by hand, it comes from `app.o.name`.
+- The kind of a material is a constant in its shader (`const int uKind`), never a uniform: every piece dragged the whole 65 KB of paint along, 2 s each here (31 s, then 13 s).
+- The shadow pass must look the same to three.js as the screen (fog, output colour space: `draw()` in light.js), or every shader is made twice. A shader is only finished at its first draw: `warm()` draws each new one once out of sight. `gl.readPixels` on a multisampled target returns at once with an error: no use for timing.
+
+## Celeste's pieces (all are general options)
+- `cardigan` (jacket cut) = the blazer's way of hanging (`hangOpen()`, `lay()` in fit.js) with one even band; `pencil` skirt with `skirtLength` from 1.2 up is the cut `midi`; ask `cutOf(o)`, not the name.
+- `strands` (fringe), `highbun` (back): strands drawn up with `up()` along the shortest way over the skull to the knot; bands round the nape hide their blunt roots. The pencil goes through `KNOT`, move both together.
+- Necklace `key`: the cord ends under the collar's leaf (last points lie inside the cloth). Cream cloth has a warm shade (`shadeOf()`), blue hair a white-blue belt of light.
+- Still pictures never blink (`dt === null` in face.js).
+
 ## Traps
 - Forearm turn: `LowerArmA/M/Z` + side (`twist()` in model.js) carry the lower arm's weights by the way along it, `applyPose()` sets their angle by taking the turn about the forearm out of a rotation (`turned()`). Code that asks for `LowerArm` weights must take the three as well.
 - `PitL`/`PitR` (inside the ribs) hold the pads under a wide sleeve and shrink when the arm goes up, or two balls hang out under raised arms. Look at new tops in `cheer`, `wave` and `pose`, not only standing.

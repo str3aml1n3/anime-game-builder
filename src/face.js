@@ -12,7 +12,7 @@ export class Face {
     const k = dt === null ? 1 : 1 - Math.exp(-dt * 18); for (const n in want) this.now[n] += (want[n] - this.now[n]) * k;
     if (dt !== null) { this.blink += dt; if (t > this.next || (wink && this.blink > 0.8)) {      // irregular: mostly 2 to 5 s apart, sometimes twice in a row, sometimes a long stare; one in eight only half closes
       const r = Math.random; this.blink = 0; this.deep = r() < 0.12 ? 0.55 : 1; this.slow = 0.9 + 0.4 * r(); this.next = t + (r() < 0.13 ? 0.38 : Math.min(9, 1.1 + 2.3 * Math.exp((r() + r() + r() - 1.5) * 1.5)) * (talk ? 0.7 : 1)); } }
-    const x = this.blink / this.slow, b = this.deep * (x < 0.075 ? x / 0.075 : x < 0.12 ? 1 : Math.max(0, 1 - (x - 0.12) / 0.16) ** 1.4);      // shuts fast, opens slower
+    const x = this.blink / this.slow, b = dt === null ? 0 : this.deep * (x < 0.075 ? x / 0.075 : x < 0.12 ? 1 : Math.max(0, 1 - (x - 0.12) / 0.16) ** 1.4);      // shuts fast, opens slower
     for (const n of SHAPES) fig.setFace(n, n.startsWith('Blink') ? Math.max(b, this.now[n], lid) : this.now[n]); return this.now.blush;
   }
 }

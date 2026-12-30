@@ -4,8 +4,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="css/style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+<link rel="modulepreload" href="vendor/three/three.module.js"><link rel="modulepreload" href="src/main.js"><link rel="modulepreload" href="src/model.js"><link rel="modulepreload" href="src/paint.js"><link rel="modulepreload" href="src/tops.js"><link rel="modulepreload" href="src/castHair2.js">
 </head><body>
-<main id="stage"><h1>Anime Model Builder</h1><p id="msg" role="status">Loading Mira…</p><p id="busy" role="status"><i></i><span></span></p></main>
+<main id="stage"><h1>Anime Model Builder</h1><div id="busy" class="on" role="status"><i></i><span><b>Loading…</b><small></small></span><u><em></em></u></div></main>
 <aside id="panel"><div id="tabs" role="tablist"></div><div id="controls"></div></aside>
 <script type="module" src="src/main.js"></script>
 </body></html>

@@ -2,7 +2,7 @@
 // It is laid over whatever she wears: the way of the rope is measured on the finished figure, so it goes on every body and every top. The pendant hangs on spring bones of its own.
 import * as THREE from 'three';
 import { clamp, sm } from './garment.js';
-export const NECKLACES = { none: 'None', rope: 'Braided rope, big pendant' };
+export const NECKLACES = { none: 'None', rope: 'Braided rope, big pendant', key: 'Key on a cord' };
 const V = (x, y, z) => new THREE.Vector3(x, y, z), AZ = 0.012;
 
 // how far cloth or skin reaches from the neck's axis; the open jacket is left out, the rope runs under it
@@ -14,9 +14,10 @@ function surface(fig, jacket) {
 }
 // returns { pieces: [[geometry with skin, colour name]], joints: three points (hook, foot of the pendant, end of the tassel) } in the rest space of the finished figure
 export function necklace(fig, o) {
-  const covered = !!o.jacket, S = surface(fig, covered ? { haori: 'haori', blazer: 'blazer' }[o.jacketCut] || 'jacket' : '-'), up = fig.now.Chest.y - fig.rest.Chest.y, pieces = [], lined = new Set(), R = 0.0375, Y = 1.224, HOOK = Y + R + 0.004, thick = 0.0078, wind = 0.0070;
+  const covered = !!o.jacket, S = surface(fig, covered ? { haori: 'haori', blazer: 'blazer', cardigan: 'cardigan' }[o.jacketCut] || 'jacket' : '-'), up = fig.now.Chest.y - fig.rest.Chest.y, pieces = [], lined = new Set(), R = 0.0375, Y = 1.224, HOOK = Y + R + 0.004, thick = 0.0078, wind = 0.0070;
   const depth = S.front(0, Y, R * 0.9) + 0.007, zTop = Math.max(depth - 0.002, S.front(0, HOOK, 0.012) + 0.010), hook = V(0, HOOK + up, zTop);
   const add = (g, color, weigh = () => 1) => { if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]); const p = g.attributes.position, n = p.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4); for (let i = 0; i < n; i++) { const w = clamp(weigh(p.getX(i), p.getY(i) - up, i)); si[i * 4 + 1] = 1; sw[i * 4] = 1 - w; sw[i * 4 + 1] = w; } g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); pieces.push([g, color]); return g; };
+  if (o.necklace === 'key') return key(S, up, pieces, lined, add);
   // ---- the way of one side, from the hook up over the collar and round the neck
   const way = [[0.024, HOOK + 0.007], [0.036, 1.290], [0.049, 1.318], [0.060, 1.343], [0.069, 1.364], [0.073, 1.382]], round = covered ? [] : [[1.75, 1.394], [2.25, 1.396], [2.75, 1.394], [Math.PI, 1.393]];
   for (const s of [1, -1]) {
@@ -42,4 +43,16 @@ export function necklace(fig, o) {
   { const g = new THREE.CylinderGeometry(0.0070, 0.0062, 0.011, 14); g.scale(1, 1, 0.75); g.translate(0, foot - 0.011, 0); put(g, 'cComb'); } for (let i = 0; i < 9; i++) { const a = i / 8 * Math.PI * 2, r = i === 8 ? 0 : 1, p = [0, 0.35, 0.7, 1].map((t) => V(Math.cos(a) * r * (0.0042 + 0.0058 * t), foot - 0.014 - 0.046 * t, Math.sin(a) * r * (0.0030 + 0.0030 * t))), g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), 8, 0.0029, 6, false); put(g, 'cTassel'); lined.add(g); }
   for (const x of pieces.slice(-10)) { const g = x[0], n = g.attributes.position.count, si = g.attributes.skinIndex.array, sw = g.attributes.skinWeight.array; for (let i = 0; i < n; i++) { si[i * 4 + 1] = 2; sw[i * 4] = 0; sw[i * 4 + 1] = 1; } }
   return { pieces, lined, joints: [hook, V(0, Y + foot + up, depth), V(0, Y + foot - 0.060 + up, depth)] };
+}
+// a thin cord from under the collar down to an old key, which hangs from its middle
+function key(S, up, pieces, lined, add) {
+  const Y = 1.296, z0 = S.front(0, Y, 0.012), hook = V(0, Y + up, z0 + 0.0040), foot = Y - 0.040, zf = S.front(0, foot, 0.012), tilt = Math.atan2(zf - z0, 0.040);
+  for (const s of [1, -1]) { const pts = [hook.clone()]; for (const [x, y, d] of [[0.011, 1.311, 0.0036], [0.022, 1.327, 0.0036], [0.032, 1.341, 0.0020], [0.040, 1.352, -0.0060], [0.047, 1.364, -0.0120]]) { let a = Math.asin(clamp(x / 0.1)); for (let k = 0; k < 8; k++) a = Math.asin(clamp(x / (S.at(a, y) || 0.1))); const r = Math.max(S.at(a, y), 0.05) + d; pts.push(V(s * Math.sin(a) * r, y + up, AZ + Math.cos(a) * r)); }
+    add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 24, 0.0013, 6, false), 'cBronze', (x, y) => 1 - sm(Y, Y + 0.03, y)); }
+  const M = new THREE.Matrix4().makeRotationX(-tilt).setPosition(hook.x, hook.y, hook.z + 0.0012), put = (g, c = 'cComb') => { g.applyMatrix4(M); lined.add(add(g, c)); };
+  { const g = new THREE.TorusGeometry(0.0072, 0.0019, 8, 24); g.scale(1.12, 0.94, 1); g.translate(0, -0.0070, 0); put(g); }      // the bow
+  { const g = new THREE.CylinderGeometry(0.0021, 0.0021, 0.030, 10); g.translate(0, -0.0290, 0); put(g); }
+  for (const [y, r] of [[-0.0150, 0.0032], [-0.0178, 0.0027]]) { const g = new THREE.CylinderGeometry(r, r, 0.0018, 12); g.translate(0, y, 0); put(g); }
+  for (const [y, w] of [[-0.0360, 0.0068], [-0.0418, 0.0078]]) { const g = new THREE.BoxGeometry(w, 0.0034, 0.0022); g.translate(w / 2, y, 0); put(g); }
+  return { pieces, lined, joints: [hook, V(0, Y - 0.018 + up, hook.z), V(0, foot + up, zf + 0.004)] };
 }

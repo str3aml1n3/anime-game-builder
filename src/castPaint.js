@@ -12,7 +12,7 @@ vec3 plaid(vec2 p, vec3 a, vec3 b) {
 float edge(float d) { float w = clamp(fwidth(d) * 0.7, 0.0002, 0.004); return 1.0 - smoothstep(-w, w, d); }      // 1 inside
 float dash(float v, float n) { return step(0.32, fract(v * n)); }
 vec3 castTop(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
-  vec3 b = toS(uStyle == 8 ? cJacket : cTop), ac = toS(cMain), wh = toS(cSecond), ink = b * tint(vec3(0.20, 0.17, 0.26)), d = b * tint(vec3(0.66, 0.62, 0.74)); float f = step(0.0, r.z), ax = abs(r.x), tor = step(lk.x, 0.5), y = r.y, e = lk.y, neck = tor * step(1.22, y), up = y - uHemY;
+  vec3 b = toS(uStyle == 8 || uStyle == 11 ? cJacket : cTop), ac = toS(cMain), wh = toS(cSecond), ink = b * tint(vec3(0.20, 0.17, 0.26)), d = b * tint(vec3(0.66, 0.62, 0.74)); float f = step(0.0, r.z), ax = abs(r.x), tor = step(lk.x, 0.5), y = r.y, e = lk.y, neck = tor * step(1.22, y), up = y - uHemY;
   vec3 col = cel(b, n, 0.42); float line = 0.0;
   if (uStyle == 5) {                             // the trims follow the cut itself, not distances stored per corner
     float hole = max(e, 0.0), ne; { ne = r.z < 0.0 ? 9.0 : max(0.0, 1.0); vec2 a = vec2(0.0, 1.264), p = vec2(ax, y); if (r.z >= 0.0) for (int i = 1; i < 11; i++) { float h = float(i) / 10.0; h *= h; vec2 b = vec2(0.074 * pow(h, 0.62), 1.264 + 0.085 * h), g = b - a; if (i == 10) g *= 1.5; ne = min(ne, length(p - a - g * clamp(dot(p - a, g) / dot(g, g), 0.0, 1.0))); a = b; } ne = min(ne, max(0.0, length(vec2(ax / 0.0792, min(0.0, y - 1.376) / 0.024)) - 1.0) * 0.059); e = min(e, ne); }
@@ -38,6 +38,10 @@ vec3 castTop(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
   if (uStyle == 7) {                             // short boxy T-shirt with a V-neck
     float v = r.z < 0.0 ? 9.0 : (ax - max(0.0, y - 1.252) * 0.66) * 0.83 / 0.058 + max(0.0, 1.252 - y) * 0.55 / 0.058, ne = min(length(vec2(ax / 0.0763, min(0.0, y - 1.376) / 0.024)) - 1.0, v) * 0.0615, h = lk.x > 0.5 ? (uEnd - armT(r)) * 0.4393 : neck > 0.5 ? ne : up; { float t = armT(r); line = lk.x > 0.5 ? band(t, 0.150, 0.158) * step(0.0, r.z + 0.03) : 0.0; }      // dropped shoulder seam
     return toL(mix(mix(col, mix(d, ink, 0.4), line), ink, 1.0 - smoothstep(0.0012, 0.0018, abs(h)))); }
+  if (uStyle == 11) {                            // open cardigan: ribs run along the band, up the hem and the cuffs
+    if (lk.x > 1.5) { float k = lk.y * 12.0; return toL(mix(mix(cel(b, n, 0.42), d, max(band(k, 1.9, 2.05) * 0.6, band(k, 4.6, 12.0))), ink, band(k, 3.85, 4.6))); }
+    float cuff = step(0.5, lk.x), h = cuff > 0.5 ? (uEnd - armT(r)) * 0.4393 : up, rib = 1.0 - step(0.036, h); line = max(band(h, 0.0360, 0.0376), 0.75 * rib * step(0.66, fract(uv.x * (cuff > 0.5 ? 64.0 : 100.0))));
+    return toL(mix(mix(col, d, line), ink, 1.0 - smoothstep(0.0012, 0.0018, cuff > 0.5 ? h : min(up, y > 1.30 ? e : 1.0)))); }
   if (uStyle == 8 && lk.x > 1.5) { float k = lk.y * 12.0, wide = 0.0050 + max(0.0, 0.084 * clamp((y - 1.110) / 0.147, 0.0, 1.0) - 0.0035); /* as in wide() of tops.js: the line keeps 1.5 mm where the band gets narrow */ vec3 c2 = cel(mix(b, vec3(1.0), 0.13), n, 0.45); return toL(mix(c2, ink, band(k, min(3.80, 4.0 - (r.z > 0.0 ? 0.0055 : 0.0025) / wide), 6.5) * (r.z > 0.0 ? smoothstep(1.060, 1.100, y) : 1.0))); }      // collar and lapels, laid on in tops.js
   // blazer: lapels along the open front, collar, pockets, seams, cuff buttons
   float h = lk.x > 0.5 ? (uEnd - armT(r)) * 0.4393 : e;
