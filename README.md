@@ -30,6 +30,7 @@ python3 -m http.server 8130      # then open http://localhost:8130/
 - `src/cast.js`, `castHair.js`, `castPaint.js`, `castWear.js`: the girls of the dating game: settings, hair, paint, glasses and ornaments.
 - `src/hair.js`, `src/springs.js`: hair locks swept over the skull, each on its own chain of spring bones.
 - `src/motion.js`, `src/face.js`: movements as functions of time, legs solved from the feet up; expressions, blinks, lip flap.
+- `src/change.js`: how she gets from one movement to the next without sliding.
 - `src/exporter.js`: bakes the paint and samples the movements into a GLB.
 - `src/vrm.js`: turns that into a VRM avatar.
 - `tools/mira-source/`: the drawings and the script Mira herself is built from. `tools/check/`: the checks.

@@ -32,6 +32,7 @@ The next open item is the next thing to do. Requests from the user go in here at
 24b. [x] Movement: sit, on a stool; hands on the lap, skirts laid over it, long hair behind it
 24c. [x] Sitting, fixed: wide shorts stand open like tubes, the front hem of loose tops sinks into the lap
 25. [x] VRM export, so models open in other avatar apps (roadmap 3): "Export avatar (VRM)" in the Save tab, read back and moved with three-vrm
+26. [x] Movements begin and end properly: first step from standing, slowing down with the feet together, standing feet never slide, she turns back to you by steps; the dance arms no longer jump
 
 ## Characters (worked on separately)
 1. [x] Yuzuriha's likeness: fitted to her traced front drawing 2026-12-29, open points in `likeness-cast.md`
