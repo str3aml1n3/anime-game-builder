@@ -27,7 +27,7 @@ The next open item is the next thing to do. Requests from the user go in here at
 21. [x] "The mizuha and all other characters base model shape look wrong, esp head" (user, 2026-12-30): one proper base head for everybody but Mira (`form()`), faces and necks traced again, clean lids and mouths
 22. [x] Clean edge of the shade on all loose tops; cream cloth no longer gets skin-coloured shade
 22b. [x] Bare wrists: no step between forearm and hand, whole shirt cuffs
-23. [ ] Tiny dashes of outline on the front of wide shoulders (Minie's hoodie, Sonya's sleeve)
+23. [x] Rounder shoulders and sleeves, Viv and Mizuha load twice as fast; tiny dashes of outline on the front of wide shoulders (Minie's hoodie, Sonya's sleeve)
 24. [ ] Movements: jump, turn on the spot, sit (roadmap 1)
 25. [ ] VRM export, so models open in other avatar apps (roadmap 3)
 
