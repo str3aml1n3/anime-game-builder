@@ -112,3 +112,6 @@ No new search. Sets are real geometry with the figure's own light direction and 
 ### 2026-12-30, visual polish
 - User's pointer: <https://www.youtube.com/watch?v=YKhldkWFodg> (Stefan 3D AI). Only its page and chapter list could be read, not the talk itself: lighting, materials and normal maps, light through skin, rim light, secondary motion, tone and grade.
 - Done inside the toon shaders instead of with image passes, so phones draw one picture. Threads are a height function sampled twice, a step apart towards the light (the old emboss trick), faded out before it gets finer than a pixel. Hair gleam after Kajiya and Kay (1989), from memory. No code copied.
+
+### 2026-12-30, fishnet
+No new search: lines from the angle round the limb and the length along it, as wide in pixels as `fwidth` says and lighter when finer than a pixel.
