@@ -52,9 +52,9 @@ export function evenEdge(pos, tri, eye, own) {
   }
 }
 // a point of body or clothes; arm = how much it belongs to the arm. Front and back have their own width, so a fuller chest does not make a broad back
-export function bodyShape(p, s, arm, low = 0) {      // low: a short loose top hangs from here down as wide as it is here
+export function bodyShape(p, s, arm, low = 0, full = 1) {      // low: a short loose top hangs from here down as wide as it is here; full: with a small chest the front is no wider than the back
   if (s?.throat && p.y > 1.345 && Math.abs(p.x) < 0.09) { const k = 1 + (s.throat - 1) * sm(1.345, 1.385, p.y); p.x *= k; p.z *= k; }
-  if (!s?.body || p.y > NECK + 0.03) return p; const f = sm(-0.02, 0.07, p.z), y = Math.max(low, p.y), k = row(s.body, y, 2) * (1 - f) + row(s.body, y, 1) * f; p.x *= 1 + (k - 1) * (1 - Math.min(1, arm * 1.6)); p.y += rise(s, p.y) * (1 - Math.min(1, arm * 1.6)); return p;
+  if (!s?.body || p.y > NECK + 0.03) return p; const f = sm(-0.02, 0.07, p.z), y = Math.max(low, p.y), B = row(s.body, y, 2), F = row(s.body, y, 1), k = B * (1 - f) + (y > 1.09 && F > B ? B + (F - B) * full : F) * f; p.x *= 1 + (k - 1) * (1 - Math.min(1, arm * 1.6)); p.y += rise(s, p.y) * (1 - Math.min(1, arm * 1.6)); return p;
 }
 // Bare legs, traced on the 3/4 drawings of the bare base figure (2026-12-30): slim ankles, a calf, a narrower place under the knee. Boots keep the size they were drawn with. Rows: height, size round the leg's own middle; then that middle's depth
 const LEG = [[0.105, 1], [0.170, 0.80], [0.205, 0.80], [0.240, 0.86], [0.285, 0.92], [0.330, 0.96], [0.390, 0.99], [0.430, 0.97], [0.468, 0.925], [0.510, 0.95], [0.560, 1]], SHIN = [[0.10, -0.050], [0.20, -0.050], [0.30, -0.042], [0.40, -0.033], [0.50, -0.009], [0.60, 0.004]];
