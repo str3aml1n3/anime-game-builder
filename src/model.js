@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { skinGrid, settle, hangOpen } from './fit.js';
 import { KIND, PART_KIND, TOPS, LEGS, BOTTOMS, shared, toonMaterial, lineMaterial, clothOffset } from './paint.js';
-import { build, extra, snug, UP } from './hair.js'; import { row, form, taper, faceShape, bodyShape, hung as hungShape, rise, drawn, features, fine } from './shape.js';
+import { build, extra, snug, UP } from './hair.js'; import { row, form, taper, cheek, evenEdge, faceShape, bodyShape, hung as hungShape, rise, drawn, features, fine } from './shape.js';
 import { MIRA } from './presets.js';
 import { CUTS, cutOf, cutBottoms } from './garment.js';
 import { cutPencil, glasses, PENCIL } from './castWear.js';
@@ -109,7 +109,8 @@ class Figure {
     N.forEach((n, i) => { if (k[i] > 0) { n.normalize(); for (const v of who[i]) { A.fromArray(s.n0, v * 3); if (n.dot(A) < 0) B.copy(n).negate(); else B.copy(n); A.lerp(B, Math.min(1, k[i] * 2)).normalize().toArray(s.n0, v * 3); } } });
     P.forEach((p, i) => { if (k[i] > 0) for (const v of who[i]) for (let c = 0; c < 3; c++) s.p0[v * 3 + c] = p[c]; });
   }
-  outline(m, kind) { const l = new THREE.SkinnedMesh(m.geometry, lineMaterial(kind, m.name === 'cap')); l.bind(m.skeleton, m.bindMatrix); l.frustumCulled = false; l.userData.of = m; l.name = m.name + '-line'; this.lines.push(l); m.parent.add(l); if (l.morphTargetInfluences) this.faces.push(l); return l; }
+  outline(m, kind) { const l = new THREE.SkinnedMesh(m.geometry, lineMaterial(kind, m.name === 'cap')); l.bind(m.skeleton, m.bindMatrix); l.frustumCulled = false; l.userData.of = m; l.name = m.name + '-line'; if (m.morphTargetInfluences) l.morphTargetInfluences = m.morphTargetInfluences;      // the line moves with the face: without it the chin of an open mouth had none
+     this.lines.push(l); m.parent.add(l); if (l.morphTargetInfluences) this.faces.push(l); return l; }
 
   // ---------------------------------------------------------------- everything the panel sets
   apply(o, changed = 'all') { drain(this.applying(o, changed)); }
@@ -182,6 +183,7 @@ class Figure {
         if (o.fringe !== 'hers' && y > 1.40 && (pt === 'cap' || pt === 'crown' || pt === 'tail' || pt === 'loose' || (pt === 'head' && y > 1.54))) { v.set(x, y, z); snug(v, pt === 'head'); x = v.x; y = v.y; z = v.z; }
         if (o.fringe !== 'hers' && (pt === 'head' || pt === 'eyes' || pt === 'lash' || pt === 'mouth')) { form(v.set(x, y, z)); x = v.x; y = v.y; z = v.z; }
         if (pt === 'head' || pt === 'mouth') { taper(v.set(x, y, z), pt === 'mouth'); x = v.x; y = v.y; z = v.z; }
+        if (pt === 'head' || pt === 'eyes' || pt === 'lash' || pt === 'mouth') { cheek(v.set(x, y, z)); z = v.z; }
         const own = o.shape, onHead = own && (pt === 'head' || pt === 'eyes' || pt === 'lash' || pt === 'mouth' || pt === 'cap' || pt === 'crown' || pt === 'tail' || pt === 'loose');
         if (pt === 'crown' && o.fringe !== 'hers') { x *= 1.07; z += 0.007; }      // the built fringes are fuller than her own
         if (pt === 'sneakers') y = flatY(y); if (STRAPS[pt]) { if (s.tag[i * 2] === 4) { const q = s.core; x = q[k] + (x - q[k]) * o.strapWidth; y = q[k + 1] + (y - q[k + 1]) * o.strapWidth; z = q[k + 2] + (z - q[k + 2]) * o.strapWidth; } if (y < FOOT) y = FOOT - (FOOT - y) * o.soleHeight; }
@@ -210,6 +212,7 @@ class Figure {
         if (oh) { const a = s.morph[this.parts.head.morphTargetDictionary.Round].a; for (let k = 0; k < p0.length; k += 3) { const x = p0[k], y = p0[k + 1] - 1.4409, e = (x / 0.021) ** 2 + (y / 0.011) ** 2; if (p0[k + 2] < 0.04 || e > 6) continue; const f = Math.exp(-e * e * 0.5); a.array[k] -= x * f * 0.36; if (a.array[k + 1] > -0.001) a.array[k + 1] += 0.0100 * f * Math.max(0, 1 - (x / 0.0165) ** 4); } }
         for (const g of s.geos) g.dispose(); }   // morph textures are rebuilt from the new deltas
     }
+    { const g = this.parts.head.geometry, s = this.shapes.find((x) => x.geos.includes(g)), E = this.parts.eyes.geometry.index.array; let a = 9, b = 0; for (const i of E) { const y = s.pos.array[i * 3 + 1]; a = Math.min(a, y); b = Math.max(b, y); } evenEdge(s.pos.array, g.index.array, (a + b) / 2, (i) => s.part[i] === 'head' || s.part[i] === 'mouth'); }
     yield; if (this.parts.skirt.visible || robed(o)) this.follow(hung);
     // loose tops and shorts are lifted off the skin where the new proportions pushed it through
     let grid = null; for (const s of this.shapes) { const n = s.part[0], [style, fit] = String(n).split('-'); if (!(STYLES[style] || n === 'shorts') || !this.parts[n]?.visible) continue; yield; grid ||= skinGrid(this.shapes); const y = s.aRest.array; settle(s, grid, STYLES[style]?.open ? () => 0.007 : n === 'shorts' ? () => 0.0015 : fit === 'tuck' ? (i) => (y[i * 3 + 1] < 1.0 ? 0.0012 : 0.004) : () => 0.004); if (style === 'blazer' || style === 'cardigan') { hangOpen(s, STYLES[style].gap); if (this.parts[cutOf(o)]?.visible && o.bottom === 'pencil') settle(s, skinGrid(this.shapes, [cutOf(o)]), () => 0.006); } /* and clear of a skirt that is worn high */ }
