@@ -255,16 +255,17 @@ export function minieFront(k, out, L = 1) {
 }
 
 // ---- Mizuha: straight-cut fringe between two long side sweeps, shoulder-length hair, and one loose thick braid over her right shoulder
-const bend = (e, L) => e.map((r) => r.map(([x, y, w, z]) => [x, y < -60 ? -60 + (y + 60) * L : y > 100 ? 100 + (y - 100) * 1.22 : y, w, z]));
+const slim = (x, y) => { const t = Math.max(0, Math.min(1, (112 - y) / 80)), u = x < 0 ? Math.max(0, Math.min(1, (-45 - y) / 45)) : 0; return x * (1 - 0.19 * t * t * (3 - 2 * t) * (1 - 0.6 * u)); };      // laid beside the drawing at the same pupil distance everything beside the face stood a sixth too wide
+const bend = (e, L) => e.map((r) => r.map(([x, y, w, z]) => [slim(x, y), y < -60 ? -60 + (y + 60) * L : y > 100 ? 100 + (y - 100) * 1.22 : y, w, z]));
 const veil = (k, me, edges, n, out, joints, o) => { for (let i = 0; i < n; i++) { const u = i / (n - 1) * (edges.length - 1), e = Math.min(edges.length - 2, Math.floor(u)), f = u - e; out.push(traced(k, me, edges[e].map((r, j) => r.map((v, c) => v + (edges[e + 1][j][c] - v) * f)), joints, { ...o, seed: o.seed + i * 0.7 })); } };
 export function mizuFront(k, out, L = 1) {
   const me = 'Mizuha';
   sheet(k, me, bend([
-    [[-4, 141, 6, 44], [-38, 124, 9, 62], [-57, 98, 11, 78], [-66, 66, 11, 84], [-67, 38, 10, 86], [-66, 23, 9, 82]],
-    [[-2, 142, 6, 50], [-19, 118, 9, 84], [-29, 88, 11, 104], [-34, 58, 11, 110], [-35, 40, 10, 111], [-35, 28, 8, 105]],
-    [[0, 142, 6, 50], [-5, 114, 9, 92], [-9, 82, 11, 112], [-12, 52, 11, 118], [-13, 36, 10, 116], [-13, 21, 8, 111]],
-    [[4, 142, 6, 50], [12, 112, 9, 90], [18, 80, 11, 110], [21, 50, 10, 116], [20, 38, 8, 114], [18, 25, 7, 109]]], 1), 8, out, { h: 0.006, seed: 0.3, blunt: 0.9 });
-  out.push(traced(k, me, bend([[[6, 142, 4, 50], [22, 114, 8, 84], [32, 82, 8, 102], [34, 52, 6, 107], [30, 30, 4, 109], [24, 25, 0.6, 107]]], 1)[0], 0, { seed: 6.2, h: 0.005 }));
+    [[-4, 141, 6, 44], [-38, 124, 9, 62], [-57, 98, 11, 78], [-66, 66, 11, 84], [-67, 34, 10, 86], [-66, 9, 9, 81]],
+    [[-2, 142, 6, 50], [-19, 118, 9, 84], [-29, 88, 11, 104], [-34, 58, 11, 110], [-35, 34, 10, 111], [-35, 12, 8, 105]],
+    [[0, 142, 6, 50], [-5, 114, 9, 92], [-9, 82, 11, 112], [-12, 52, 11, 118], [-13, 30, 10, 116], [-13, 8, 8, 111]],
+    [[4, 142, 6, 50], [12, 112, 9, 90], [18, 80, 11, 110], [21, 50, 10, 116], [20, 32, 8, 114], [18, 10, 7, 109]]], 1), 8, out, { h: 0.006, seed: 0.3, blunt: 0.9 });
+  out.push(traced(k, me, bend([[[6, 142, 4, 50], [22, 114, 8, 84], [32, 82, 8, 102], [34, 52, 6, 107], [30, 26, 4, 109], [24, 10, 0.6, 107]]], 1)[0], 0, { seed: 6.2, h: 0.005 }));
   // the sweeps beside the face: down past the cheek to the collar
   const right = [
     [[-9, 142, 5, 46], [-44, 122, 9, 54], [-64, 94, 10, 66], [-73, 58, 10, 72], [-74, 20, 9, 72], [-73, -20, 9, 66], [-69, -62, 9, 62], [-58, -102, 6, 70], [-40, -134, 0.6, 86]],
