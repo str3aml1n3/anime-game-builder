@@ -32,6 +32,7 @@ const app = window.app = {
   onTab(n) { free = false; setView(n === 'Face' || n === 'Hair' ? 'face' : 'body'); if (bones) bones.visible = n === 'Rig'; },
   neural: new NeuralCloth((text, off) => { app.neuralNote = text; const n = $('neural-note'), t = $('t-neural'); if (n) n.textContent = text; if (off && t) t.checked = false; }), neuralNote: '',
   async exportGLB() { const { exportGLB } = await import('./exporter.js'); const buf = await this.neural.without(() => exportGLB(fig, r, { ...this.live, name: this.o.name })); await give(this.o.name, 'glb', new Blob([buf], { type: 'model/gltf-binary' })); return `Saved ${(buf.byteLength / 1048576).toFixed(1)} MB with bones, nine face shapes and four movements.`; },
+  async exportVRM() { const { exportGLB } = await import('./exporter.js'); const buf = await this.neural.without(() => exportGLB(fig, r, { ...this.live, name: this.o.name, vrm: true })); await give(this.o.name, 'vrm', new Blob([buf], { type: 'model/gltf-binary' })); return `Saved ${(buf.byteLength / 1048576).toFixed(1)} MB as VRM 1.0, for avatar and VTuber apps: expressions, lip shapes, swinging hair and skirt.`; },
   async savePNG() { r.render(scene, cam); const b = await new Promise((ok) => r.domElement.toBlob(ok, 'image/png')); await give(this.o.name, 'png', b); return 'Picture saved.'; },
   get fig() { return fig; }, cam, ctl, face, light, gaze, springs: () => fig.springs, set still(t) { still = t; }, get ready() { return !!fig; }, get pose() { return pose; }, r, scene,
   // checks: one exact frame, whatever the machine's speed

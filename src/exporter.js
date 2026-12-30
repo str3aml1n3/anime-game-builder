@@ -6,6 +6,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { bakeMaterial, shared } from './paint.js';
 import { armT } from './tops.js';
 import { sample, applyPose } from './motion.js';
+import { toVRM } from './vrm.js';
 
 function bake(renderer, meshes, size) {
   const rt = new THREE.WebGLRenderTarget(size, size, { depthBuffer: false }), scene = new THREE.Scene(), cam = new THREE.Camera(), made = [];
@@ -34,7 +35,8 @@ export async function exportGLB(fig, renderer, opts, size = 2048) {
   shared.uLook.value.set(0, 0); shared.uShut.value.set(0, 0, 0);      // the saved eyes look straight ahead
   const bones = Object.values(fig.bones), locks = fig.hair ? fig.hair.bones.slice(1) : [], keep = [...bones, ...locks, ...fig.skirt.bones].map((b) => [b, b.quaternion.clone(), b.position.clone()]);
   // clips: one loop of each movement, 30 keys a second
-  const clips = [], loops = { idle: 11.424, walk: 0, run: 0, dance: 7.6 }; const tracks = bones.filter((b) => !/^Hair|Side/.test(b.name));
+  const clips = [], loops = opts.vrm ? {} : { idle: 11.424, walk: 0, run: 0, dance: 7.6 };      // a VRM carries no movements, the app moves her
+  const tracks = bones.filter((b) => !/^Hair|Side/.test(b.name));
   // hair and skirt swing in the file too: their springs run along, first for a while unseen, so a loop ends the way it starts
   const swing = [...(fig.hair ? locks : []), ...(fig.parts.tail.visible ? bones.filter((b) => /^Hair/.test(b.name)) : []), ...(fig.skirt.on ? fig.skirt.bones : [])];
   const legs = fig.leg.thigh + fig.leg.shin, rate = { walk: opts.speed * 0.98 / Math.sqrt(legs / 0.78), run: opts.speed * 1.42 / Math.sqrt(legs / 0.78) };
@@ -51,6 +53,7 @@ export async function exportGLB(fig, renderer, opts, size = 2048) {
   const extras = {}, extraMat = (c = 'cMain') => c === 'cMain' ? accent : (extras[c] ||= mat(c.slice(1), null, c === 'cBronze' ? fig.parts.crown.material.uniforms.cGold.value.clone().multiplyScalar(0.42) : fig.parts.crown.material.uniforms[c === 'cComb' || c === 'cTassel' ? 'cGold' : c === 'cRope' ? 'cMain' : c].value));
   for (const m of [...shown, ...hair]) { const g = compact(m); if (!g) continue; const s = new THREE.SkinnedMesh(g, own.includes(m) ? cloth[own.indexOf(m)] : m.name === 'locks' ? lk : m.name.startsWith('tie') ? gold : m.name.startsWith('extra') ? extraMat(m.userData.color) : body); s.name = m.name; s.bind(m.skeleton, new THREE.Matrix4()); if (m.morphTargetDictionary && g.morphAttributes.position) { s.morphTargetDictionary = { ...m.morphTargetDictionary }; s.morphTargetInfluences = m.morphTargetInfluences.map((_, i) => (/^Blink/.test(Object.keys(m.morphTargetDictionary).find((k) => m.morphTargetDictionary[k] === i)) ? fig.o.lids : 0)); } root.add(s); }
   root.updateMatrixWorld(true);
-  try { return await new Promise((ok, no) => new GLTFExporter().parse(root, ok, no, { binary: true, animations: clips, onlyVisible: false })); }
+  const vrm = opts.vrm ? toVRM(fig, root) : null, writer = new GLTFExporter(); if (vrm) writer.register(vrm.plugin);
+  try { return await new Promise((ok, no) => writer.parse(vrm ? vrm.root : root, ok, no, { binary: true, animations: clips, onlyVisible: false })); }
   finally { home.add(hips); for (const [b, q, p] of keep) { b.quaternion.copy(q); b.position.copy(p); } atlas.dispose(); hairMap?.dispose(); for (const t of ownMaps) t.dispose(); fig.springs.reset(); fig.skirt.reset(); }
 }

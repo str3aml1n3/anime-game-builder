@@ -149,6 +149,8 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - `trim_line()`'s points carry a depth of their own (third number): `snap()` only finds the nearest surface, so a depth left over from an older body puts the band inside the skin.
 - `stage()` is Mira's top; `show.stage` in model.js. Its cloth keeps to the ribs below the armpit (`sewn()`), with the body's arm weights a corner stuck out when she cheered.
 
+- VRM (`src/vrm.js`, called at the end of `exportGLB` with `opts.vrm`): a copy in metres on its own bones, arms turned straight out, bind pose unchanged; lids and lips at rest are baked into the shape because apps reset every expression. A new spring chain, bone or face shape goes there too. Look at it with `node tools/check/vrm.js out.jpg '{"preset":"Viv"}' <three-vrm.module.js>` (npm package, not kept here).
+
 ## Paid and shared services
 - Meshy was declined by the user: don't spend its credits. If a Colab runtime is used, always stop it when done or on failure.
 - Artifact: `python3 tools/artifact.py /tmp/site` makes the copy to host (model as .json parts; the emulator answered 415 for .glb).

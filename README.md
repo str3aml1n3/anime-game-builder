@@ -16,7 +16,7 @@ python3 -m http.server 8130      # then open http://localhost:8130/
 | Clothes | Five tops, four bottoms, six leg styles, gloves, bow, braces, crown, colours |
 | Move | Idle, walk, run, dance, wave, cheer, jump, turn, sit, pose; speed, stride, hip sway, hair softness, wind |
 | Rig | Shows the bones; turn any joint on top of the movement |
-| Save | GLB (skeleton, nine face shapes, four clips, baked textures), picture, settings as text |
+| Save | GLB (skeleton, nine face shapes, four clips, baked textures), VRM 1.0 for avatar and VTuber apps (expressions, lip shapes, swinging hair and skirt), picture, settings as text |
 
 ## How it works
 
@@ -31,6 +31,7 @@ python3 -m http.server 8130      # then open http://localhost:8130/
 - `src/hair.js`, `src/springs.js`: hair locks swept over the skull, each on its own chain of spring bones.
 - `src/motion.js`, `src/face.js`: movements as functions of time, legs solved from the feet up; expressions, blinks, lip flap.
 - `src/exporter.js`: bakes the paint and samples the movements into a GLB.
+- `src/vrm.js`: turns that into a VRM avatar.
 - `tools/mira-source/`: the drawings and the script Mira herself is built from. `tools/check/`: the checks.
 
 Next steps: [docs/roadmap.md](docs/roadmap.md). How each part is built and checked: [docs/workflows](docs/workflows/README.md). Research log: [docs/research.md](docs/research.md). Notes on Mira's mesh:
