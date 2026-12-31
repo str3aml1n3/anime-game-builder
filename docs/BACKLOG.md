@@ -46,8 +46,10 @@ The next open item is the next thing to do. Requests from the user go in here at
 45. [x] Mira with a jacket: the gold clasps of her braces and the stars of her belt showed through its hem, its cuff through the glove, the cardigan sank into every pleated or long skirt, a loose shirt stuck out behind under it (2026-12-31)
 46. [x] Hair light: Minie's belt of light broke into short white dashes, Dona's into blocks (2026-12-31)
 47. [x] Viv: small dark dashes beside the corners of the mouth in a smile (2026-12-31)
-48. [ ] Viv at 3/4 from her left (yaw -0.8): a small nick in the far cheek's outline beside the mouth
-49. [ ] Shadow of hanging hair on the chest ends in ragged scraps (Viv, from the front)
+48. [x] Viv at 3/4 from her left (yaw -0.8): a small nick in the far cheek's outline beside the mouth; Dona's chin had no line against the neck (2026-12-31)
+49. [x] Shadow of hanging hair on the chest ended in ragged scraps (Viv, from the front) (2026-12-31)
+50. [ ] Celeste's collar from the side and behind: beige and white patches where collar, cardigan and nape meet
+51. [ ] Dona's shirt: a few light specks at the armpits
 32. [x] Viv's blazer hangs more naturally, neural cloth on by default (user, 2026-12-30)
 34. [x] Loading (user, 2026-12-30): says who is loading, with a bar and what is being done; no standstill, half the time; the same when switching characters
 35. [x] The Librarian becomes Celeste, as in the game (user, 2026-12-30): updo with a pencil through the bun, round gold glasses, key on a cord, open cardigan, long pencil skirt

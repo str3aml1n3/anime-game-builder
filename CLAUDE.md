@@ -55,7 +55,9 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - `look.ink` between 0.5 and 0.8 = light hair with soft strands and fine gleams, the hoodie gets its grey lining and thick cords (Minie, 0.7). Tracing in drawing pixels: her scale is 0.615 mm per pixel, not 0.70, because `eyes` and the face width narrow the eye distance; every point goes through `E()` in castHair2.js.
 - `big` hoodie: its armpit is smoothed after the skin distance step in tops.js; lowering the cloth there only bent the drawn folds.
 - Light on built hair (`uKind == 4` in paint.js) by `look.ink`: above 0.9 fine streaks, 0.8 to 0.9 one broad belt with slanted tips (Dona), 0.5 to 0.8 eight single drops round the parting that lean along the strands (Minie), else the plain belt.
-- The face's outline mesh lies only 4 mm deeper under `tone` (for the chin); where the face looks at the viewer it is pushed 18 mm back, or it pricks through a smile as dark dashes.
+- The face's outline mesh lies only 4 mm deeper at jaw and chin (everybody) and on the cheeks (`tone`); nose, brow and whatever looks at the viewer are pushed 18 mm back, or the line pricks through as dark dashes.
+- `mouth[1]` (wide) in `features()`: the cheek beside a widened mouth gives way over 36 mm; squeezed into a few it folded, a nick in the far cheek's line at 3/4.
+- Shadows on throat and chest are evened out over 13 mm (`px` in `clearAt()`), on the face over 6.
 - `look.thin` (0 to 1, with `tone`) = fine brown outlines instead of heavy black ones (Petya). Light hair under `tone` gets its light belt, strands and dark parting from the `fair` lines in paint.js; take the hair colour from pixels of the drawing, by eye it came out far too dark.
 - Rolled curls (`roll()` in `sonyaSides()`, castHair2.js): the band comes down in front and winds round its own `core`; the tube is turned (`turn`) so that both the band and its opening show. Facing the viewer straight on it looked like a noodle.
 - `big` hoodie: a small soft ball of cloth (`gusset` in tops.js) fills each armpit; daylight showed above the place where sleeve and side touch. Lowering the pit instead drew a crease across the chest.
