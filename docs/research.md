@@ -164,3 +164,6 @@ How others keep fine procedural patterns calm: fade them out before one thread i
 
 ### 2026-12-31, ribs on hems and cuffs
 Nothing on X or GitHub that helps directly; notes on [procedural knit with calm edges in three.js](https://github.com/jarod1820-glitch/webgl2-textile-optics-notes) say the same as ours: measure a line's width with `fwidth` and fade to the mean tone before it gets smaller than a pixel. Ribs are now drawn by the angle of each pixel's own place round body or wrist, not by the corners' uv.
+
+### 2026-12-31, the trunk from the side
+Nothing usable on X or GitHub about the side profile of an anime trunk ([a modelling guide](https://github.com/toyxyz/Anime-Character-AI-Guide) only asks for a side reference sheet). Measured here instead: at the waist the model was 172 mm deep and 188 mm wide, nearly round. It is 138 mm deep now, with the hollow of the back 6 cm in front of the seat (own tables, `figure()`).

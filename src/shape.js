@@ -89,3 +89,23 @@ export function features(p, s, lash = false) {
   if (L.corner) { const u = Math.abs(p.x) - 0.0454, v = (p.y - EYE) / (p.y > EYE ? 0.030 : 0.016), f = (lash ? sm(0.002, 0.013, u) : sm(0.009, 0.024, u)) * (1 - sm(0.026, 0.060, u)) * Math.exp(-(v ** 4)); p.x += Math.sign(p.x) * L.corner * f; if (lash) { p.z += 0.30 * L.corner * f + 0.0012; if (L.close) p.x += Math.sign(p.x) * L.close * sm(0.006, 0.0165, u) * (1 - sm(1.505, 1.511, p.y)); } }
   return p;
 }
+
+// Her outline from the side: the small of the back goes in, the belly is a soft curve with its lowest point well above the crotch, the seat is round and ends in a fold over the thigh.
+// By the base mesh alone the trunk was as deep as it was wide, a tube. Rows: height, metres forward (+) or back (-) of the back and of the front
+const BACK = [[0.785, 0], [0.808, 0.004], [0.835, -0.005], [0.865, -0.011], [0.895, -0.011], [0.925, -0.004], [0.955, 0.006], [0.990, 0.015], [1.030, 0.021], [1.075, 0.022], [1.120, 0.016], [1.165, 0.008], [1.210, 0.002], [1.250, 0]];
+const FRONT = [[0.785, 0], [0.830, -0.004], [0.870, -0.008], [0.905, -0.006], [0.940, 0], [0.975, 0.003], [1.010, 0.001], [1.050, -0.006], [1.090, -0.012], [1.130, -0.013], [1.170, -0.007], [1.210, 0]];
+const FOLD = 0.876;
+// seat = the setting (1 = as drawn). hang: 0 = follows the skin, 1 = cloth that hangs over the hollow of the back; tight: cloth that is stretched from the seat down to this height and shows no fold
+function side(x, y, z, seat, hang, tight) {
+  const f = sm(-0.030, 0.095, z), a = Math.abs(x), u = a - 0.066, X = Math.exp(-((u * (u < 0 && tight ? (tight < 0.6901 ? 0 : 0.45) : 1) / 0.062) ** 2)); let b = row(BACK, y); const g = Math.exp(-(((y - FOLD) / (y > FOLD ? 0.052 : 0.036)) ** 2)) * X;      // cloth is stretched from one side to the other
+  let s = g * (seat - 1);
+  if (tight && y < FOLD) { const t = (FOLD - y) / (FOLD - tight), k = Math.max(0, 1 - t); b = Math.min(b, row(BACK, FOLD) * k); s = Math.max(g, k * k * (3 - 2 * k) * X) * (seat - 1); }
+  if (b > 0) b *= 1 - 0.65 * hang; const q = row(FRONT, y) * (1 - 0.6 * hang); return (b - 0.030 * s) * (1 - f) + q * f;
+}
+export const HANGS = { loose: 1, wide: 1, jersey: 0.8, knit: 0.6, boxy: 1, slouch: 1, hoodie: 0.8, jacket: 0.7, shirt: 0.6, robe: 0.5, kimono: 0.3, haori: 1, blazer: 0.5, cardigan: 0.8 };
+export const TIGHT = { trousers: 0.700, belt: 0.700, shorts: 0.695, hoops: 0.560, pencil: 0.690, midi: 0.600 };
+// moves the point p and turns its normal n with the surface
+export function figure(p, n, seat, arm, hang = 0, tight = 0) {
+  if (p.y > 1.25 || p.y < 0.55 || p.y < 0.785 && !tight) return; const w = 1 - Math.min(1, arm * 1.6); if (w <= 0) return; const { x, y, z } = p, H = 0.002, at = (a, b, c) => side(a, b, c, seat, hang, tight) * w, d = at(x, y, z);
+  const nz = n.z / Math.max(0.4, 1 + (at(x, y, z + H) - at(x, y, z - H)) / (2 * H)); n.x -= nz * (at(x + H, y, z) - at(x - H, y, z)) / (2 * H); n.y -= nz * (at(x, y + H, z) - at(x, y - H, z)) / (2 * H); n.z = nz; n.normalize(); p.z += d;
+}
