@@ -154,3 +154,6 @@ A print laid out for one pose shears in another; the usual answers are flat patt
 
 ### 2026-12-31, hems on a seated figure, threads that shimmer
 How others keep fine procedural patterns calm: fade them out before one thread is as small as a pixel, measured with `fwidth` ([band-limited patterns](https://github.com/seanmizen/seanorepo/issues/903), [grain that fades instead of shimmering](https://github.com/javierbq/RayMol/pull/556), [textile notes for WebGL2](https://github.com/jarod1820-glitch/webgl2-textile-optics-notes)). Ours did, but too late; it now starts at a sixth of a pixel. For hems on a seated figure nothing usable came up. Only search results looked at, no code taken
+
+### 2026-12-31, long tops on a seated figure
+[Skirts and coat tails tearing in a squat](https://www.getly.store/store/3dsuperstaff-mv3co0xx/posts/skirts-and-coat-tails-tearing-in-a-squat-how-auto-rig-weights-handle-loose-clothing) names the same cause: automatic weights bind a hanging hem to the thighs. Two layers of cloth that cross are usually kept apart in the solver ([bloodshot, thin layers](https://github.com/anomalyco/bloodshot/pull/353)); without one we keep their order when pushing them off the hips. Only search results looked at, no code taken
