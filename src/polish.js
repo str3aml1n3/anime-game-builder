@@ -42,7 +42,7 @@ float thread(vec2 q, float t) {
 float cloth(vec3 r, vec3 rn, float arm, float t) {      // light and dark side of each thread, gone before it is finer than the picture
   vec3 a = abs(rn); vec2 q = a.z > a.x ? r.xy : r.zy, l = a.z > a.x ? vec2(uLight.x, uLight.y) : vec2(uLight.z, uLight.y);
   if (arm > 0.5) { vec2 d = vec2(0.423, -0.906); q = vec2(abs(r.x), r.y); q = vec2(q.x * d.y - q.y * d.x, dot(q, d)); a = vec3(0.0, 0.0, 1.0); }
-  float fine = t < 1.5 ? 230.0 : t < 2.5 ? 480.0 : 525.0, px = length(fwidth(q)) * fine, near = (1.0 - smoothstep(0.22, 0.42, px)) * smoothstep(0.02, 0.16, abs(a.x - a.z)) * (1.0 - smoothstep(0.75, 0.92, a.y)); if (near <= 0.0) return 0.0;
+  float fine = t < 1.5 ? 230.0 : t < 2.5 ? 480.0 : 525.0, px = length(fwidth(q)) * fine, near = (1.0 - smoothstep(0.16, 0.30, px)) * smoothstep(0.02, 0.16, abs(a.x - a.z)) * (1.0 - smoothstep(0.75, 0.92, a.y)); if (near <= 0.0) return 0.0;
   return near * (thread(q, t) - thread(q + normalize(l) * 0.28 / fine, t)); }
 float glint(vec3 n, vec3 e, float p) { return pow(max(dot(n, normalize(uLight + e)), 0.0), p); }
 // c = shaded colour, base = its own colour, n = normal, e = towards the eye
@@ -58,7 +58,7 @@ vec3 finish(vec3 c, vec3 base, vec3 n, vec3 e, vec3 raw) {
   if (uKind == 10) weave = uBottom == 3 || uBottom == 5 ? 2.0 : 3.0;
   if (uKind == 9 || uKind == 14 || uKind == 15) weave = 3.0;
   if (uKind == 0 && skin < 0.5 && topMask(vRest, vArm, uTop) > 0.5) weave = uTop == 3 ? 1.0 : 3.0;
-  if (weave > 0.0) { c *= 1.0 + cloth(vRest, vRestN, vArm, weave) * (weave < 1.5 ? 0.17 : 0.13) * (0.55 + 0.45 * gLit); c += base * 0.16 * pow(f, 3.0); }      // threads up close, soft bloom of cloth seen along its surface
+  if (weave > 0.0) { c *= 1.0 + (1.0 - gBare) * cloth(vRest, vRestN, vArm, weave) * (weave < 1.5 ? 0.17 : 0.13) * (0.55 + 0.45 * gLit); c += base * 0.16 * pow(f, 3.0); }      // threads up close, soft bloom of cloth seen along its surface
   if (hair > 0.5) {      // a soft gleam that runs over the hair as she or the camera turns, on top of the drawn belt of light
     vec3 t = normalize(vec3(0.0, -1.0, 0.0) + n * n.y), h = normalize(uLight + e); float s = dot(t, h), k = pow(sqrt(max(0.0, 1.0 - s * s)), 70.0) * smoothstep(0.0, 0.35, dot(n, h)), a = atan(vRest.x, vRest.z - 0.01); float line = 0.55 + 0.45 * sin(a * 63.0 + sin(a * 23.0) * 2.0);
     c += (base * 0.75 + 0.06) * k * line * gLit * 0.30; }

@@ -151,3 +151,6 @@ A rim worked out from the angle to the viewer gets as wide as the surface is fla
 
 ### 2026-12-31, patterns on a sleeve that changes its shape
 A print laid out for one pose shears in another; the usual answers are flat pattern pieces as texture layout (Marvelous Designer) or two layouts blended over each other ([Pixar, Blended UVs](https://graphics.pixar.com/library/BlendedUVs/paper.pdf)). Ours is drawn by a formula, so its layout itself follows how level the forearm is, slowly. Only search results looked at; X and GitHub had nothing on it.
+
+### 2026-12-31, hems on a seated figure, threads that shimmer
+How others keep fine procedural patterns calm: fade them out before one thread is as small as a pixel, measured with `fwidth` ([band-limited patterns](https://github.com/seanmizen/seanorepo/issues/903), [grain that fades instead of shimmering](https://github.com/javierbq/RayMol/pull/556), [textile notes for WebGL2](https://github.com/jarod1820-glitch/webgl2-textile-optics-notes)). Ours did, but too late; it now starts at a sixth of a pixel. For hems on a seated figure nothing usable came up. Only search results looked at, no code taken

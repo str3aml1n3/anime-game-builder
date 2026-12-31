@@ -52,8 +52,9 @@ The next open item is the next thing to do. Requests from the user go in here at
 51. [x] Dona's shirt: light specks at the armpits, and a grey belt of light down its side (2026-12-31)
 52. [x] Minie: the shadow's edge on the neck inside the hood is ragged, a few dots at the hoodie's armpits (2026-12-31)
 53. [x] Mizuha from behind in a run: the wave pattern on her left sleeve is drawn out into streaks, its edge is torn (2026-12-31)
-54. [ ] Threads up close: Sonya's knit lines run over the skin between her collar points, on Celeste's cardigan they shimmer at the side and behind
-55. [ ] Mizuha sitting: a scrap of her left sleeve's lower corner sticks out behind her elbow
+54. [x] Threads up close: Sonya's knit lines run over the skin between her collar points, on Celeste's cardigan they shimmer at the side and behind (2026-12-31)
+55. [x] Mizuha sitting: the hem of her jacket crumples at the hips and sinks into the skirt (2026-12-31)
+56. [ ] Yuzuriha sitting, from behind: pale dashes in the shade of her sleeve where it lies against her side
 32. [x] Viv's blazer hangs more naturally, neural cloth on by default (user, 2026-12-30)
 34. [x] Loading (user, 2026-12-30): says who is loading, with a bar and what is being done; no standstill, half the time; the same when switching characters
 35. [x] The Librarian becomes Celeste, as in the game (user, 2026-12-30): updo with a pencil through the bun, round gold glasses, key on a cord, open cardigan, long pencil skirt
