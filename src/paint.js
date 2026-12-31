@@ -70,7 +70,7 @@ vec3 eyeball(vec3 r) {      // in layers, from the back: white, rim, iris in fla
   vec3 e = toS(cEye), rim = e * e * vec3(0.30, 0.22, 0.30) + vec3(0.050, 0.018, 0.045), b0 = e * e * vec3(0.62, 0.50, 0.66) + e * vec3(0.12, 0.08, 0.16), b1 = e * vec3(0.80, 0.74, 0.86), b2 = mix(e * 1.30, vec3(1.0, 0.93, 0.95), 0.16), b3 = mix(e * 1.35, vec3(1.0, 0.95, 0.97), 0.52);
   if (uEyeMix > 0.0) { vec3 lo = toS(cEyeLow); b1 = mix(b1, mix(e, lo, 0.30), uEyeMix); b2 = mix(b2, mix(e, lo, 0.72), uEyeMix); b3 = mix(b3, lo * 1.04, uEyeMix); }      // drawn irises run from a dark upper to a light lower colour
   b0 = mix(b0, e * vec3(0.62, 0.56, 0.78), uCalm); b1 = mix(b1, e * vec3(0.95, 0.92, 0.98), uCalm); b2 = mix(b2, mix(e * 1.32, vec3(1.0, 0.94, 1.0), 0.30), uCalm); b3 = mix(b3, mix(e * 1.30, vec3(1.0, 0.95, 1.0), 0.62), uCalm);
-  vec3 c = mix(vec3(0.992, 0.988, 0.995), vec3(0.93, 0.88, 0.92), smoothstep(0.018, 0.027, abs(p.x - 0.0445)));
+  vec3 c = mix(vec3(0.992, 0.988, 0.995), vec3(0.93, 0.88, 0.92), smoothstep(mix(0.018, 0.0115, uTone), mix(0.027, 0.0185, uTone), abs(p.x - 0.0445)));
   vec2 d = (p - vec2(0.0454 - 0.0009 * uCalm, 1.4924) - vec2(uLook.x * s, uLook.y)) / (vec2(0.0143, 0.0160) * uIris), q = vec2(d.x * s, d.y); float l = pow(pow(abs(d.x), 2.2) + pow(abs(d.y), 2.2), 1.0 / 2.2), a = atan(q.x, -q.y);
   // bands: each a rounder pool of light lying lower in the eye, its upper edge ragged by the rays
   float ray = sin(a * 26.0 + 2.2 * sin(a * 5.0)), fine = sin(a * 57.0 + 1.3 * sin(a * 9.0)), rag = (0.035 * ray + 0.018 * fine) * (1.0 - 0.45 * uCalm);
