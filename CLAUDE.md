@@ -131,6 +131,7 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - `finish()` runs after `shadeOf()` (which leaves `gLit` and `gN`): threads up close, leather, metal, hair gleam, warm edge of shade on skin, rim light; `grade()` is the last step of figure, stool and places alike. A new shader in the picture needs `grade()` too. All of it costs no second picture and is not in the export. `uPolish` 0 = the flat look (slider Light effects, tab Place; `"fx":0` and `"place":"cafe"` in shots.js).
 - Colours per place are in `AIR`; a new place needs a line there or it gets the studio's.
 - Rim on hair goes by each strand's own normal: along the smoothed sheet it washed Mira's whole back hair out. It stops where the surface looks away, or the inside of an open jacket lights up.
+- Rim on loose tops (kind 11) starts later (0.72) and stops at the armpit: they curve so slowly that it became a grey belt down Dona's black shirt.
 - `swing` in `STYLES` = how much a hem lags without neural cloth; `DANGLE` (paint.js) = Mira's bow and earrings.
 
 ## Under clothes (`net`, 2026-12-30)
@@ -225,3 +226,4 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - What a garment covers is left out by `uHide`, the same rule in `worn()` (paint.js) and `hid()` (exporter.js): `w` below 0 = everything behind (z < 0) and everything further out than `-w`; `x` above 1.5 = the arm **beyond** `x - 2` (a sleeve ends inside the glove's rim, `GLOVE` in model.js). Look at every new cuff with Mira's gloves.
 - The cardigan is the only jacket longer than a waistband: `overSkirt()` (fit.js) pushes it out over any skirt on bones, `covered()` (model.js) leaves out the skirt inside it, at a height read off the finished skirt (rest heights are wrong for a long one). A new long jacket needs both. Look at jackets with skirt, long skirt and an untucked shirt from behind, on Mira **and** Celeste.
 - `jacketCut` is part of the key of `reshape()`.
+- A shirt's collar under a jacket is sorted by `uClip.w` (`place()` in paint.js): -0.024 = points over the jacket, back inside it (blazer, haori); -0.034 = over it all the way round (cardigan, no collar of its own), and only the leaf's upper side, or the underside looks out below it.

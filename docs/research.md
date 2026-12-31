@@ -145,3 +145,6 @@ Read off the drawings: Minie has a few rounded white drops in a loose group on e
 
 ### 2026-12-31, lines round the face
 Pushing the outline shell back in depth on the face is common practice: [UnityURPToonLitShaderExample](https://www.Github.com/ColinLeung-NiloCat/UnityURPToonLitShaderExample/blob/master/SimpleURPToonLitOutlineExample_Shared.hlsl) and the [outline notes of urp-toon-shader](https://github.com/Delt06/urp-toon-shader/wiki/Outline) came up for it. [Dan Fessler on X](https://x.com/DanFessler/status/2128367772275286245) has an outline that hugs the surface where shells tear off. Only search results looked at, no code taken; ours differs by place: shallow at jaw and chin, deep at nose and brow.
+
+### 2026-12-31, rim of light on slow curves
+A rim worked out from the angle to the viewer gets as wide as the surface is flat. The usual ways out are a threshold and a mask per material ([Unity Toon Shader, Rimlight](https://docs.unity3d.com/Packages/com.unity.toonshader@0.14/manual/Rimlight.html), [AdultLink/Rimlight](https://github.com/AdultLink/Rimlight)) or a rim read from the depth picture, which costs a second pass. We took a higher threshold for loose tops. Only search results looked at; [on X](https://x.com/LezTusi/status/1660670300223320064) somebody varies the width by the side the light comes from, as ours does. No code taken.
