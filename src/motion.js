@@ -171,7 +171,8 @@ export function applyPose(fig, p, extra = {}) {
     b.quaternion.setFromAxisAngle(i && !j ? F.close : i ? F.own[i][j] : ax.fromArray(b.userData.curl), a * D);
     if (i && !j) b.quaternion.multiply(q0.setFromAxisAngle(F.up, -(F.splay[i] * shut + -MEET[i] * F.side * D * shut) + F.splay[i] * (wide * 0.35 * (1 - shut) + hook * shut * 0.8) + (p.lag?.[s] || 0) * 0.5 * D * (1 - shut) * (0.6 + 0.2 * i)));
   } }); }
-  for (const s of ['L', 'R']) { v0.subVectors(now['LowerArm' + s], now['UpperArm' + s]).normalize(); const y = v0.y, up = clamp((v0.applyQuaternion(B['UpperArm' + s].quaternion).y - y - 0.06) / 0.22, 0, 1); B['Pit' + s].scale.setScalar(Math.max(0.02, 1 - up * up * (3 - 2 * up))); }
+  for (const s of ['L', 'R']) { v0.subVectors(now['LowerArm' + s], now['UpperArm' + s]).normalize(); const y = v0.y, z = v0.z; v0.applyQuaternion(B['UpperArm' + s].quaternion); const up = clamp(Math.max((v0.y - y - 0.06) / 0.22, (v0.z - z - 0.25) / 0.20), 0, 1);      // raised or, on a seated figure, reaching forward: there it stood out behind the arm as a ball
+     B['Pit' + s].scale.setScalar(Math.max(0.02, 1 - up * up * (3 - 2 * up))); }
   qh.copy(B.Hips.quaternion).invert();
   for (const s of ['L', 'R']) {
     const [x, y, z, tip, toes, way = 0] = p.feet[s], yaw = toes + way, cw = cos(way * D), sw = sin(way * D), pitch = o.flat && tip > 0 ? tip * clamp((p.flow || 0) / 0.3 + y / 0.03, 0.12, 1) : tip, F = now['Foot' + s], k = o.feet; let ty = F.y + y, tz = F.z + z; const front = 0.10 * k, back = -0.055 * k, h = F.y, a = pitch * D;      // roll over the ball of the foot (pitch > 0) or the heel (< 0)

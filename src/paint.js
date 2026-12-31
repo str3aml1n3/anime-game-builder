@@ -354,7 +354,7 @@ attribute float aHang; uniform vec3 uFall[2]; uniform float uRobe;
 // fract(uRobe): how far the cut of an open sleeve runs back towards the elbow for each metre it hangs. Right on a lowered arm; the more level the arm, the more of it is taken out, or the bag ends in a torn point at the elbow
 vec3 hang(vec3 p, vec3 was, vec3 along) {
   if (uRobe * aHang <= 0.0) return p; p += (aRest.x > 0.0 ? uFall[0] : uFall[1]) * aHang - was + along * (fract(uRobe) * aHang * clamp(1.0 - aLock.y / 0.4525, 0.0, 1.0) * smoothstep(0.80, 0.25, abs(along.y))); if (uRobe >= 2.0) return p;      // the neural cloth keeps them off the hips itself
-  vec2 r = p.xz - uHip.xz; float l = length(r), R = 0.150 + 0.30 * clamp(uHip.y + 0.06 - p.y, 0.0, 0.26); return l < R && p.y < uHip.y + 0.10 ? vec3(uHip.x + r.x / max(l, 0.001) * R, p.y, uHip.z + r.y / max(l, 0.001) * R) : p;      // outside the hips and the skirt
+  vec2 r = p.xz - uHip.xz; float l = length(r), R = 0.160 + 0.30 * clamp(uHip.y + 0.06 - p.y, 0.0, 0.26); float m = mix(l, R + 0.15 * (l - R), step(l, R) * smoothstep(uHip.y + 0.14, uHip.y + 0.06, p.y)) / max(l, 0.001); return vec3(uHip.x + r.x * m, p.y, uHip.z + r.y * m);      // outside the hips and the skirt; what lay further in stays a little further in, on one common line the two sides of the bag came through each other
 }`;
 // loose clothes with the neural cloth: a coarse sheet (neural.js) says how far each place is from where the skeleton puts it, and how its surface is turned
 const SHEET = /* glsl */`#define SHEET
@@ -418,9 +418,9 @@ export function toonMaterial(map, kind, isCap, style = 0, plain = false) {
 varying vec3 vRest, vRestN, vN, vView, vPos; varying float vArm; varying vec2 vUv2, vLock;
 ${plain ? PLAIN(kind, style) : `${CLIP}\n${FUNCS}\n${LIGHT_GLSL}\n${CREASE_GLSL}\n${GRADE_GLSL}\n${POLISH_GLSL}
 void main() { if (cut(vRest)) discard; if (uPass > 0.5) { gl_FragColor = vec4(1.0); return; } if (uKind == 1 && uBrow[0].z > 0.0 && vRest.z > -0.03 && vRest.y > 1.462 && vRest.y < 1.528 && abs(vRest.x) < 0.078) discard;      // no hair cap behind the corner of an eye
-  if (uKind == 11 && uStyle == 4 && vLock.x > 0.5 && vLock.x < 1.5 && !gl_FrontFacing) { gl_FragColor = vec4(toL(mix(toS(cTop) * vec3(0.66, 0.71, 0.80), toS(cMain) * 0.7, (1.0 - step(0.013, vLock.y)) * step(0.60, fract(vUv2.x * 2.0)))), 1.0);
+  if (uKind == 11 && uStyle == 4 && vLock.x > 0.5 && vLock.x < 1.5 && vLock.y < 0.10 && !gl_FrontFacing) { gl_FragColor = vec4(toL(mix(toS(cTop) * vec3(0.66, 0.71, 0.80), toS(cMain) * 0.7, (1.0 - step(0.013, vLock.y)) * step(0.60, fract(vUv2.x * 2.0)))), 1.0);
   #include <colorspace_fragment>
-    return; }      // lining in shadow, red at the edge
+    return; }      // lining in shadow, red at the edge. Only near the opening: further up the two sides of a bent sleeve may cross, there the inside is painted like the outside
   if (uKind == 7 && !gl_FrontFacing && vRest.y > 1.46 && vRest.y < 1.53) { gl_FragColor = vec4(toL(vRest.y < 1.500 ? vec3(0.93, 0.89, 0.93) : toS(cSkin) * vec3(0.93, 0.84, 0.86)), 1.0);
   #include <colorspace_fragment>
     return; }      // through the corner of an eye one looks into the head: more white of the eye
