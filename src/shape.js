@@ -84,6 +84,8 @@ export function features(p, s, lash = false) {
   const L = s?.look; if (!L || p.z < 0) return p;
   if (L.mouth) { const [dy, wide, up, , smirk = 0] = L.mouth, e = (p.x / 0.036) ** 2 + ((p.y - MOUTH) / 0.0155) ** 2, f = Math.exp(-e * e); p.y += f * (dy + up * Math.min(1.5, (p.x / 0.0145) ** 2) + smirk * Math.max(-0.8, Math.min(1.4, p.x / 0.0145))); p.x *= 1 + (wide - 1) * f; }
   if (L.nose) { const e = (p.x / 0.018) ** 2 + ((p.y - NOSE) / 0.012) ** 2; p.y += L.nose[0] * Math.exp(-e * e); }
-  if (L.corner) { const u = Math.abs(p.x) - 0.0454, v = (p.y - EYE) / (p.y > EYE ? 0.030 : 0.016), f = (lash ? sm(0.002, 0.013, u) : sm(0.009, 0.024, u)) * (1 - sm(0.026, 0.060, u)) * Math.exp(-(v ** 4)); p.x += Math.sign(p.x) * L.corner * f; if (lash) p.z += 0.30 * L.corner * f + 0.0012; }
+  // the opening of the lids ends at the last lash, not further out (it showed a second white corner there)
+  if (L.close && !lash && p.z > 0.02) { const u = Math.abs(p.x) - 0.0690, t = Math.abs(p.y - 1.4915) / (p.y > 1.4915 ? 0.0135 : 0.0165); p.x -= Math.sign(p.x) * L.close * (u > 0 ? 1 - sm(0, 0.011, u) : Math.exp(-((u / 0.0105) ** 2))) * Math.exp(-(t ** 3)); }
+  if (L.corner) { const u = Math.abs(p.x) - 0.0454, v = (p.y - EYE) / (p.y > EYE ? 0.030 : 0.016), f = (lash ? sm(0.002, 0.013, u) : sm(0.009, 0.024, u)) * (1 - sm(0.026, 0.060, u)) * Math.exp(-(v ** 4)); p.x += Math.sign(p.x) * L.corner * f; if (lash) { p.z += 0.30 * L.corner * f + 0.0012; if (L.close) p.x += Math.sign(p.x) * L.close * sm(0.006, 0.0165, u) * (1 - sm(1.505, 1.511, p.y)); } }
   return p;
 }

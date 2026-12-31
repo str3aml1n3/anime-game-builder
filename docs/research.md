@@ -136,3 +136,6 @@ No new search. Read off Dona's drawing: two thin white turns of cord just above 
 
 ### 2026-12-31, layers of clothes
 Everybody who layers clothes leaves out what is covered instead of fighting over depth: [CharacterClippingProtector](https://github.com/Hines94/CharacterClippingProtector) hides areas per garment, [a pull request in shooter-mmo](https://github.com/DrottPoker/shooter-mmo/pull/287) the faces of a garment under the one over it, [Hiding faces below mesh](https://discourse.threejs.org/t/learning-three-js-hiding-faces-below-mesh-weight-masking-modifiers/47835) the same for three.js. We do it by height, side and back in the shader (`uHide`), own code. Nothing usable on X.
+
+### 2026-12-31, outer corner of the eye
+Read off Viv's drawing: the white is about half an iris wide outside the iris and ends at the last lash, its corners a cool grey. [Opening shape and lid mass in squash](https://github.com/nrc4867/squash/pull/19) treats opening and lash as one shape for the same reason. Nothing usable on X, no code taken.
