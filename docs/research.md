@@ -139,3 +139,6 @@ Everybody who layers clothes leaves out what is covered instead of fighting over
 
 ### 2026-12-31, outer corner of the eye
 Read off Viv's drawing: the white is about half an iris wide outside the iris and ends at the last lash, its corners a cool grey. [Opening shape and lid mass in squash](https://github.com/nrc4867/squash/pull/19) treats opening and lash as one shape for the same reason. Nothing usable on X, no code taken.
+
+### 2026-12-31, light on the hair
+Read off the drawings: Minie has a few rounded white drops in a loose group on each side of the parting, Dona one broad blue-grey belt whose strands end in slanted tips. Same split elsewhere: a painted ring fixed to the head ([Unity Toon Shader, Angel Ring](https://docs.unity3d.com/Packages/com.unity.toonshader@0.13/manual/AngelRing.html)) or a shape cut per strand ([illustration-like hair highlight for Godot](https://godotshaders.com/shader/procedural-illustration-esque-hair-highlight-shader/)); on X mostly tools for sale and Blender nodes ([HairFlow-NPR](https://x.com/dextune/status/2133827102910845292)). Only search results looked at, no code taken.

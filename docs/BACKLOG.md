@@ -44,8 +44,10 @@ The next open item is the next thing to do. Requests from the user go in here at
 31. [x] Viv until she is picture perfect (user, 2026-12-30): lashes, lids, brows, iris, glasses, parting, locks, bun, hanging jacket front, lapels, skirt, her own pose with the folder, one-sided smile, hand lying on the hip, settings kept on reload. Second round: head tipped and hip out further, folds in the white top, bolder smile, front edge of the jacket. Third round (2026-12-30): white top spans the bust, bust line lower, lapels run clean to the hem, folds at the elbow, calm shadows on neck and chest. Fourth round (2026-12-30): fingers hooked over the folder's edge, collar behind narrow and flat. Fifth round (2026-12-31): lapel notch higher with a sharp tip, straight outer edge, the hip hand below the jacket's hem. Sixth round (2026-12-31): eyes as wide as drawn, closed by the last lash (a second pale corner stood out behind it), softer white
 40. [x] Dona's hair ties (2026-12-31): the white one at the end of the tail is a real cord instead of paint, the teal one behind her ear gathered cloth instead of a hard ring; hair at her nape without scraps
 45. [x] Mira with a jacket: the gold clasps of her braces and the stars of her belt showed through its hem, its cuff through the glove, the cardigan sank into every pleated or long skirt, a loose shirt stuck out behind under it (2026-12-31)
-46. [ ] Hair light: Minie's belt of light breaks into short white dashes, Dona's into blocks
-47. [ ] Viv: small dark dashes beside the corners of the mouth in a smile
+46. [x] Hair light: Minie's belt of light broke into short white dashes, Dona's into blocks (2026-12-31)
+47. [x] Viv: small dark dashes beside the corners of the mouth in a smile (2026-12-31)
+48. [ ] Viv at 3/4 from her left (yaw -0.8): a small nick in the far cheek's outline beside the mouth
+49. [ ] Shadow of hanging hair on the chest ends in ragged scraps (Viv, from the front)
 32. [x] Viv's blazer hangs more naturally, neural cloth on by default (user, 2026-12-30)
 34. [x] Loading (user, 2026-12-30): says who is loading, with a bar and what is being done; no standstill, half the time; the same when switching characters
 35. [x] The Librarian becomes Celeste, as in the game (user, 2026-12-30): updo with a pencil through the bun, round gold glasses, key on a cord, open cardigan, long pencil skirt
