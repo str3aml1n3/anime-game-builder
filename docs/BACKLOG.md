@@ -48,8 +48,10 @@ The next open item is the next thing to do. Requests from the user go in here at
 47. [x] Viv: small dark dashes beside the corners of the mouth in a smile (2026-12-31)
 48. [x] Viv at 3/4 from her left (yaw -0.8): a small nick in the far cheek's outline beside the mouth; Dona's chin had no line against the neck (2026-12-31)
 49. [x] Shadow of hanging hair on the chest ended in ragged scraps (Viv, from the front) (2026-12-31)
-50. [ ] Celeste's collar from the side and behind: beige and white patches where collar, cardigan and nape meet
-51. [ ] Dona's shirt: a few light specks at the armpits
+50. [x] Celeste's collar from the side and behind: it sank into shirt and cardigan, its edge broke into dashes (2026-12-31)
+51. [x] Dona's shirt: light specks at the armpits, and a grey belt of light down its side (2026-12-31)
+52. [ ] Minie: the shadow's edge on the neck inside the hood is ragged, a few dots at the hoodie's armpits
+53. [ ] Mizuha from behind in a run: the wave pattern on her left sleeve is drawn out into streaks, its edge is torn
 32. [x] Viv's blazer hangs more naturally, neural cloth on by default (user, 2026-12-30)
 34. [x] Loading (user, 2026-12-30): says who is loading, with a bar and what is being done; no standstill, half the time; the same when switching characters
 35. [x] The Librarian becomes Celeste, as in the game (user, 2026-12-30): updo with a pencil through the bun, round gold glasses, key on a cord, open cardigan, long pencil skirt
