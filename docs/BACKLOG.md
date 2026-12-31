@@ -64,6 +64,7 @@ The next open item is the next thing to do. Requests from the user go in here at
 63. [ ] Celeste's cardigan: a small step in the hem behind on her right (yaw 3.1)
 64. [x] Torso (user, 2026-12-31, two screenshots): notches above the belt, no S shape, belly or seat from the side ("a fat cylinder")
 65. [x] Slider for butt size (user, 2026-12-31): Body, `seat`
+66. [x] "Surprise me" picks a net now and then, only where it shows (user, 2026-12-31)
 32. [x] Viv's blazer hangs more naturally, neural cloth on by default (user, 2026-12-30)
 34. [x] Loading (user, 2026-12-30): says who is loading, with a bar and what is being done; no standstill, half the time; the same when switching characters
 35. [x] The Librarian becomes Celeste, as in the game (user, 2026-12-30): updo with a pencil through the bun, round gold glasses, key on a cord, open cardigan, long pencil skirt
