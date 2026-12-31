@@ -148,3 +148,6 @@ Pushing the outline shell back in depth on the face is common practice: [UnityUR
 
 ### 2026-12-31, rim of light on slow curves
 A rim worked out from the angle to the viewer gets as wide as the surface is flat. The usual ways out are a threshold and a mask per material ([Unity Toon Shader, Rimlight](https://docs.unity3d.com/Packages/com.unity.toonshader@0.14/manual/Rimlight.html), [AdultLink/Rimlight](https://github.com/AdultLink/Rimlight)) or a rim read from the depth picture, which costs a second pass. We took a higher threshold for loose tops. Only search results looked at; [on X](https://x.com/LezTusi/status/1660670300223320064) somebody varies the width by the side the light comes from, as ours does. No code taken.
+
+### 2026-12-31, patterns on a sleeve that changes its shape
+A print laid out for one pose shears in another; the usual answers are flat pattern pieces as texture layout (Marvelous Designer) or two layouts blended over each other ([Pixar, Blended UVs](https://graphics.pixar.com/library/BlendedUVs/paper.pdf)). Ours is drawn by a formula, so its layout itself follows how level the forearm is, slowly. Only search results looked at; X and GitHub had nothing on it.
