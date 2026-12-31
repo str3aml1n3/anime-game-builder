@@ -241,3 +241,5 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - Under Mira's own top the bare waist is smoothed as well (`smoothWaist()`) and gets `trunk()` with every bottom but the skirt: the seams modelled in for her belt were notches above any other waistband. Trousers and shorts are cut from the smoothed body too, and `belt` belongs in every list that names `trousers`.
 - Shorts are settled on the skin near the hem only: higher up the ends of the leg meshes pushed a corner into the seat. The seat takes no thrown shadow (`clearOf()`, kind 10), the elbow left a round stain there.
 - Always look at a body change at yaw 1.57 with a cropped top and trousers, seat 0.4, 1 and 1.8.
+- The neck below rest height 1.40 is asked for its shadow 5 cm nearer to the light (`clearAt()`), so locks hanging beside it throw no torn fingers there; the jaw's shadow stays.
+- Zip jacket over an untucked top: `settle()` with the top's own grid (end of `reshape()`) lays the jacket round the flaring hem.
