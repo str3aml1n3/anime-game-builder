@@ -28,10 +28,10 @@ vec3 castTop(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
   if (uStyle == 6) {                             // knitted V-neck over a white shirt
     vec3 s = cel(wh, n, 0.42), sd = wh * vec3(0.72, 0.76, 0.82);
     if (lk.x > 1.5) return toL(mix(mix(cel(wh, n, 0.35), mix(b, wh, 0.35), band(e, 0.500, 0.520)), vec3(0.22, 0.24, 0.24), max(band(e, 0.574, 0.70), band(e, 0.30, 0.66) * (1.0 - step(0.0118, uv.x) * step(uv.x, 0.9782)))));
-    if (lk.x > 0.5) { float c = (uEnd - armT(r)) * 0.4393; line = band(c, 0.0270, 0.0284) + 0.5 * step(c, 0.027) * step(0.66, fract(uv.x * 70.0)); return toL(mix(mix(col, d, line), ink, 1.0 - smoothstep(0.0012, 0.0018, c))); }
+    if (lk.x > 0.5) { float c = (uEnd - armT(r)) * 0.4393; line = band(c, 0.0270, 0.0284) + 0.5 * step(c, 0.027) * ribbed(r, 1.0, 28.0); return toL(mix(mix(col, d, line), ink, 1.0 - smoothstep(0.0012, 0.0018, c))); }
     float v = (ax - max(0.0, y - 1.262) * 0.62) * 0.85, open = f * step(1.262, y) * (1.0 - smoothstep(-0.0005, 0.0005, v)); float k = max(max(v, (1.262 - y) * 0.85), 0.0);
     float ribs = f * (1.0 - step(0.0105, k)) * step(1.24, y) * (1.0 - open), hem = 1.0 - step(0.034, up);
-    line = max(0.55 * hem * step(0.66, fract(uv.x * 100.0)), band(up, 0.034, 0.0355)); line = max(line, ribs * step(0.66, fract(y * 190.0)) * 0.5); line = max(line, f * band(k, 0.0105, 0.0118) * step(1.24, y));
+    line = max(0.55 * hem * ribbed(r, 0.0, 83.0), band(up, 0.034, 0.0355)); line = max(line, ribs * step(0.66, fract(y * 190.0)) * 0.5); line = max(line, f * band(k, 0.0105, 0.0118) * step(1.24, y));
     line = max(line, 0.45 * tor * (1.0 - hem) * (1.0 - ribs) * band(abs(fract(ax / 0.030) - 0.5) * 0.030, 0.0000, 0.0006) * step(ax, 0.10));      // the knit's long ribs
     col = mix(mix(col, d, line), ink, 0.75 * f * (1.0 - open) * (1.0 - smoothstep(0.0009, 0.0014, k)) * step(1.255, y)); col = mix(col, mix(s, sd, step(ax, 0.0012) + band(ax, 0.0105, 0.0116)), open); { float bare = open * edge(ax * 1.05 - max(0.0, y - 1.295) * 0.62); col = mix(col, toS(cSkin), bare); gBare = bare; }      // the top buttons are open
     return toL(mix(col, ink, 1.0 - smoothstep(0.0012, 0.0018, up))); }
@@ -40,7 +40,7 @@ vec3 castTop(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
     return toL(mix(mix(col, mix(d, ink, 0.4), line), ink, 1.0 - smoothstep(0.0012, 0.0018, abs(h)))); }
   if (uStyle == 11) {                            // open cardigan: ribs run along the band, up the hem and the cuffs
     if (lk.x > 1.5) { float k = lk.y * 12.0; return toL(mix(mix(cel(b, n, 0.42), d, max(band(k, 1.9, 2.05) * 0.6, band(k, 4.6, 12.0))), ink, band(k, 3.85, 4.6))); }
-    float cuff = step(0.5, lk.x), h = cuff > 0.5 ? (uEnd - armT(r)) * 0.4393 : up, rib = 1.0 - step(0.036, h); line = max(band(h, 0.0360, 0.0376), 0.75 * rib * step(0.66, fract(uv.x * (cuff > 0.5 ? 64.0 : 100.0))));
+    float cuff = step(0.5, lk.x), h = cuff > 0.5 ? (uEnd - armT(r)) * 0.4393 : up, rib = 1.0 - step(0.036, h); line = max(band(h, 0.0360, 0.0376), 0.75 * rib * ribbed(r, cuff, cuff > 0.5 ? 26.0 : 83.0));
     return toL(mix(mix(col, d, line), ink, 1.0 - smoothstep(0.0012, 0.0018, cuff > 0.5 ? h : min(up, y > 1.30 ? e : 1.0)))); }
   if (uStyle == 8 && lk.x > 1.5) { float k = lk.y * 12.0, wide = 0.0050 + max(0.0, 0.084 * clamp((y - 1.110) / 0.147, 0.0, 1.0) - 0.0035); /* as in wide() of tops.js: the line keeps 1.5 mm where the band gets narrow */ vec3 c2 = cel(mix(b, vec3(1.0), 0.13), n, 0.45); return toL(mix(c2, ink, band(k, min(3.80, 4.0 - (r.z > 0.0 ? 0.0055 : 0.0025) / wide), 6.5) * (r.z > 0.0 ? smoothstep(1.060, 1.100, y) : 1.0))); }      // collar and lapels, laid on in tops.js
   // blazer: lapels along the open front, collar, pockets, seams, cuff buttons
