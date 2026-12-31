@@ -235,3 +235,9 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - Ribs: `ribbed()` in paint.js, by the pixel's place; never by `uv`, whose corners were taken before the cloth was evened out.
 - With gloves on, `uHide.x` of the top is set twice in `dress`: the later line (`if (t0)`) wins; 1.6 = hide the whole sleeve of the shirt under a jacket.
 - A shirt's collar under a jacket is sorted by `uClip.w` (`place()` in paint.js): -0.024 = points over the jacket, back inside it (blazer, haori); -0.034 = over it all the way round (cardigan, no collar of its own), and only the leaf's upper side, or the underside looks out below it.
+
+## Outline from the side (user, 2026-12-31: "looks like a fat cylinder")
+- `figure()` (shape.js) moves back and front of the trunk per height (`BACK`, `FRONT`: small of the back, belly, seat with a fold over the thigh) and turns the normals along; `seat` (Butt size, 0.4 to 1.8, 1 = as drawn; hidden with `plainOnly`) adds to it. It runs in `reshape()` after `trunk()` / `bodyShape()`, for everybody. A new garment cut from the body needs a line in `HANGS` (cloth that hangs over the hollow of the back) or `TIGHT` (stretched from the seat down to that height). Skirts on bones follow by themselves (`follow()`).
+- Under Mira's own top the bare waist is smoothed as well (`smoothWaist()`) and gets `trunk()` with every bottom but the skirt: the seams modelled in for her belt were notches above any other waistband. Trousers and shorts are cut from the smoothed body too, and `belt` belongs in every list that names `trousers`.
+- Shorts are settled on the skin near the hem only: higher up the ends of the leg meshes pushed a corner into the seat. The seat takes no thrown shadow (`clearOf()`, kind 10), the elbow left a round stain there.
+- Always look at a body change at yaw 1.57 with a cropped top and trousers, seat 0.4, 1 and 1.8.
