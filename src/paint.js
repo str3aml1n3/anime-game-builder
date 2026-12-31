@@ -391,7 +391,7 @@ const VERT_MAIN = /* glsl */`
   vec4 mv = modelViewMatrix * vec4(transformed, 1.0); vec3 vn = normalize(normalMatrix * objectNormal);
   vRest = aRest; vRestN = aRestN; vArm = aArm; vUv2 = uv; vLock = aLock; vN = normalize((modelMatrix * vec4(objectNormal, 0.0)).xyz); vView = mv.xyz; vPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`;
 const CLIP = /* glsl */`uniform vec4 uClip; uniform vec4 uHide; uniform int uCap; // hide rest heights outside uClip.xy; an "up" hairstyle trims the cap at the nape
-  bool worn(vec3 r) { return vArm > (uHide.x > 0.0 ? 0.12 : 0.5) ? dot(vec2(abs(r.x), r.y) - vec2(0.126, 1.316), vec2(0.186, -0.398)) / 0.193 < uHide.x : r.y > uHide.y && r.y < uHide.z && abs(r.x) >= uHide.w && (uHide.w < 0.1 || r.z < -0.035); }      // skin inside sleeves and closed tops
+  bool worn(vec3 r) { float t = dot(vec2(abs(r.x), r.y) - vec2(0.126, 1.316), vec2(0.186, -0.398)) / 0.193; return vArm > (uHide.x > 0.0 ? 0.12 : 0.5) ? (uHide.x > 1.5 ? t > uHide.x - 2.0 : t < uHide.x) : r.y > uHide.y && r.y < uHide.z && (uHide.w < 0.0 ? abs(r.x) >= -uHide.w || r.z < 0.0 : abs(r.x) >= uHide.w && (uHide.w < 0.1 || r.z < -0.035)); }      // skin inside sleeves and closed tops
   ${SOLE_GLSL}      // uClip.x = -5: the leg ends on the sole of a heeled shoe
   bool cut(vec3 r) { return worn(r) || (r.y < uClip.x && vArm < 0.5) || (uClip.x == -5.0 && r.y < topOf(r.z)) || r.y > uClip.y || (uCap == 2 && r.y < 1.405) || (uCap == 1 && r.y < 1.424 + 0.022 * smoothstep(0.02, 0.10, abs(r.x)) + 0.045 * smoothstep(0.070, 0.105, abs(r.x)) * smoothstep(-0.05, -0.02, r.z)); }`;
 

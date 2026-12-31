@@ -133,3 +133,6 @@ Two searches (outlines on collars, blazers from behind on X) gave little that ap
 
 ### 2026-12-31, hair ties
 No new search. Read off Dona's drawing: two thin white turns of cord just above the shirt's hem, pinching the tail, and a puffed teal scrunchie behind the ear. Own code (`cord()`, `scrunchie()` in hair.js).
+
+### 2026-12-31, layers of clothes
+Everybody who layers clothes leaves out what is covered instead of fighting over depth: [CharacterClippingProtector](https://github.com/Hines94/CharacterClippingProtector) hides areas per garment, [a pull request in shooter-mmo](https://github.com/DrottPoker/shooter-mmo/pull/287) the faces of a garment under the one over it, [Hiding faces below mesh](https://discourse.threejs.org/t/learning-three-js-hiding-faces-below-mesh-weight-masking-modifiers/47835) the same for three.js. We do it by height, side and back in the shader (`uHide`), own code. Nothing usable on X.
