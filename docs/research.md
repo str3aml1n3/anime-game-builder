@@ -157,3 +157,7 @@ How others keep fine procedural patterns calm: fade them out before one thread i
 
 ### 2026-12-31, long tops on a seated figure
 [Skirts and coat tails tearing in a squat](https://www.getly.store/store/3dsuperstaff-mv3co0xx/posts/skirts-and-coat-tails-tearing-in-a-squat-how-auto-rig-weights-handle-loose-clothing) names the same cause: automatic weights bind a hanging hem to the thighs. Two layers of cloth that cross are usually kept apart in the solver ([bloodshot, thin layers](https://github.com/anomalyco/bloodshot/pull/353)); without one we keep their order when pushing them off the hips. Only search results looked at, no code taken
+
+### 2026-12-31, hair that flies up when she sits down
+- VRM springs have a setting for this, `center`: the points are kept relative to a chosen node, so moving that node does not swing the hair ([UniVRM: center](https://vrm.dev/univrm1/vrm1_tutorial/springbone/center/), [tip on X](https://x.com/m_sigepon/status/1260541960181280770), [specification](https://github.com/vrm-c/vrm-specification/blob/master/specification/VRMC_springBone-1.0/README.md)). All or nothing, it would also take the bounce out of a run and the lift out of a jump.
+- Here instead (own code): every point goes along with the root for 85 % of its way, only up to 0.9 m/s and evened out over 0.07 s. Slow sinking no longer lifts the hair, quick movement still does.

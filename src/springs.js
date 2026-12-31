@@ -1,10 +1,11 @@
 // Spring bones, the way VRM does them: each joint's tail is a verlet point pulled by inertia, its rest direction and
 // gravity (keep drag near 2 * sqrt(stiff): each link feeds the next, so an under-damped chain whips itself apart), kept at its length and pushed out of spheres/capsules; the bone then turns to point at it.
 import * as THREE from 'three';
-const a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), q = new THREE.Quaternion(), pq = new THREE.Quaternion(), hold = new THREE.Vector3(), seg = new THREE.Vector3(), hit = new THREE.Vector3(), half = new THREE.Vector3(), root = new THREE.Matrix4();
+const a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), q = new THREE.Quaternion(), pq = new THREE.Quaternion(), hold = new THREE.Vector3(), seg = new THREE.Vector3(), hit = new THREE.Vector3(), half = new THREE.Vector3(), root = new THREE.Matrix4(), carry = new THREE.Vector3();
 
 const KIN = 60;      // pull towards the neighbours
 const STAND = 0.55;      // how far a link may stand off (cosine): the rest is left to the shader, which keeps every point outside her
+const CARRY = 0.85, SLOW = 0.9;      // hair goes along with her head for this share of the way, up to so many m/s: sitting down is a slow sinking, the drag of the still air lifted every lock level. A jump is faster and still throws it up
 export class Springs {
   constructor() { this.chains = []; this.colliders = []; this.outline = null; this.scale = 1; this.wind = 0; this.softness = 1; }
   clear(tag) { this.chains = this.chains.filter((c) => c.tag !== tag); }
@@ -12,7 +13,7 @@ export class Springs {
   add(bones, { stiff = 60, drag = 3.2, gravity = 2.5, radius = 0.014, tag = '', collide = true } = {}) {
     this.chains.push({ tag, stiff, drag, gravity, radius, collide, links: bones.slice(0, -1).map((bone, i) => ({ bone, axis: bones[i + 1].position.clone().normalize(), len: bones[i + 1].position.length(), tail: null, vel: new THREE.Vector3() })) });
   }
-  reset() { for (const c of this.chains) for (const l of c.links) { l.tail = null; l.lay = 0; l.vel.set(0, 0, 0); l.bone.quaternion.identity(); } }
+  reset() { for (const c of this.chains) { c.known = false; for (const l of c.links) { l.tail = null; l.lay = 0; l.vel.set(0, 0, 0); l.bone.quaternion.identity(); } } }
   // locks that start side by side keep together: one that caught on an arm is drawn back to where its neighbours are
   gather() {
     for (const c of this.chains) { if (c.near) continue; const at = (x) => { const b = x.links[0].bone; return b.getWorldPosition(new THREE.Vector3()).divideScalar(this.scale); }; c.near = []; if (!c.collide || !c.tag || !c.links.length) continue; const p = at(c); for (const o of this.chains) if (o !== c && o.tag === c.tag && o.collide && o.links.length && at(o).distanceTo(p) < 0.045) c.near.push(o); }
@@ -24,12 +25,15 @@ export class Springs {
     this.gather(); for (const c of this.chains) {
       c.links[0]?.bone.parent.updateWorldMatrix(true, false);
       let bent = 0; if (c.links[0]) root.copy(c.links[0].bone.parent.matrixWorld);
+      const at = (c.at ||= new THREE.Vector3()), go = (c.go ||= new THREE.Vector3()), first = !c.known; d.setFromMatrixPosition(root);
+      if (dt > 0) { b.subVectors(d, at).divideScalar(dt); if (first || b.length() > 8 * this.scale) go.set(0, 0, 0); else go.lerp(b, 1 - Math.exp(-dt / 0.07)); at.copy(d); c.known = true; }      // evened out over 0.07 s: the quick bounce of a run still reaches the hair
+      carry.copy(go).clampLength(0, SLOW * this.scale).multiplyScalar(CARRY * h);
       for (const l of c.links) {
         l.bone.quaternion.identity(); l.bone.updateWorldMatrix(false, false); const m = l.bone.matrixWorld; a.setFromMatrixPosition(m); const scale = m.getMaxScaleOnAxis(), len = l.len * scale;
         hold.copy(l.axis).transformDirection(m); if (bent > 0.01) hold.lerp(d.copy(l.axis).transformDirection(root), 0.85 * bent).normalize(); if (this.upright && c.tag === 'locks' && l !== c.links[0]) hold.lerp(d.copy(l.axis).transformDirection(this.upright), 0.65).normalize(); hold.multiplyScalar(len).add(a);      // pushed aside by a shoulder it hangs down again below it, a bend must not carry on as a straight rod
         if (!l.tail || l.tail.distanceTo(hold) > len * 4 + 0.4) { l.tail = hold.clone(); l.vel.set(0, 0, 0); }
         for (let i = 0; i < n; i++) {
-          l.vel.addScaledVector(d.subVectors(hold, l.tail), c.stiff / this.softness * h); if (l.kin) l.vel.addScaledVector(d.subVectors(hold, l.tail).add(l.kin), KIN * h); l.vel.y -= c.gravity * h; l.vel.x += this.wind * h * (0.6 + Math.sin(time * 1.7 + a.y * 9) + 0.5 * Math.sin(time * 4.1 + a.x * 7)); l.vel.multiplyScalar(Math.exp(-c.drag * h)); b.copy(l.tail).addScaledVector(l.vel, h);
+          l.tail.add(carry); l.vel.addScaledVector(d.subVectors(hold, l.tail), c.stiff / this.softness * h); if (l.kin) l.vel.addScaledVector(d.subVectors(hold, l.tail).add(l.kin), KIN * h); l.vel.y -= c.gravity * h; l.vel.x += this.wind * h * (0.6 + Math.sin(time * 1.7 + a.y * 9) + 0.5 * Math.sin(time * 4.1 + a.x * 7)); l.vel.multiplyScalar(Math.exp(-c.drag * h)); b.copy(l.tail).addScaledVector(l.vel, h);
           d.subVectors(b, a).setLength(len); b.copy(a).add(d);
           if (c.collide) for (const s of world) { let p = s.a; if (s.b) { seg.subVectors(s.b, s.a); const t = Math.max(0, Math.min(1, d.subVectors(b, s.a).dot(seg) / Math.max(1e-9, seg.lengthSq()))); p = seg.multiplyScalar(t).add(s.a); } d.subVectors(b, p); const r = s.r + c.radius * scale, k = d.length(); if (k < r) { b.copy(p).addScaledVector(d.normalize(), r); d.subVectors(b, a).setLength(len); b.copy(a).add(d); } }
           let touch = false; if (c.collide && this.outline) for (let r = 0; r < 3; r++) {      // her outline: the tip, then the middle of the link, back to its length, again
