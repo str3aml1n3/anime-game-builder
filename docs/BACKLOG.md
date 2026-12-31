@@ -58,9 +58,9 @@ The next open item is the next thing to do. Requests from the user go in here at
 57. [x] Sitting in a hoodie or basketball shirt over trousers: the hem folded through itself at the hips, a ball of cloth stood out behind the arm (2026-12-31)
 58. [x] Sitting down: Mizuha's short hair and braid fly up almost level for half a second, too light
 59. [x] Ribs at hems and cuffs are drawn straight; long sleeves end in a real round cuff (it was a lopsided funnel), no sleeve comes through a glove (2026-12-31)
-60. [ ] Minie: a small square notch in the shadow on her neck at 3/4
+60. [x] Minie: a small square notch in the shadow on her neck at 3/4
 61. [ ] Petya: a stripe of shade on her back beside the side trim; Sonya: the white shirt under her knit has knit threads
-62. [ ] Untucked shirt under the short jacket: it comes through the jacket's ribbed hem at the side as a white arch (Mira, top shirt, jacket, 3/4)
+62. [x] Untucked shirt under the short jacket: it comes through the jacket's ribbed hem at the side as a white arch (Mira, top shirt, jacket, 3/4)
 63. [ ] Celeste's cardigan: a small step in the hem behind on her right (yaw 3.1)
 64. [x] Torso (user, 2026-12-31, two screenshots): notches above the belt, no S shape, belly or seat from the side ("a fat cylinder")
 65. [x] Slider for butt size (user, 2026-12-31): Body, `seat`
