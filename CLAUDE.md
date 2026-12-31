@@ -215,3 +215,8 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 ## Paid and shared services
 - Meshy was declined by the user: don't spend its credits. If a Colab runtime is used, always stop it when done or on failure.
 - Artifact: `python3 tools/artifact.py /tmp/site` makes the copy to host (model as .json parts; the emulator answered 415 for .glb).
+
+## Layers (2026-12-31)
+- What a garment covers is left out by `uHide`, the same rule in `worn()` (paint.js) and `hid()` (exporter.js): `w` below 0 = everything behind (z < 0) and everything further out than `-w`; `x` above 1.5 = the arm **beyond** `x - 2` (a sleeve ends inside the glove's rim, `GLOVE` in model.js). Look at every new cuff with Mira's gloves.
+- The cardigan is the only jacket longer than a waistband: `overSkirt()` (fit.js) pushes it out over any skirt on bones, `covered()` (model.js) leaves out the skirt inside it, at a height read off the finished skirt (rest heights are wrong for a long one). A new long jacket needs both. Look at jackets with skirt, long skirt and an untucked shirt from behind, on Mira **and** Celeste.
+- `jacketCut` is part of the key of `reshape()`.
