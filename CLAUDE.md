@@ -57,7 +57,7 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - Light on built hair (`uKind == 4` in paint.js) by `look.ink`: above 0.9 fine streaks, 0.8 to 0.9 one broad belt with slanted tips (Dona), 0.5 to 0.8 eight single drops round the parting that lean along the strands (Minie), else the plain belt.
 - The face's outline mesh lies only 4 mm deeper at jaw and chin (everybody) and on the cheeks (`tone`); nose, brow and whatever looks at the viewer are pushed 18 mm back, or the line pricks through as dark dashes.
 - `mouth[1]` (wide) in `features()`: the cheek beside a widened mouth gives way over 36 mm; squeezed into a few it folded, a nick in the far cheek's line at 3/4.
-- Shadows on throat and chest are evened out over 13 mm (`px` in `clearAt()`), on the face over 6.
+- Shadows on neck, throat and chest are evened out over 13 mm (`px` in `clearAt()`), on the face over 6.
 - `look.thin` (0 to 1, with `tone`) = fine brown outlines instead of heavy black ones (Petya). Light hair under `tone` gets its light belt, strands and dark parting from the `fair` lines in paint.js; take the hair colour from pixels of the drawing, by eye it came out far too dark.
 - Rolled curls (`roll()` in `sonyaSides()`, castHair2.js): the band comes down in front and winds round its own `core`; the tube is turned (`turn`) so that both the band and its opening show. Facing the viewer straight on it looked like a noodle.
 - `big` hoodie: a small soft ball of cloth (`gusset` in tops.js) fills each armpit; daylight showed above the place where sleeve and side touch. Lowering the pit instead drew a crease across the chest.
@@ -99,6 +99,7 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 ## Mizuha's pieces (all are general options)
 - `haori` (jacket) and `kimono` (top, only under the haori) in tops.js, sleeves and sash (`obi()`) in robe.js, paint in `kimonoTop()` (castPaint.js). The wave pattern uses rest coordinates; ring spacing times a whole number must equal the way round her, or the back shows a step.
 - Haori sleeves: `slant` in `CUTS_` (robe.js) carries the opening inwards as it hangs, with a small one the bag ends in a long point under the hand; `round` softens the corner.
+- Haori sleeve on a raised arm: the slanted cut ends the bag in a torn point at the elbow. `fract(uRobe)` (0.46) times aHang takes the slant out again the more level the arm (`hang()` in paint.js, the same in `base()` of neural.js). The waves on it are laid out for the angle of the forearm (`uLevels`, set slowly in `hang()` of model.js; `sleeved()` in castPaint.js), by rest coordinates they were streaks; the exporter sets it back to rest.
 - Below the sash the kimono is painted as the skirt's waistband (castPaint.js), or a white strip shows between the two.
 - A skirt that is longer behind must be placed by its height after the drop (`place()` in hakama.js), or the white one under it comes through.
 - `andon` = the shrine skirt with fine pleats, knee-long, longer behind (`FINE` in hakama.js). `tabi` = socks with a split toe.

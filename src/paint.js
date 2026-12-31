@@ -17,7 +17,7 @@ export const shared = { ...polish,                      // one set of uniforms f
   cHair: { value: c('#7a48b0') }, cHairTip: { value: c('#7a48b0') }, cEye: { value: c('#9a5fc4') }, cSkin: { value: c('#ffe6dc') },
   cMain: { value: c('#4c1f8f') }, cCord: { value: c('#eef1f5') }, cLead: { value: c('#2b2a30') }, cWood: { value: c('#ecc9a0') }, cPencil: { value: c('#f0a030') }, cSteel: { value: c('#c9cbd2') }, cRubber: { value: c('#e88f9d') }, cSecond: { value: c('#ffffff') }, cGold: { value: c('#e8b647') }, cTop: { value: c('#f7f7fb') }, cLeg: { value: c('#4c1f8f') }, cShoe: { value: c('#4c1f8f') }, cBottom: { value: c('#6a38c4') }, cJacket: { value: c('#3a4560') }, cBelt: { value: c('#5a3a28') }, cNail: { value: c('#b3171c') }, uNails: { value: 0 }, cGlass: { value: c('#22232b') }, cLips: { value: c('#d9827f') }, uLips: { value: 0 }, uRosy: { value: 0 }, uMole: { value: 0 }, uPattern: { value: 0 }, uWrist: { value: 0 }, uNet: { value: 0 }, uMesh: { value: 1 }, cNet: { value: c('#1d1922') }, uPlain: { value: 0 }, uTip: { value: new THREE.Vector2(0.85, 1.42) },
   uSeat: { value: 0 }, uHole: { value: Array.from({ length: 24 }, () => new THREE.Vector3(0, 9, 0)) }, uHemY: { value: 0.9 }, uEnd: { value: 1 }, uTop: { value: 0 }, uLeg: { value: 0 }, uBottom: { value: 0 }, uGlove: { value: 1 }, uShoe: { value: 0 }, uSock: { value: 0 }, cStrap: { value: c('#c80f16') }, uSlit: { value: 0 }, uTorso: { value: null }, uFrom: { value: [0, 1, 2].map(() => new THREE.Matrix4()) }, uBack: { value: [0, 1, 2].map(() => new THREE.Matrix4()) }, uCapsA: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -9, 0, 0.01)) }, uCapsB: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -9, 0, 0.01)) }, uSoft: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uLook: { value: new THREE.Vector2() }, uIris: { value: 1 }, uBlush: { value: 0 }, uKeep: { value: new THREE.Vector4(1, 1, 1, 1) }, uFringe: { value: 0 }, uCap: { value: 0 },
-  uSway: { value: new THREE.Vector3() }, uHip: { value: new THREE.Vector3() }, uSwirl: { value: 0 }, uFall: { value: [new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, -1, 0)] },
+  uSway: { value: new THREE.Vector3() }, uHip: { value: new THREE.Vector3() }, uSwirl: { value: 0 }, uFall: { value: [new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, -1, 0)] }, uLevels: { value: [new THREE.Vector3(0.4234, 0.9060, 0), new THREE.Vector3(0.4234, 0.9060, 0)] },
   uArmA: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uArmB: { value: [new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 1, 0)] }, uArmN: { value: [new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 0, -1)] },      // upper arms: shoulder + radius, elbow, the way hair gives way
   uLight: { value: new THREE.Vector3(0.56, 0.70, 0.56).normalize() }, uShade: { value: 1 }, uPass: { value: 0 }, uCast: { value: 0 }, uShadowPx: { value: 1 / 2048 }, uCastM: { value: new THREE.Matrix4() }, tCast: { value: null }, uFace: { value: new THREE.Vector3(0, 1.5, 0) }, uUnder: { value: 0 }, uBrow: { value: [0, 1, 2].map(() => new THREE.Vector3(0, 9, 0)) }, uWing: { value: [0, 1, 2].map(() => new THREE.Vector3(0, 9, 0)) }, uCrease: { value: [0, 1, 2].map(() => new THREE.Vector3(0, 9, 0)) }, uLash: { value: [0, 1, 2].map(() => new THREE.Vector3(0, 9, 0)) }, uLidTone: { value: [0, 1, 2].map(() => new THREE.Vector3(0, 9, 0)) }, uRidge: { value: [0, 1, 2].map(() => new THREE.Vector3(0, 9, 0)) }, cLid: { value: c('#1f6a22') }, uMoleAt: { value: new THREE.Vector2(-0.049, 1.47) }, uNose: { value: 0 }, uTeeth: { value: 0 }, uShut: { value: new THREE.Vector3() }, uInk: { value: 0 }, uOh: { value: 0 }, uStyle0: { value: -1 }, uTone: { value: 0 }, uThin: { value: 0 }, uNeck: { value: 0 }, cEyeLow: { value: c('#ffffff') }, uEyeMix: { value: 0 }, uCalm: { value: 1 },
 };
@@ -25,6 +25,8 @@ export const shared = { ...polish,                      // one set of uniforms f
 const FUNCS = /* glsl */`
 uniform vec3 cHair, cHairTip, cEye, cSkin, cMain, cSecond, cGold, cTop, cLeg, cShoe, cBottom, cJacket, cBelt;
 uniform float uBlush, uSlit, uIris; uniform vec2 uLook; uniform int uSock; uniform vec3 cStrap; uniform vec4 uKeep; uniform int uFringe, uTop, uLeg, uBottom, uGlove, uShoe;
+uniform vec3 uLevels[2];
+#define uLevel (vRest.x > 0.0 ? uLevels[0] : uLevels[1])
 uniform int uStyle0; uniform float uOh; uniform sampler2D map;
 const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
 uniform float uTone; vec3 tint(vec3 m) { return mix(m, dot(m, LUM) * vec3(1.03, 1.0, 0.985), uTone); }      // shadows: Mira's drawing has violet ones, others warm grey
@@ -273,10 +275,10 @@ float gLit = 1.0; vec3 gN = vec3(0.0, 0.0, 1.0);      // what shadeOf() found, f
 float clearAt(vec3 p, vec3 n, float face, float far) {      // 1 = nothing between this point and the light
   if (uCast < 0.5) return 1.0; float pit = uKind == 11 ? (uTone > 0.9 ? 0.0 : 0.030) * (1.0 - smoothstep(0.045, 0.080, length((vec3(abs(vRest.x), vRest.yz) - vec3(0.122, 1.190, 0.02)) * vec3(1.0, 0.6, 0.6)))) : 0.0; vec3 e = vec3(0.0); if (uKind == 0 && face == 0.0 && abs(vRest.x) < 0.075) e = vec3(-0.040, 0.034, 0.006) * smoothstep(1.322, 1.346, vRest.y - 0.25 * abs(vRest.x)) * smoothstep(0.072, 0.056, abs(vRest.x));      // the neck lies in the shadow of the whole jaw, as it is drawn; measured where it is, half of it was lit and the chin was lost against it      // where sleeve and side meet, cloth that nearly touches leaves only scraps
   vec3 q = (uCastM * vec4(p + n * 0.006 + e * far + uLight * (mix(0.004, 0.065, min(face, 1.0)) + pit + (uKind == 0 && vArm < 0.5 ? 0.012 * smoothstep(1.24, 1.29, vRest.y) : 0.0) + (uKind == 5 || uKind == 12 ? 0.030 * smoothstep(0.90, 0.84, vRest.y) : 0.0)), 1.0)).xyz; if (min(q.x, q.y) < 0.0 || max(q.x, q.y) > 1.0) return 1.0;
-  if ((face > 0.5 && face < 1.5) || (uKind == 0 && vArm < 0.5 && vRest.y > 1.24)) {      // a face, throat and chest: the edge is evened out over 6 mm (13 on throat and chest, where whole locks lie close), so tips of hair throw a few calm shapes there and no scraps
-    float px = max(uShadowPx, 1.0 / 1024.0) * (uKind == 0 && face < 0.5 && vRest.y < 1.36 ? 2.2 : 1.0), s = 0.0, m = 0.0; vec2 g = q.xy / px - 0.5, f = fract(g), c = (floor(g) + 0.5) * px;
+  if ((face > 0.5 && face < 1.5) || (uKind == 0 && vArm < 0.5 && vRest.y > 1.24)) {      // a face, throat and chest: the edge is evened out over 6 mm (13 on neck, throat and chest, where whole locks lie close), so tips of hair throw a few calm shapes there and no scraps
+    float px = max(uShadowPx, 1.0 / 1024.0) * (uKind == 0 && face < 0.5 ? 2.2 : 1.0), s = 0.0, m = 0.0; vec2 g = q.xy / px - 0.5, f = fract(g), c = (floor(g) + 0.5) * px;
     for (int y = -2; y < 4; y++) for (int x = -2; x < 4; x++) { vec2 d = vec2(float(x), float(y)) - f; float w = max(0.0, 1.0 - dot(d, d) / 9.0); w *= w; m += w; s += w * step(q.z - 0.0012, texture2D(tCast, c + vec2(float(x), float(y)) * px).r); }
-    return uKind == 0 && vRest.y < 1.36 ? smoothstep(0.12, 0.30, s / m) : smoothstep(0.26, 0.42, s / m); }
+    return uKind == 0 && face < 0.5 ? smoothstep(0.12, 0.30, s / m) : smoothstep(0.26, 0.42, s / m); }
   vec2 g = q.xy / uShadowPx - 0.5, f = fract(g), c = (floor(g) + 0.5) * uShadowPx; float s = 0.0;
   for (int y = -1; y < 3; y++) for (int x = -1; x < 3; x++) { vec2 w = clamp(vec2(1.5) - abs(vec2(float(x), float(y)) - f) + 0.0, 0.0, 1.0); s += w.x * w.y * step(q.z - 0.0004, texture2D(tCast, c + vec2(float(x), float(y)) * uShadowPx).r); }
   return smoothstep(0.30, 0.70, s / 4.0); }
@@ -348,8 +350,9 @@ vec3 sway(vec3 p, vec3 n) {
 // a robe's sleeves: the part below the arm (aHang metres of it) falls straight down, uFall = that direction for her left and right sleeve, a little late in every movement
 const HANG = /* glsl */`
 attribute float aHang; uniform vec3 uFall[2]; uniform float uRobe;
-vec3 hang(vec3 p, vec3 was) {
-  if (uRobe * aHang <= 0.0) return p; p += (aRest.x > 0.0 ? uFall[0] : uFall[1]) * aHang - was; if (uRobe > 1.5) return p;      // the neural cloth keeps them off the hips itself
+// fract(uRobe): how far the cut of an open sleeve runs back towards the elbow for each metre it hangs. Right on a lowered arm; the more level the arm, the more of it is taken out, or the bag ends in a torn point at the elbow
+vec3 hang(vec3 p, vec3 was, vec3 along) {
+  if (uRobe * aHang <= 0.0) return p; p += (aRest.x > 0.0 ? uFall[0] : uFall[1]) * aHang - was + along * (fract(uRobe) * aHang * clamp(1.0 - aLock.y / 0.4525, 0.0, 1.0) * smoothstep(0.80, 0.25, abs(along.y))); if (uRobe >= 2.0) return p;      // the neural cloth keeps them off the hips itself
   vec2 r = p.xz - uHip.xz; float l = length(r), R = 0.150 + 0.30 * clamp(uHip.y + 0.06 - p.y, 0.0, 0.26); return l < R && p.y < uHip.y + 0.10 ? vec3(uHip.x + r.x / max(l, 0.001) * R, p.y, uHip.z + r.y / max(l, 0.001) * R) : p;      // outside the hips and the skirt
 }`;
 // loose clothes with the neural cloth: a coarse sheet (neural.js) says how far each place is from where the skeleton puts it, and how its surface is turned
@@ -380,7 +383,7 @@ const VERT_MAIN = /* glsl */`
   #endif
   #ifdef SWAYS
   #ifdef USE_SKINNING
-  transformed = hang(transformed, (bindMatrixInverse * (skinMatrix * (bindMatrix * vec4(0.0, -aHang, 0.0, 0.0)))).xyz);
+  transformed = hang(transformed, (bindMatrixInverse * (skinMatrix * (bindMatrix * vec4(0.0, -aHang, 0.0, 0.0)))).xyz, (bindMatrixInverse * (skinMatrix * (bindMatrix * vec4(sign(aRest.x) * 0.4234, -0.9060, 0.0, 0.0)))).xyz);
   #endif
   transformed = sway(transformed, normalize(objectNormal));
   #endif
