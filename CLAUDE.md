@@ -146,6 +146,7 @@ Browser character builder (static ES modules, three.js r170 vendored, no build).
 - Forearm turn: `LowerArmA/M/Z` + side (`twist()` in model.js) carry the lower arm's weights by the way along it, `applyPose()` sets their angle by taking the turn about the forearm out of a rotation (`turned()`). Code that asks for `LowerArm` weights must take the three as well.
 - `PitL`/`PitR` (inside the ribs) hold the pads under a wide sleeve and shrink when the arm goes up or reaches forward (sitting), or two balls hang out under the arms. Look at new tops in `cheer`, `wave` and `pose`, not only standing.
 - Spring chains: each link feeds the next, so drag must stay near 2·√stiffness or hair whips itself apart at the tips.
+- `CARRY` / `SLOW` (springs.js): hair goes along with her head's slow movement; without it sitting down lifted every lock level (drag works against still air). Look at locks with `tools/check/change.js out.jpg '{"preset":"Viv"}' idle,sit 1.2 1.2 1.0 4.5`.
 - Once a link is pushed by her body, the links below it hang by the root frame again (`lay` in springs.js). Without it a strand bent by the shoulder carries on as a straight rod behind her. See it on `Yuzuriha` from the side.
 - Garment rules use rest-pose coordinates (`aRest`). When the body is smoothed for another top, `aRest` must be the smoothed copy or hems turn ragged.
 - Cloth offsets fade in over 1 cm from a hem; a hard step shows the mesh's triangles as teeth.
