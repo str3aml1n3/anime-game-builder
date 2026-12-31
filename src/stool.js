@@ -6,7 +6,7 @@ import { GRADE_GLSL } from './polish.js';
 export const SEAT = { r: 0.165, thick: 0.055, ring: 0.17 };
 export const paint = (hex) => new THREE.ShaderMaterial({ uniforms: { ...shared, uKind: { value: 10 }, uCol: { value: new THREE.Color(hex) } },
   vertexShader: 'varying vec3 vN, vPos, vRest; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vPos = w.xyz; vRest = position; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }',
-  fragmentShader: `precision highp float; varying vec3 vN, vPos, vRest; const float vArm = 0.0, uTone = 0.0; uniform vec3 uCol; uniform int uKind; const int uStyle = 0; const vec2 vLock = vec2(0.0);\n${LIGHT_GLSL}\n${GRADE_GLSL}\nvoid main() { if (uPass > 0.5) { gl_FragColor = vec4(1.0); return; } vec3 n = normalize(vN); gl_FragColor = vec4(grade(uCol * shadeOf(uCol, n, vPos, 0.0, 0.0)), 1.0);\n#include <colorspace_fragment>\n}` });
+  fragmentShader: `precision highp float; varying vec3 vN, vPos, vRest; const float vArm = 0.0, uTone = 0.0, gBare = 0.0; uniform vec3 uCol; uniform int uKind; const int uStyle = 0; const vec2 vLock = vec2(0.0);\n${LIGHT_GLSL}\n${GRADE_GLSL}\nvoid main() { if (uPass > 0.5) { gl_FragColor = vec4(1.0); return; } vec3 n = normalize(vN); gl_FragColor = vec4(grade(uCol * shadeOf(uCol, n, vPos, 0.0, 0.0)), 1.0);\n#include <colorspace_fragment>\n}` });
 export const ink = () => new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'void main() { vec4 v = modelViewMatrix * vec4(position, 1.0); vec3 n = normalize(normalMatrix * normal); v.xyz += n * 0.00022 * clamp(-v.z, 1.0, 14.0); gl_Position = projectionMatrix * v; }', fragmentShader: 'void main() { gl_FragColor = vec4(0.055, 0.040, 0.060, 1.0); }' });
 
 export class Stool {
