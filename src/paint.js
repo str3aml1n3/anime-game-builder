@@ -48,6 +48,10 @@ float band(float v, float a, float b) { return smoothstep(a - 0.0012, a + 0.0012
 
 // 0 where the top leaves skin, 1 where it covers; t = how far along the arm (0 shoulder .. 1 wrist)
 float armT(vec3 r) { vec2 a = vec2(0.126, 1.316), d = vec2(0.186, -0.398); return dot(vec2(abs(r.x), r.y) - a, d) / dot(d, d); }
+// the dark lines of a ribbed hem (n of them round her) or cuff (round the arm). From the place itself, not from uv: a corner's uv is from before the cloth was evened out, and every rib wobbled
+float ribbed(vec3 r, float cuff, float n) {
+  vec2 q = cuff > 0.5 ? vec2(dot(vec2(abs(r.x) - 0.126, r.y - 1.316), vec2(0.9060, 0.4234)), r.z + 0.0165) : vec2(r.x / 1.15, r.z - 0.030); float a = atan(q.x, q.y) / 6.2831853, w = clamp(min(fwidth(a), fwidth(fract(a))) * n, 0.02, 0.5);
+  return smoothstep(0.33 + w, 0.33 - w, abs(fract(a * n) - 0.5) * 2.0) * (1.0 - smoothstep(0.35, 0.5, w)) + 0.33 * smoothstep(0.35, 0.5, w); }
 vec2 topEdges(int top) { return top == 1 ? vec2(1.085, 0.30) : top == 2 ? vec2(0.90, 0.36) : top == 3 ? vec2(0.90, 0.985) : top == 5 ? vec2(0.90, -1.0) : top == 6 ? vec2(1.10, -1.0) : vec2(0.80, -1.0); }
 float camiTop(vec3 r) { return 1.2540 + 0.018 * smoothstep(0.020, 0.085, abs(r.x)) + 0.014 * smoothstep(0.02, -0.03, r.z); }
 float topMask(vec3 r, float arm, int top) {
@@ -156,7 +160,7 @@ vec3 paint(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
       line = max(band(e, 0.0085, 0.0100) * (1.0 - neck) * tor, band(e, 0.0440, 0.0456) * step(0.5, lk.x)); line = max(line, f * tor * band(ax, 0.0135, 0.0149)); line = max(line, (1.0 - f) * tor * max(band(r.y, 1.2940, 1.2956), band(ax, 0.0075, 0.0088) * step(r.y, 1.294)));
       vec2 pk = vec2(r.x - 0.068, r.y - 1.222); float box = max(abs(pk.x) - 0.021, max(pk.y - 0.024, -pk.y - 0.020 + abs(pk.x) * 0.35)); line = max(line, f * tor * max(band(box, -0.0008, 0.0008), band(pk.y, 0.0150, 0.0162) * step(box, 0.0)));
       col = mix(col, d * 0.62, on * (1.0 - smoothstep(0.0050, 0.0056, rad))); col = mix(col, mix(ac, vec3(1.0), 0.12), on * (1.0 - smoothstep(0.0040, 0.0046, rad))); }
-    else { line = max(band(e, 0.0360, 0.0380) * (1.0 - neck) * (uStyle == 2 && lk.x < 0.5 ? step(r.y - uHemY, 0.045) : 1.0), hemBand * 0.55 * step(0.62, fract(uv.x * (lk.x > 0.5 ? 62.0 : 95.0)))); }
+    else { line = max(band(e, 0.0360, 0.0380) * (1.0 - neck) * (uStyle == 2 && lk.x < 0.5 ? step(r.y - uHemY, 0.045) : 1.0), hemBand * 0.55 * ribbed(r, lk.x, lk.x > 0.5 ? 25.0 : 79.0)); }
     if (uStyle == 1) {                           // pouch pocket and strings
       float w = 0.082 - 0.034 * smoothstep(0.045, 0.105, r.y - uHemY), top = uHemY + 0.115, side = f * band(ax, w - 0.0011, w + 0.0011) * band(r.y, uHemY + 0.036, top), lid = f * band(r.y, top - 0.0011, top + 0.0011) * step(ax, w);
       line = max(line, max(side, lid) * step(uHemY, 0.95)); col = mix(col, dot(b, LUM) > 0.72 ? ac : mix(b, vec3(1.0), 0.75), f * step(lk.x, 0.5) * (uInk > 0.5 ? band(ax, 0.0237, 0.0350) * band(r.y, 1.185, 1.33) + band(ax, 0.0270, 0.0310) * band(r.y, 1.166, 1.186) : band(ax, 0.0255, 0.0320) * band(r.y, 1.190, 1.33))); col = mix(col, ac, f * step(lk.x, 0.5) * band(ax, uInk > 0.5 ? 0.0228 : 0.0245, uInk > 0.5 ? 0.0358 : 0.0330) * band(r.y, uInk > 0.5 ? 1.183 : 1.176, 1.192)); }

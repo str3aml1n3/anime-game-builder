@@ -57,9 +57,11 @@ The next open item is the next thing to do. Requests from the user go in here at
 56. [x] Yuzuriha sitting, from behind: pale dashes in the shade of her sleeve where it lies against her side (2026-12-31)
 57. [x] Sitting in a hoodie or basketball shirt over trousers: the hem folded through itself at the hips, a ball of cloth stood out behind the arm (2026-12-31)
 58. [x] Sitting down: Mizuha's short hair and braid fly up almost level for half a second, too light
-59. [ ] Ribs at hems and cuffs are drawn wobbly (Celeste, Minie)
+59. [x] Ribs at hems and cuffs are drawn straight; long sleeves end in a real round cuff (it was a lopsided funnel), no sleeve comes through a glove (2026-12-31)
 60. [ ] Minie: a small square notch in the shadow on her neck at 3/4
 61. [ ] Petya: a stripe of shade on her back beside the side trim; Sonya: the white shirt under her knit has knit threads
+62. [ ] Untucked shirt under the short jacket: it comes through the jacket's ribbed hem at the side as a white arch (Mira, top shirt, jacket, 3/4)
+63. [ ] Celeste's cardigan: a small step in the hem behind on her right (yaw 3.1)
 32. [x] Viv's blazer hangs more naturally, neural cloth on by default (user, 2026-12-30)
 34. [x] Loading (user, 2026-12-30): says who is loading, with a bar and what is being done; no standstill, half the time; the same when switching characters
 35. [x] The Librarian becomes Celeste, as in the game (user, 2026-12-30): updo with a pencil through the bun, round gold glasses, key on a cord, open cardigan, long pencil skirt

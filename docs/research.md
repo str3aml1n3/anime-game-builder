@@ -161,3 +161,6 @@ How others keep fine procedural patterns calm: fade them out before one thread i
 ### 2026-12-31, hair that flies up when she sits down
 - VRM springs have a setting for this, `center`: the points are kept relative to a chosen node, so moving that node does not swing the hair ([UniVRM: center](https://vrm.dev/univrm1/vrm1_tutorial/springbone/center/), [tip on X](https://x.com/m_sigepon/status/1260541960181280770), [specification](https://github.com/vrm-c/vrm-specification/blob/master/specification/VRMC_springBone-1.0/README.md)). All or nothing, it would also take the bounce out of a run and the lift out of a jump.
 - Here instead (own code): every point goes along with the root for 85 % of its way, only up to 0.9 m/s and evened out over 0.07 s. Slow sinking no longer lifts the hair, quick movement still does.
+
+### 2026-12-31, ribs on hems and cuffs
+Nothing on X or GitHub that helps directly; notes on [procedural knit with calm edges in three.js](https://github.com/jarod1820-glitch/webgl2-textile-optics-notes) say the same as ours: measure a line's width with `fwidth` and fade to the mean tone before it gets smaller than a pixel. Ribs are now drawn by the angle of each pixel's own place round body or wrist, not by the corners' uv.
