@@ -108,9 +108,14 @@ vec3 paint(vec2 uv, vec3 r, vec3 n, float arm, vec2 lk) {
     // light: one belt round the crown at one height for all locks, its lower edge cut into points; a lighter tone of the hair, never grey
     bool fine = uInk > 0.9 || uInk > 0.5 && uInk < 0.8; if (uInk > 0.5 && uInk < 0.8) col = mix(sHair * (sHair.b > sHair.r ? vec3(0.70, 0.80, 0.95) : vec3(0.88, 0.79, 0.70)), sHair, smoothstep(0.02, 0.14, s));
     if (uInk >= 0.8 && uInk < 0.9) col = mix(sHair * 0.58, sHair * mix(1.0, 1.30, smoothstep(1.46, 1.58, r.y)), smoothstep(0.08, 0.42, s));      // dark strands between lighter ones
-    if (fine) { float a = az * (uInk > 0.8 ? 26.0 : 15.0) + lk.x * 0.5, c = floor(a), h = fract(sin(c * 12.99) * 43.7); y0 = band(r.y - 0.010 * cos(az * 2.0), 1.588 + 0.010 * h, 1.606 + 0.014 * fract(h * 7.3)) * step(abs(fract(a) - 0.5), 0.10 + 0.10 * fract(h * 3.1)) * step(0.55, fract(h * 5.7)); }
+    if (uInk > 0.9) { float a = az * 26.0 + lk.x * 0.5, c = floor(a), h = fract(sin(c * 12.99) * 43.7); y0 = band(r.y - 0.010 * cos(az * 2.0), 1.588 + 0.010 * h, 1.606 + 0.014 * fract(h * 7.3)) * step(abs(fract(a) - 0.5), 0.10 + 0.10 * fract(h * 3.1)) * step(0.55, fract(h * 5.7)); }
+    else if (fine) for (int i = 0; i < 8; i++) {      // a few drops of light in a loose group on each side of the parting, lying along the strands
+      float k = float(i), side = az < 0.0 ? 0.0 : 1.0, m = mod(k, 4.0), h = fract(sin(k * 12.99 + side * 5.1) * 43.7), u = 0.34 + 0.095 * m + 0.05 * h + (k > 3.5 ? 0.05 : 0.0), v = 1.601 - 0.005 * m + 0.008 * h - (k > 3.5 ? 0.017 : 0.0), dv = (r.y - v) / mix(0.0050, 0.0085, fract(h * 7.3)), du = (abs(az) - u + 0.034 * dv) / (0.017 + 0.015 * fract(h * 3.7));
+      y0 = max(y0, step(0.22, fract(h * 9.1 + 0.3)) * (1.0 - smoothstep(0.75, 1.0, length(vec2(du, dv))))); }
     float jag = 0.010 * abs(fract(az * 5.5 + lk.x * 0.6) * 2.0 - 1.0) + 0.006 * sin(lk.x * 9.0), y = r.y - 0.010 * cos(az * 2.0); vec3 light = mix(min(sHair * 1.45 + 0.05, 1.0), mix(vec3(0.42, 0.50, 0.66), vec3(1.0, 0.97, 0.90), smoothstep(0.10, 0.45, lum)), 0.42);
-    col = mix(col, light, fine ? 0.9 * y0 * step(abs(az), 1.6) : (0.85 - 0.72 * uTone) * band(y, 1.592 + jag, 1.614 - jag * 0.4) * step(0.22, s) * smoothstep(1.9, 1.5, abs(az)));
+    if (uInk >= 0.8 && uInk < 0.9) {      // one broad belt over the crown, every strand of it ending in its own slanted tip
+      float a = az * 7.0 + lk.x * 0.4, c = floor(a), f = fract(a), h = fract(sin(c * 12.99) * 43.7); y0 = smoothstep(0.0, 0.0012, y - 1.578 - 0.010 * h - 0.012 * abs(f - 0.35)) * smoothstep(0.0, 0.0012, 1.606 + 0.006 * h - y) * smoothstep(0.02, 0.06, f) * smoothstep(0.08, 0.30, s); col = mix(col, light, 0.80 * y0 * smoothstep(1.7, 1.3, abs(az))); }
+    else col = mix(col, light, fine ? 0.9 * y0 * step(abs(az), 1.6) : (0.85 - 0.72 * uTone) * band(y, 1.592 + jag, 1.614 - jag * 0.4) * step(0.22, s) * smoothstep(1.9, 1.5, abs(az)));
     if (uTone > 0.0) {      // painted hair: calm colour with fine strands
       vec3 calm = sHair * mix(0.90, 1.0, smoothstep(0.02, 0.22, s)); col = mix(col, calm, uTone * 0.85);
       float fair = uTone * smoothstep(0.22, 0.40, lum), pale = smoothstep(0.50, 0.65, lum), str = 0.5 + 0.5 * sin(lk.x * 31.0 + 2.0 * sin(lk.x * 11.0));      // light hair: fine dark strands, a broad broken belt of light
@@ -429,7 +434,7 @@ export function lineMaterial(kind, isCap) {
   const hair = kind === 1 || kind === 4;
   return new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { ...shared, uCap: isCap ? shared.uCap : { value: 0 }, uWide: { value: 0 }, uRobe: { value: 0 }, tSheet: { value: NONE }, uSheet: { value: 0 }, uClip: { value: new THREE.Vector4(-9, 9, 0, 0) }, uHide: { value: new THREE.Vector4(-9, 9, -9, 0) }, uHair: { value: hair ? 1 : 0 } },
     vertexShader: `${vert(kind)}\nuniform float uTone, uThin;\nvoid main() {${VERT_MAIN}
- mv.xyz += vn * clamp(-mv.z * ${hair ? '0.0003' : '0.00046'}, 0.0003, 0.0034) * (1.0 + ${hair ? '0.9' : '0.7'} * uTone) * (1.0 - 0.55 * uThin); mv.xyz *= 1.0 + ${hair ? '(0.002 + 0.012 * uTone)' : kind === 6 ? '0.0002' : kind === 7 ? '(0.018 - 0.014 * uTone)' : kind === 11 ? '(uRobe > 0.5 ? 0.004 : 0.018)' : '0.018'} / max(0.1, -mv.z); gl_Position = place(mv); }`,
+ mv.xyz += vn * clamp(-mv.z * ${hair ? '0.0003' : '0.00046'}, 0.0003, 0.0034) * (1.0 + ${hair ? '0.9' : '0.7'} * uTone) * (1.0 - 0.55 * uThin); mv.xyz *= 1.0 + ${hair ? '(0.002 + 0.012 * uTone)' : kind === 6 ? '0.0002' : kind === 7 ? '(0.018 - 0.014 * uTone * smoothstep(0.75, 0.45, vn.z))' : kind === 11 ? '(uRobe > 0.5 ? 0.004 : 0.018)' : '0.018'} / max(0.1, -mv.z); gl_Position = place(mv); }`,
     fragmentShader: `precision highp float; varying vec3 vRest; varying float vArm; uniform vec3 cHair; uniform float uHair, uTone, uThin, uInk; ${CLIP}
 void main() { if (cut(vRest)) discard; gl_FragColor = vec4(mix(mix(vec3(0.047, 0.012, 0.065), mix(vec3(0.012, 0.008, 0.009), vec3(0.075, 0.024, 0.016), uThin), max(uTone, step(0.5, uInk))), cHair * vec3(0.16, 0.12, 0.22), uHair), 1.0);
   #include <colorspace_fragment>
